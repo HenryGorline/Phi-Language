@@ -1,0 +1,10 @@
+[package]
+name = "phip"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+phic = {path = "../phic" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde-xml-rs = "0.8.2"
+walkdir = "2"
