@@ -6,4 +6,4 @@ edition = "2024"
 [lib]
 crate-type = ["staticlib"]
 [dependencies]
-phic = {path = "../../phic" }
+phic = {path = "../phic" }
