@@ -134,7 +134,7 @@
       <option name="presentableId" value="Default" />
       <updated>1768909256480</updated>
       <workItem from="1768909257640" duration="35000" />
-      <workItem from="1768909325542" duration="1666000" />
+      <workItem from="1768909325542" duration="1744000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -192,7 +192,55 @@
       <option name="project" value="LOCAL" />
       <updated>1768910605578</updated>
     </task>
-    <option name="localTasksCounter" value="8" />
+    <task id="LOCAL-00008" summary="g">
+      <option name="closed" value="true" />
+      <created>1768911021895</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1768911021895</updated>
+    </task>
+    <task id="LOCAL-00009" summary="a">
+      <option name="closed" value="true" />
+      <created>1768911024133</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1768911024133</updated>
+    </task>
+    <task id="LOCAL-00010" summary="a">
+      <option name="closed" value="true" />
+      <created>1768911026619</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1768911026619</updated>
+    </task>
+    <task id="LOCAL-00011" summary="aaa">
+      <option name="closed" value="true" />
+      <created>1768911030222</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1768911030222</updated>
+    </task>
+    <task id="LOCAL-00012" summary="ss">
+      <option name="closed" value="true" />
+      <created>1768911038655</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1768911038655</updated>
+    </task>
+    <task id="LOCAL-00013" summary="ff">
+      <option name="closed" value="true" />
+      <created>1768911063669</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1768911063669</updated>
+    </task>
+    <option name="localTasksCounter" value="14" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -204,10 +252,14 @@
     <MESSAGE value="New stuff" />
     <MESSAGE value="New" />
     <MESSAGE value="new" />
-    <MESSAGE value="a" />
     <MESSAGE value="aa" />
     <MESSAGE value="arr" />
-    <option name="LAST_COMMIT_MESSAGE" value="arr" />
+    <MESSAGE value="g" />
+    <MESSAGE value="a" />
+    <MESSAGE value="aaa" />
+    <MESSAGE value="ss" />
+    <MESSAGE value="ff" />
+    <option name="LAST_COMMIT_MESSAGE" value="ff" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
