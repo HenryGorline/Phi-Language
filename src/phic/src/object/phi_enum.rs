@@ -1,6 +1,6 @@
-use cranelift_object::ObjectModule;
+use cranelift_jit::JITModule;
 use indexmap::IndexMap;
-use crate::compiler::compiler::PhiCompiler;
+use crate::compiler::phi_compiler::PhiCompiler;
 use crate::error::phi_error::PhiErrorType;
 use crate::object::phi_object::PhiObject;
 use crate::object::phi_sized::PhiSized;
@@ -10,20 +10,17 @@ use crate::error::phi_error::PhiError;
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiEnum {
     pub name: String,
-    pub generics: Vec<String>,
     pub object: PhiObject,
     pub traits: Vec<String>,
 }
 impl PhiEnum {
     pub fn new(
         name:String,
-        generics: Vec<String>,
         object: PhiObject,
         traits: Vec<String>,
     ) -> PhiEnum {
         PhiEnum {
             name,
-            generics,
             object,
             traits
         }
@@ -78,21 +75,6 @@ impl PhiEnum {
     }
     pub fn get_variant_index_by_name(&self,name:String) -> usize {
         self.object.properties.iter().position(|x|x.name == name).unwrap()
-    }
-    pub fn pass_generics(&self,compiler:&mut PhiCompiler ,module:&mut ObjectModule,type_args: Vec<PhiType>) -> PhiEnum {
-        if self.generics.len() == 0{
-            return self.clone();
-        }
-        let mut generics = IndexMap::new();
-        for (i, generic) in self.generics.iter().enumerate(){
-            generics.insert(generic.clone(),type_args[i].clone());
-        }
-        let mut enum_ = self.clone();
-        enum_.object.pass_generics(generics.clone());
-        enum_.object.implementation.setup(compiler,enum_.traits.clone(),module,enum_.name.clone(),type_args.clone());
-        let mangled_name = format!("{}<{}>",enum_.name,type_args.iter().map(|x| x.to_string()).collect::<Vec<String>>().join(","));
-        compiler.modules.last_mut().unwrap().enums.insert(mangled_name, enum_.clone());
-        enum_
     }
 }
 impl PhiSized for PhiEnum{

@@ -16,10 +16,11 @@ use cranelift::frontend::{FunctionBuilder, FunctionBuilderContext};
 use cranelift::prelude::{
     AbiParam, Configurable, InstBuilder, Signature, StackSlotData, StackSlotKind, settings,
 };
+use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{Linkage, Module, default_libcall_names};
-use cranelift_object::{ObjectBuilder, ObjectModule, ObjectProduct};
 use indexmap::IndexMap;
-use crate::compiler::intrinsic::Intrinsic;
+use crate::compiler::phi_intrinsic::Intrinsic;
+use crate::compiler::phi_runtime::{phi_alloc, phi_bounds, phi_concat_string, phi_len_string, phi_print_err, phi_print_log, phi_print_out, phi_reference, phi_release, phi_throw, phi_throw_enum_error, phi_write_bool, phi_write_char, phi_write_float, phi_write_int};
 use crate::object::phi_object::PhiObject;
 
 pub struct PhiCompiler {
@@ -36,7 +37,7 @@ impl PhiCompiler {
             intrinsics: IndexMap::new()
         }
     }
-    pub fn builder_of(&mut self,name:String) -> ObjectModule{
+    pub fn builder_of(&mut self,name:String) -> JITModule{
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
@@ -46,9 +47,29 @@ impl PhiCompiler {
         let isa = isa_builder
             .finish(settings::Flags::new(flag_builder))
             .unwrap();
-        let mut builder = ObjectBuilder::new(isa.clone(),name, default_libcall_names());
+        let mut builder = JITBuilder::with_isa(isa.clone(),default_libcall_names());
+        builder.symbol("phi_alloc",phi_alloc as *const u8);
+        builder.symbol("phi_reference",phi_reference as *const u8);
+        builder.symbol("phi_release",phi_release as *const u8);
+        builder.symbol("phi_concat_string",phi_concat_string as *const u8);
+        builder.symbol("phi_len_string",phi_len_string as *const u8);
+        builder.symbol("phi_bounds",phi_bounds as *const u8);
+        builder.symbol("phi_throw",phi_throw as *const u8);
+        builder.symbol("phi_throw_enum_error",phi_throw_enum_error as *const u8);
+        builder.symbol("phi_print_out",phi_print_out as *const u8);
+        builder.symbol("phi_print_err",phi_print_err as *const u8);
+        builder.symbol("phi_print_log",phi_print_log as *const u8);
+
+        builder.symbol("phi_write_bool",phi_write_bool as *const u8);
+        builder.symbol("phi_write_char",phi_write_char as *const u8);
+        builder.symbol("phi_write_float",phi_write_float as *const u8);
+        builder.symbol("phi_write_int",phi_write_int as *const u8);
+
+
         self.intrinsics.insert(String::from("PrintOut"), Intrinsic::new(String::from("phi_print_out"),vec![PhiType::Str], PhiType::Void));
-        ObjectModule::new(builder.unwrap())
+        self.intrinsics.insert(String::from("PrintErr"), Intrinsic::new(String::from("phi_print_err"),vec![PhiType::Str], PhiType::Void));
+        self.intrinsics.insert(String::from("PrintLog"), Intrinsic::new(String::from("phi_print_log"),vec![PhiType::Str], PhiType::Void));
+        JITModule::new(builder)
     }
     pub fn get_function(&self, name: String) -> Result<PhiFunc, PhiError> {
         let module = self.modules.last().ok_or(PhiError::new(
@@ -110,7 +131,7 @@ impl PhiCompiler {
         self.modules.push(phi_module.clone());
         Ok(())
     }
-    pub fn declare_function(&mut self, module: &mut ObjectModule,mut func: PhiFunc) -> Result<PhiFunc, PhiError> {
+    pub fn declare_function(&mut self, module: &mut JITModule,mut func: PhiFunc) -> Result<PhiFunc, PhiError> {
         let mut ctx = module.make_context();
         let mut function_ctx: FunctionBuilderContext = FunctionBuilderContext::new();
         let mut sig = Signature::new(module.isa().default_call_conv());
@@ -160,7 +181,7 @@ impl PhiCompiler {
             builder.ins().stack_store(*value, slot, 0);
             symbol_table.insert_var(
                 &param.name,
-                PhiVar::new(param.type_.clone(), slot, false),
+                PhiVar::new(param.type_.clone(), slot, param.mutable,false),
             );
         }
         for stmt in func.block.statements.iter() {
@@ -184,28 +205,42 @@ impl PhiCompiler {
         module.clear_context(&mut ctx);
         Ok(func)
     }
-    pub fn declare_class(&mut self,module: &mut ObjectModule, class:PhiClass) -> Result<(), PhiError> {
+    pub fn declare_class(&mut self,module: &mut JITModule, mut class:PhiClass) -> Result<(), PhiError> {
+        let properties = class.object.properties.clone();
+        let implementation = class.object.implementation.clone();
+        if class.object.parent.is_some(){
+            let parent = self.get_class(class.object.parent.clone().unwrap().0.clone())?;
+            if !parent.is_virtual(){
+                return Err(PhiError::new(
+                    format!("Class '{}' is not virtual; cannot be inherited from", class.name),
+                    PhiErrorType::InvalidDeclaration,
+                ))
+            }
+            class.object.properties.extend(parent.object.properties);
+            class.object.implementation.functions.extend(parent.object.implementation.functions);
+        }
         self.modules
             .last_mut()
             .unwrap()
             .classes
             .insert(class.name.clone(), class.clone());
-        class.object.implementation.setup(self,class.traits,module, class.name,vec![])?;
+        implementation.setup(self,module, class.name,properties,class.object.parent)?;
         Ok(())
     }
-    pub fn declare_enum(&mut self,module: &mut ObjectModule, enum_:PhiEnum) -> Result<(), PhiError> {
+    pub fn declare_enum(&mut self,module: &mut JITModule, enum_:PhiEnum) -> Result<(), PhiError> {
         self.modules
             .last_mut()
             .unwrap()
             .enums
             .insert(enum_.name.clone(), enum_.clone());
-        enum_.object.implementation.setup(self,enum_.traits,module, enum_.name,vec![])?;
+        enum_.object.implementation.setup(self,module, enum_.name,enum_.object.properties,enum_.object.parent)?;
         Ok(())
     }
-    pub fn compile(&mut self, module: PhiModule) -> Result<ObjectProduct, PhiError> {
+    pub fn compile(&mut self, name:String,decls:Vec<PhiDecl>) -> Result<(PhiModule,JITModule), PhiError> {
+        let module = PhiModule::new(name.clone());
         self.modules.push(module.clone());
-        let mut object_module = self.builder_of(module.name);
-        for decl in module.decls.iter(){
+        let mut object_module = self.builder_of(name);
+        for decl in decls.iter(){
             match decl{
                 PhiDecl::Func(func) =>{
                     self.declare_function(&mut object_module, func.clone())?;
@@ -221,6 +256,7 @@ impl PhiCompiler {
                 }
             }
         }
-        Ok(object_module.finish())
+        object_module.finalize_definitions().unwrap();
+        Ok((self.modules.last().unwrap().clone(),object_module))
     }
 }

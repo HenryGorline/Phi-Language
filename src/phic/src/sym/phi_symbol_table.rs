@@ -1,14 +1,14 @@
-use crate::compiler::compiler::PhiCompiler;
+use crate::compiler::phi_compiler::PhiCompiler;
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::pointer_data::AddressType;
-use crate::compiler::runtime::call_phi_release;
+use crate::compiler::phi_runtime::call_phi_release;
 use crate::sym::phi_var::PhiVar;
 use crate::types::phi_type::{PhiType};
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::types::I64;
 use cranelift::prelude::{InstBuilder, StackSlotData, StackSlotKind};
-use cranelift_object::ObjectModule;
+use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 #[derive(Debug,Clone)]
 pub struct PhiSymbolTable {
@@ -29,7 +29,7 @@ impl  PhiSymbolTable {
                 param.type_.size(compiler)?,
                 1
             ));
-            symbol_table.insert_var(&param.name, PhiVar::new(param.type_, slot, false));
+            symbol_table.insert_var(&param.name, PhiVar::new(param.type_, slot, false, false));
         }
         Ok( symbol_table)
     }
@@ -39,7 +39,7 @@ impl  PhiSymbolTable {
     pub fn end_scope(
         &mut self,
         compiler: &mut PhiCompiler,
-        module: &mut ObjectModule,
+        module: &mut JITModule,
         builder: &mut FunctionBuilder,
     ) -> Result<(), PhiError> {
         let scope = self.vars.pop().unwrap();

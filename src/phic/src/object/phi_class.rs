@@ -1,29 +1,29 @@
-use cranelift_object::ObjectModule;
+use cranelift_jit::JITModule;
 use indexmap::IndexMap;
-use crate::compiler::compiler::PhiCompiler;
+use crate::compiler::phi_compiler::PhiCompiler;
 use crate::error::phi_error::PhiErrorType;
 use crate::object::phi_object::PhiObject;
 use crate::object::phi_sized::PhiSized;
 use crate::types::phi_type::PhiType;
 use crate::error::phi_error::PhiError;
+use crate::expr::phi_expr::PhiExpr;
+use crate::func::phi_func::PhiFuncType;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiClass {
     pub name: String,
-    pub generics: Vec<String>,
+
     pub object: PhiObject,
     pub traits: Vec<String>,
 }
 impl PhiClass {
     pub fn new(
         name:String,
-        generics: Vec<String>,
         object: PhiObject,
         traits: Vec<String>
     ) -> PhiClass {
         PhiClass {
             name,
-            generics,
             object,
             traits
         }
@@ -52,21 +52,11 @@ impl PhiClass {
             .unwrap()
             .type_.clone()
     }
-    pub fn pass_generics(&self,compiler:&mut PhiCompiler,module:&mut ObjectModule,type_args: Vec<PhiType>) -> PhiClass {
-        if self.generics.len() == 0{
-            return self.clone();
-        }
-        let mut generics = IndexMap::new();
-        for (i, generic) in self.generics.iter().enumerate(){
-            generics.insert(generic.clone(),type_args[i].clone());
-        }
-        let mut class = self.clone();
-        class.object.pass_generics(generics.clone());
-        class.object.implementation.setup(compiler,class.traits.clone(),module,class.name.clone(),type_args.clone());
-        println!("{:?}",compiler.modules.last().unwrap().functions);
-        let mangled_name = format!("{}<{}>",class.name,type_args.iter().map(|x| x.to_string()).collect::<Vec<String>>().join(","));
-        compiler.modules.last_mut().unwrap().classes.insert(mangled_name, class.clone());
-        class
+    pub fn is_virtual(&self) -> bool{
+        self.object.implementation.functions.iter().any(|x| x.func_type == PhiFuncType::Virtual)
+    }
+    pub fn is_abstract(&self) -> bool{
+        self.object.implementation.functions.iter().any(|x| x.func_type == PhiFuncType::Abstract)
     }
 }
 impl PhiSized for PhiClass {

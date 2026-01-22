@@ -1,9 +1,11 @@
-use cranelift_object::ObjectModule;
-use crate::compiler::compiler::PhiCompiler;
-use crate::object::phi_object::generic_name_mangle;
+use cranelift_jit::JITModule;
+use crate::compiler::phi_compiler::PhiCompiler;
 use crate::sym::phi_parameter::PhiParameter;
-use crate::error::phi_error::PhiError;
-use crate::func::phi_func::PhiFunc;
+use crate::error::phi_error::{PhiError, PhiErrorType};
+use crate::expr::phi_expr::PhiExpr;
+use crate::func::phi_func::{PhiFunc, PhiFuncType};
+use crate::stmt::phi_block::PhiBlock;
+use crate::stmt::phi_stmt::PhiStmt;
 use crate::types::phi_type::PhiType;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -14,43 +16,94 @@ impl PhiImpl {
     pub fn new(functions: Vec<PhiFunc>) -> PhiImpl {
         PhiImpl { functions }
     }
-    pub fn setup(&self, compiler: &mut PhiCompiler,traits: Vec<String>, module: &mut ObjectModule,name: String,generics: Vec<PhiType>) -> Result<(), PhiError> {
-        let mangled_name = generic_name_mangle(name.clone(),generics.clone());
-        for trait_ in traits.iter() {
-            let trait_ = compiler.get_trait(trait_.clone())?;
-            for function in trait_.implementation.functions.iter() {
-                let mut new_parameters: Vec<PhiParameter> = vec![PhiParameter::new(
-                    String::from("this"),
-                    PhiType::Custom(name.clone(),generics.clone()),
-                    None,
-                )];
-                new_parameters.extend(function.parameters.clone());
-                compiler.declare_function(module,PhiFunc::new(
-                    format!("{}_{}", mangled_name, function.name),
-                    new_parameters,
-                    function.return_type.clone(),
-                    function.block.clone(),
-                ))?;
-            }
-        }
+    pub fn setup(&self, compiler: &mut PhiCompiler,module: &mut JITModule,name: String,properties:Vec<PhiParameter>,parent: Option<(String,Vec<PhiExpr>)>) -> Result<(), PhiError> {
+
         for function in self.functions.iter() {
+            if let Some(parent) = parent.clone() {
+                if let Ok(func) = compiler.get_function(format!("{}_{}", parent.0, function.name)) {
+                    if func.func_type != PhiFuncType::Virtual && func.func_type != PhiFuncType::Abstract{
+                        return Err(PhiError::new(
+                            format!("Function '{}' is not virtual or abstract; cannot be overridden", function.name),
+                            PhiErrorType::InvalidDeclaration,
+                        ))
+                    }
+                }
+            }
             let mut function = function.clone();
             let mut new_parameters = vec![PhiParameter::new(
                 String::from("this"),
-                PhiType::Custom(name.clone(),generics.clone()),
+                PhiType::Custom(name.clone()),
+                true,
                 None,
             )];
             new_parameters.extend(function.parameters.clone());
-
-            let function_name = format!("{}_{}", mangled_name, function.name);
+            let function_name = format!("{}_{}", name, function.name);
             function.name = function_name.clone();
             compiler.declare_function(module,PhiFunc::new(
                 function_name,
                 new_parameters,
-                function.return_type.clone(),
-                function.block.clone(),
+                function.return_type,
+                function.block,
+                function.func_type,
             ))?;
         }
+        let mut constructor_block = PhiBlock::new(vec![
+            PhiStmt::VarDecl(name.clone(),PhiExpr::Instance(name.clone(),vec![])),
+        ]);
+        if let Some(parent) = parent{
+            let parent_class = compiler.modules.last().unwrap().classes.get(&parent.0).unwrap();
+            for (index,property) in parent_class.object.properties.iter().enumerate() {
+                constructor_block.statements.push(PhiStmt::PropertyAssign(name.clone(),property.name.clone(),parent.1[index].clone()));
+            }
+        }
+        for property in properties.clone(){
+            constructor_block.statements.push(PhiStmt::PropertyAssign(name.clone(),property.name.clone(),PhiExpr::Qualifier(property.name.clone())));
+        }
+        constructor_block.statements.push(PhiStmt::Return(Some(PhiExpr::Qualifier(name.clone()))));
+        let constructor = PhiFunc::new(name.clone(),properties,PhiType::Custom(name),constructor_block,PhiFuncType::Default);
+        compiler.declare_function(module,constructor)?;
         Ok(())
     }
+}
+pub fn is_mutable(function:PhiBlock,target_name:String)  -> bool{
+    for stmt in function.statements.iter() {
+        match stmt{
+            PhiStmt::Assign(name,_)=>{
+                return *name == target_name.clone();
+            }
+            PhiStmt::PropertyAssign(name,_,_) =>{
+                return *name == target_name.clone()
+            }
+            PhiStmt::If(branches,else_) => {
+                for branch in branches.iter() {
+                    if is_mutable(branch.1.clone(),target_name.clone()){
+                        return true;
+                    }
+                }
+                if let Some(else_) = else_ {
+                    return is_mutable(else_.clone(),target_name.clone());
+                }
+            }
+            PhiStmt::For(_,loop_block)=>{
+                return is_mutable(loop_block.clone(),target_name.clone());
+            }
+            PhiStmt::ForIndex(_,_,loop_block)=>{
+                return is_mutable(loop_block.clone(),target_name.clone());
+            }
+            PhiStmt::Then(then) =>{
+                return is_mutable(then.clone(),target_name.clone());
+            }
+            PhiStmt::Match(_,matches) =>{
+                for match_ in matches.iter() {
+                    if is_mutable(match_.2.clone(),target_name.clone()){
+                        return true;
+                    }
+                }
+            }
+            _ =>{
+
+            }
+        }
+    }
+    false
 }

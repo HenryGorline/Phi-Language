@@ -8,7 +8,6 @@ use crate::func::phi_func::PhiFunc;
 pub struct PhiModule {
     pub name: String,
 
-    pub decls: Vec<PhiDecl>,
     pub functions: IndexMap<String,PhiFunc>,
     pub classes: IndexMap<String,PhiClass>,
     pub enums: IndexMap<String,PhiEnum>,
@@ -22,10 +21,9 @@ pub enum PhiDecl{
     Trait(PhiTrait)
 }
 impl PhiModule {
-    pub fn new(name:String, decls: Vec<PhiDecl>) -> PhiModule {
+    pub fn new(name:String) -> PhiModule {
         PhiModule {
             name,
-            decls,
             functions: IndexMap::new(),
             classes: IndexMap::new(),
             enums: IndexMap::new(),

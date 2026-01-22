@@ -1,4 +1,4 @@
-use crate::compiler::compiler::PhiCompiler;
+use crate::compiler::phi_compiler::PhiCompiler;
 use crate::error::phi_error::PhiError;
 
 pub trait PhiSized{

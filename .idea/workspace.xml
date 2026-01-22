@@ -8,16 +8,41 @@
       <package file="$PROJECT_DIR$/src/phic">
         <feature name="default" enabled="true" />
       </package>
-      <package file="$PROJECT_DIR$/src/phiclib">
-        <feature name="default" enabled="true" />
-      </package>
       <package file="$PROJECT_DIR$/src/phip">
         <feature name="default" enabled="true" />
       </package>
     </cargoProject>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="" />
+    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/intrinsic.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_intrinsic.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/runtime.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_enum.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_enum.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_object.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_object.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_sized.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_sized.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_var.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_var.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phiclib/Cargo.lock" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phiclib/Cargo.toml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phiclib/src/lib.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/project/projects.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/project/projects.rs" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,7 +57,7 @@
     </option>
   </component>
   <component name="Git.Settings">
-    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/src/phic" />
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
     <option name="ROOT_SYNC" value="DONT_SYNC" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
@@ -61,12 +86,14 @@
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
     &quot;Cargo.Run phip.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.build.executor&quot;: &quot;Run&quot;,
     &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/Phi-Language&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/Phi-Language/test/bin&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
@@ -78,9 +105,13 @@
   }
 }</component>
   <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\test\bin" />
+    </key>
     <key name="MoveFile.RECENT_KEYS">
-      <recent name="C:\Users\steve\Stuff\Phi-Language\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language" />
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src\phip" />
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src" />
     </key>
   </component>
   <component name="RunAnythingCache">
@@ -94,11 +125,13 @@
       <command value="git add --force src/phip" />
       <command value="git rm --cached src/phic" />
       <command value="git add --force src/phic" />
+      <command value="git add src/phic/src/error/mod.rs" />
       <command value="git commit -m aa" />
       <command value="git push origin main " />
+      <command value="cargo build" />
     </option>
   </component>
-  <component name="RunManager">
+  <component name="RunManager" selected="Cargo.Run phip">
     <configuration name="Run phip" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="buildProfileId" value="dev" />
       <option name="command" value="run --package phip --bin phip" />
@@ -117,9 +150,27 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
+    <configuration name="build" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="build" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
     <recent_temporary>
       <list>
         <item itemvalue="Cargo.Run phip" />
+        <item itemvalue="Cargo.build" />
       </list>
     </recent_temporary>
   </component>
@@ -134,7 +185,13 @@
       <option name="presentableId" value="Default" />
       <updated>1768909256480</updated>
       <workItem from="1768909257640" duration="35000" />
-      <workItem from="1768909325542" duration="1744000" />
+      <workItem from="1768909325542" duration="2630000" />
+      <workItem from="1768940318481" duration="1580000" />
+      <workItem from="1768944164200" duration="4441000" />
+      <workItem from="1768952441989" duration="5619000" />
+      <workItem from="1769012173128" duration="11100000" />
+      <workItem from="1769044386606" duration="595000" />
+      <workItem from="1769047532771" duration="726000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -247,6 +304,17 @@
     <option name="version" value="3" />
   </component>
   <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
     <MESSAGE value="New stuff" />
@@ -259,15 +327,16 @@
     <MESSAGE value="aaa" />
     <MESSAGE value="ss" />
     <MESSAGE value="ff" />
-    <option name="LAST_COMMIT_MESSAGE" value="ff" />
+    <MESSAGE value="change" />
+    <option name="LAST_COMMIT_MESSAGE" value="change" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
       <breakpoints>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/phip/src/main.rs</url>
-          <line>6</line>
-          <option name="timeStamp" value="4" />
+          <url>file://$PROJECT_DIR$/src/phic/src/object/phi_class.rs</url>
+          <line>17</line>
+          <option name="timeStamp" value="2" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

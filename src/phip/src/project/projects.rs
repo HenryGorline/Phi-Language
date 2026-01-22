@@ -3,8 +3,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
 use phic::colorized::{colorize_println, Colors};
-use phic::compiler::compiler::PhiCompiler;
-use phic::compiler::phi_module::PhiModule;
+use phic::compiler::phi_compiler::PhiCompiler;
+use phic::compiler::phi_module::{PhiDecl, PhiModule};
 use phic::error::phi_error::{PhiError, PhiErrorType};
 use serde::de::Unexpected::Str;
 use walkdir::WalkDir;
@@ -34,12 +34,9 @@ pub fn create_project(path:PathBuf,name:String){
     project_file.unwrap().write_all(serde_xml_rs::to_string(&project).unwrap().as_bytes()).unwrap();
 }
 pub fn build_project_standard(path:PathBuf,project: PhiProject) {
+    colorize_println(&format!("Building project '{}'",project.name),Colors::BrightBlackFg);
     let src_dir = path.join("src");
-    let bin_dir = path.join("bin");
-    let bin_src_dir = bin_dir.join("src");
-    std::fs::create_dir_all(bin_src_dir.clone()).unwrap();
     let mut compiler = PhiCompiler::new();
-
     for path in WalkDir::new(src_dir) {
         let entry = match path {
             Ok(entry) => entry,
@@ -48,91 +45,42 @@ pub fn build_project_standard(path:PathBuf,project: PhiProject) {
                 return;
             }
         };
-        if entry.file_type().is_file() {
+        if entry.file_type().is_file() && entry.file_name().to_str().unwrap().ends_with("phi"){
             let contents = std::fs::read_to_string(entry.path());
             if contents.is_err() {
                 colorize_println(&format!("Error reading file: {}", entry.path().to_str().unwrap()), Colors::RedFg);
                 return;
             }
-            let parsed = parse_file(&contents.unwrap());
+            let contents = &contents.unwrap().clone();
+            let parsed = parse_file(contents);
             if parsed.is_err() {
                 print_err(&format!("Error parsing file: {}", entry.path().to_str().unwrap()));
                 return;
             }
             let parsed = parsed.unwrap();
-            let compile_result = compiler.compile(parsed.clone());
+            colorize_println(format!("Building module '{}'",parsed.0),Colors::BrightBlackFg);
+            let compile_result = compiler.compile(parsed.0,parsed.1);
             if compile_result.is_err() {
                 colorize_println(&format!("Error compiling file: {:?}", compile_result.err().unwrap()), Colors::RedFg);
                 return;
             }
             let compile_result = compile_result.unwrap();
-            let object_path = bin_src_dir.join(entry.path().file_name().unwrap()).with_extension("o");
-            let object_file = File::create(object_path.clone());
-            if object_file.is_err(){
-                colorize_println(&format!("Error creating object file: {:?}", object_path), Colors::RedFg);
-                return;
+            if compile_result.0.functions.contains_key("Main"){
+                colorize_println(format!("Executing initializer for module '{}'",compile_result.0.name),Colors::BrightBlackFg);
+                let init = compile_result.1.get_finalized_function(compile_result.0.functions.get("Main").unwrap().id.unwrap());
+                let main : fn() -> i32 = unsafe { std::mem::transmute(init) };
+                let exit_code = main();
+                if exit_code != 0 {
+                    colorize_println(&format!("Module '{}' exited with non zero value {}. Aborting project build.",compile_result.0.name,exit_code),Colors::RedFg);
+                    return;
+                }
             }
-            object_file.unwrap().write_all(compile_result.object.write().unwrap().as_slice()).unwrap();
         }
     }
+    colorize_println("Build completed successfully",Colors::BrightBlackFg);
+
 }
-pub fn execute_project(path:PathBuf,project: PhiProject){
-    let src_dir = path.join("src");
-    let bin_dir = path.join("bin");
-    let bin_src_dir = bin_dir.join("src");
-
-    let mut files = Vec::new();
-
-
-    let lib_path = bin_dir.join("phiclib.lib");
-    files.push(lib_path.to_str().unwrap().to_string());
-    for path in WalkDir::new(bin_src_dir){
-        let entry = match path {
-            Ok(entry) => entry,
-            Err(e) => {
-                print_err(&format!("Error reading directory entry: {}", e));
-                return;
-            }
-        };
-        if entry.file_type().is_file(){
-            files.push(entry.path().to_str().unwrap().to_string());
-        }
-    }
-    let mut linker = Command::new("clang++");
-
-    // Add input files
-    for file in files {
-        linker.arg(file);
-    }
-    
-    // Add the library
-    linker.arg(lib_path.to_str().unwrap());
-    
-    linker.arg("-lws2_32");
-    linker.arg("-lntdll");
-    linker.arg("-luserenv");
-    
-    // Set output path
-    let output_path = bin_dir.join(&format!("{}.exe", project.name));
-    linker.arg("-o");
-    linker.arg(output_path.to_str().unwrap());
-    println!("Linker command: {:?}", linker);
-    let output = linker.output().unwrap();
-
-    if !linker.status().unwrap().success(){
-        let error = String::from_utf8_lossy(&output.stderr);
-        colorize_println(&format!("Error linking object files: {:?}", error), Colors::RedFg);
-        return;
-    }
-    let mut command = Command::new(output_path.to_str().unwrap().to_string());
-    let command_output = command.output().unwrap();
-    if !command.status().unwrap().success(){
-        let error = String::from_utf8_lossy(&command_output.stderr);
-        colorize_println(&format!("Execution error: {:?}", error), Colors::RedFg);
-        return;
-    }
-}
-pub fn parse_file(code:&str) -> Result<PhiModule,PhiError>{
+pub fn parse_file(code:&str) -> Result<(String,Vec<PhiDecl>),PhiError>{
     let parse_result = phic::phigrammar::parse_module(code);
     match parse_result {
         Ok((_,module)) => Ok(module),
