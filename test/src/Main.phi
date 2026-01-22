@@ -1,0 +1,9 @@
+module Main {
+    class Holder(int value) {
+        virtual fun Get() int;
+    }
+    fun Main() int {
+        var holder = Holder(1);
+        return 0;
+    }
+}
