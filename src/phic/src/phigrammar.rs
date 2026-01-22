@@ -127,19 +127,17 @@ pub fn parse_class(input: &str) -> IResult<&str, PhiClass> {
             multispace0,
             opt(parse_parent_class),
             multispace0,
-            opt(parse_implementor),
-            multispace0,
             tag("{"),
             multispace0,
             separated_list0(multispace0, parse_object_function),
             multispace0,
             tag("}"),
         )),
-        |(_, _, name, _, parameters, _, _, inherits, _, implementor, _, _, _, functions, _, _)| {
+        |(_, _, name, _, parameters, _, _, inherits,_, _, _, functions, _, _)| {
             PhiClass::new(
                 name,
                 PhiObject::new(parameters, inherits, PhiImpl::new(functions)),
-                implementor.unwrap_or(vec![]),
+                vec![],
             )
         },
     )(input)
@@ -170,34 +168,31 @@ pub fn parse_enum(input: &str) -> IResult<&str, PhiEnum> {
             parse_parameters,
             tag(")"),
             multispace0,
-            opt(parse_implementor),
+            opt(parse_parent_enum),
             multispace0,
             tag("{"),
             multispace0,
-            separated_list0(multispace0, parse_function),
+            separated_list0(multispace0, parse_object_function),
             multispace0,
             tag("}"),
         )),
-        |(_, _, name, _, parameters, _, _, implementor, _, _, _, functions, _, _)| {
+        |(_, _, name, _, parameters, _, _, parent, _, _, _, functions, _, _)| {
             PhiEnum::new(
                 name,
-                PhiObject::new(parameters, None, PhiImpl::new(functions)),
-                implementor.unwrap_or(vec![]),
+                PhiObject::new(parameters, parent, PhiImpl::new(functions)),
+                vec![],
             )
         },
     )(input)
 }
-pub fn parse_implementor(input: &str) -> IResult<&str, Vec<String>> {
+pub fn parse_parent_enum(input: &str) -> IResult<&str, (String, Vec<PhiExpr>)> {
     map(
         tuple((
-            tag("implements"),
+            tag("inherits"),
             multispace1,
-            separated_list0(
-                tuple((multispace0, tag(","), multispace0)),
-                parse_identifier,
-            ),
+            parse_identifier
         )),
-        |(_, _, name)| name,
+        |(_, _, name)| (name, vec![]),
     )(input)
 }
 pub fn parse_trait(input: &str) -> IResult<&str, PhiTrait> {
