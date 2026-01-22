@@ -16,7 +16,7 @@ impl PhiImpl {
     pub fn new(functions: Vec<PhiFunc>) -> PhiImpl {
         PhiImpl { functions }
     }
-    pub fn setup(&self, compiler: &mut PhiCompiler,module: &mut JITModule,name: String,properties:Vec<PhiParameter>,parent: Option<(String,Vec<PhiExpr>)>) -> Result<(), PhiError> {
+    pub fn setup_class(&self, compiler: &mut PhiCompiler,module: &mut JITModule,name: String,properties:Vec<PhiParameter>,parent: Option<(String,Vec<PhiExpr>)>) -> Result<(), PhiError> {
 
         for function in self.functions.iter() {
             if let Some(parent) = parent.clone() {
@@ -62,6 +62,39 @@ impl PhiImpl {
         constructor_block.statements.push(PhiStmt::Return(Some(PhiExpr::Qualifier(name.clone()))));
         let constructor = PhiFunc::new(name.clone(),properties,PhiType::Custom(name),constructor_block,PhiFuncType::Default);
         compiler.declare_function(module,constructor)?;
+        Ok(())
+    }
+    pub fn setup_enum(&self, compiler: &mut PhiCompiler,module: &mut JITModule,name: String,properties:Vec<PhiParameter>,parent: Option<(String,Vec<PhiExpr>)>) -> Result<(), PhiError> {
+
+        for function in self.functions.iter() {
+            if let Some(parent) = parent.clone() {
+                if let Ok(func) = compiler.get_function(format!("{}_{}", parent.0, function.name)) {
+                    if func.func_type != PhiFuncType::Virtual && func.func_type != PhiFuncType::Abstract{
+                        return Err(PhiError::new(
+                            format!("Function '{}' is not virtual or abstract; cannot be overridden", function.name),
+                            PhiErrorType::InvalidDeclaration,
+                        ))
+                    }
+                }
+            }
+            let mut function = function.clone();
+            let mut new_parameters = vec![PhiParameter::new(
+                String::from("this"),
+                PhiType::Custom(name.clone()),
+                true,
+                None,
+            )];
+            new_parameters.extend(function.parameters.clone());
+            let function_name = format!("{}_{}", name, function.name);
+            function.name = function_name.clone();
+            compiler.declare_function(module,PhiFunc::new(
+                function_name,
+                new_parameters,
+                function.return_type,
+                function.block,
+                function.func_type,
+            ))?;
+        }
         Ok(())
     }
 }

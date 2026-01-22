@@ -677,7 +677,7 @@ impl PhiExpr {
                                 symbols,
                                 return_type.clone(),
                                 builder,
-                                enum_.name.clone(),
+                                type_.to_string(),
                             )?;
                             call_phi_throw_enum_error(
                                 compiler,

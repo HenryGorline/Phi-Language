@@ -6,6 +6,7 @@ use crate::object::phi_object::PhiObject;
 use crate::object::phi_sized::PhiSized;
 use crate::types::phi_type::PhiType;
 use crate::error::phi_error::PhiError;
+use crate::func::phi_func::PhiFuncType;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiEnum {
@@ -75,6 +76,12 @@ impl PhiEnum {
     }
     pub fn get_variant_index_by_name(&self,name:String) -> usize {
         self.object.properties.iter().position(|x|x.name == name).unwrap()
+    }
+    pub fn is_virtual(&self) -> bool{
+        self.object.implementation.functions.iter().any(|x| x.func_type == PhiFuncType::Virtual)
+    }
+    pub fn is_abstract(&self) -> bool{
+        self.object.implementation.functions.iter().any(|x| x.func_type == PhiFuncType::Abstract)
     }
 }
 impl PhiSized for PhiEnum{

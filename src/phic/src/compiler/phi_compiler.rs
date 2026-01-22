@@ -212,7 +212,7 @@ impl PhiCompiler {
             let parent = self.get_class(class.object.parent.clone().unwrap().0.clone())?;
             if !parent.is_virtual(){
                 return Err(PhiError::new(
-                    format!("Class '{}' is not virtual; cannot be inherited from", class.name),
+                    format!("Class '{}' is not virtual; cannot be inherited from", parent.name),
                     PhiErrorType::InvalidDeclaration,
                 ))
             }
@@ -224,16 +224,28 @@ impl PhiCompiler {
             .unwrap()
             .classes
             .insert(class.name.clone(), class.clone());
-        implementation.setup(self,module, class.name,properties,class.object.parent)?;
+        implementation.setup_class(self,module, class.name,properties,class.object.parent)?;
         Ok(())
     }
-    pub fn declare_enum(&mut self,module: &mut JITModule, enum_:PhiEnum) -> Result<(), PhiError> {
+    pub fn declare_enum(&mut self,module: &mut JITModule, mut enum_:PhiEnum) -> Result<(), PhiError> {
+        let implementation = enum_.object.implementation.clone();
+        if enum_.object.parent.is_some(){
+            let parent = self.get_enum(enum_.object.parent.clone().unwrap().0.clone())?;
+            if !parent.is_virtual(){
+                return Err(PhiError::new(
+                    format!("Enum '{}' is not virtual; cannot be inherited from", parent.name),
+                    PhiErrorType::InvalidDeclaration,
+                ))
+            }
+            enum_.object.properties.extend(parent.object.properties);
+            enum_.object.implementation.functions.extend(parent.object.implementation.functions);
+        }
         self.modules
             .last_mut()
             .unwrap()
             .enums
             .insert(enum_.name.clone(), enum_.clone());
-        enum_.object.implementation.setup(self,module, enum_.name,enum_.object.properties,enum_.object.parent)?;
+        implementation.setup_enum(self,module, enum_.name,enum_.object.properties,enum_.object.parent)?;
         Ok(())
     }
     pub fn compile(&mut self, name:String,decls:Vec<PhiDecl>) -> Result<(PhiModule,JITModule), PhiError> {
