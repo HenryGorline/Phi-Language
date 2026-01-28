@@ -1,6 +1,6 @@
 use std::alloc::{alloc, dealloc, Layout};
 use std::collections::HashMap;
-use std::ptr::NonNull;
+use std::ptr::{read, write, NonNull};
 use crate::block::Block;
 use crate::block_data::BlockData;
 use crate::memory_error::MemoryError;
@@ -41,6 +41,36 @@ impl<T : BlockData> Arena<T>{
                 Ok(())
             }
         } else{
+            Err(MemoryError::UnknownPtr)
+        }
+    }
+    pub fn write<U:Sized>(&self, ptr: NonNull<u8>, data: U) -> Result<(),MemoryError>{
+        let block = self.blocks.get(&ptr);
+        if let Some(block) = block{
+            if size_of::<U>() > block.block.layout.size(){
+                return Err(MemoryError::SizeMismatch);
+            }
+            unsafe{
+                write(block.block.ptr.as_ptr() as *mut U,data);
+                Ok(())
+            }
+        }
+        else {
+            Err(MemoryError::UnknownPtr)
+        }
+    }
+    pub fn read<U:Sized>(&self, ptr: NonNull<u8>) -> Result<(),MemoryError>{
+        let block = self.blocks.get(&ptr);
+        if let Some(block) = block{
+            if size_of::<U>() > block.block.layout.size(){
+                return Err(MemoryError::SizeMismatch);
+            }
+            unsafe{
+                read(block.block.ptr.as_ptr() as *const U);
+                Ok(())
+            }
+        }
+        else {
             Err(MemoryError::UnknownPtr)
         }
     }
