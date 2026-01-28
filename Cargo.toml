@@ -2,4 +2,4 @@
 members = [
     "src/phic",
     "src/phip"
-, "src/rml"]
+, "src/memlib"]
