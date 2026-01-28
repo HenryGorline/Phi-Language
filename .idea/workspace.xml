@@ -21,26 +21,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/lexer.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/parser.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/pattern.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/token.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/lexer/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/parser/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/parser/node.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/parser/parser.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/access/handle.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/access/handle.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/access/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/access/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/arena.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/arena.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/block.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/block_data.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/block_data.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/main.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/memory_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/memory_error.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/recycle/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/recycle/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/recycle/recycle_arena.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/recycle/recycle_arena.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/recycle/recycle_data.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/recycle/recycle_data.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/memlib/src/tagged_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/tagged_block.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-grammar/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-grammar/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/lexer.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-grammar/src/lexer/lexer.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-grammar/src/lib.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-grammar/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/parser.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/pattern.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-grammar/src/lexer/pattern.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -78,38 +69,43 @@
   &quot;associatedIndex&quot;: 5
 }</component>
   <component name="ProjectId" id="38WJBIB38vj9Pgxggjmr8J3JF50" />
+  <component name="ProjectLevelVcsManager">
+    <ConfirmationsSetting value="2" id="Add" />
+  </component>
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Cargo.Run memlib.executor": "Run",
-    "Cargo.Run phip.executor": "Run",
-    "Cargo.Run ule-grammar.executor": "Run",
-    "Cargo.build.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.rust.reset.selective.auto.import": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "C:/Users/steve/Stuff/Phi-Language/test/bin",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
-    "org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon": "",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Cargo.Run memlib.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Run phip.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Run ule-grammar.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.build.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/Phi-Language/test/bin&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
+    &quot;org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon&quot;: &quot;&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\bin" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src\ule-grammar\src\lexer" />
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src\ule-grammar\src\parser" />
       <recent name="C:\Users\steve\Stuff\Phi-Language" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phip" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src" />
@@ -231,6 +227,7 @@
       <workItem from="1769047532771" duration="726000" />
       <workItem from="1769091615352" duration="903000" />
       <workItem from="1769627978516" duration="3543000" />
+      <workItem from="1769635699297" duration="2322000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -384,6 +381,11 @@
           <url>file://$PROJECT_DIR$/src/phic/src/object/phi_class.rs</url>
           <line>15</line>
           <option name="timeStamp" value="2" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/ule-grammar/src/main.rs</url>
+          <line>5</line>
+          <option name="timeStamp" value="3" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

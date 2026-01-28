@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use crate::{pattern::Pattern, token::Token};
+use crate::{token::Token};
+use crate::lexer::pattern::Pattern;
 
 #[derive(Debug,Clone)]
 pub struct Lexer{
@@ -24,13 +25,14 @@ impl Lexer {
                 continue;
             }
             for keyword in self.keywords.keys() {
-                if index + keyword.len() < text.len() && *keyword == text[index..index + keyword.len()].to_string() {
+                if index + keyword.len() <= text.len() && *keyword == text[index..index + keyword.len()].to_string() {
                     tokens.push(Token::new(keyword.to_string(), text[index..index + keyword.len()].to_string()));
                     index += keyword.len();
+                    continue;
                 }
             }
             for pattern in self.patterns.iter() {
-                if (pattern.start)(text.chars().nth(index).unwrap()) {
+                if index < text.len() && (pattern.start)(text.chars().nth(index).unwrap()) {
                     let mut value = String::new();
                     while index < text.len() {
                         let current_char = text.chars().nth(index).unwrap();

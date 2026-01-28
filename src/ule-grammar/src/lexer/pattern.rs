@@ -1,4 +1,5 @@
 use crate::token::Token;
+
 #[derive(Debug,Clone)]
 pub struct Pattern{
     pub start: fn(char) -> bool,
