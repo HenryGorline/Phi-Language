@@ -8,8 +8,7 @@ module Main{
 
     }
     fun Main() int {
-        var three = new Three(true);
-        three.x = 1;
+        var three = new Three(2);
         PrintOut(@three.x);
         return 0;
     }
