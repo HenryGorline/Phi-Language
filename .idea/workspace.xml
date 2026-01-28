@@ -5,36 +5,42 @@
   </component>
   <component name="CargoProjects">
     <cargoProject FILE="$PROJECT_DIR$/Cargo.toml">
-      <package file="$PROJECT_DIR$/src/memlib">
-        <feature name="default" enabled="true" />
-      </package>
       <package file="$PROJECT_DIR$/src/phic">
         <feature name="default" enabled="true" />
       </package>
       <package file="$PROJECT_DIR$/src/phip">
         <feature name="default" enabled="true" />
       </package>
+      <package file="$PROJECT_DIR$/src/ule-grammar">
+        <feature name="default" enabled="true" />
+      </package>
+      <package file="$PROJECT_DIR$/src/ule-mem">
+        <feature name="default" enabled="true" />
+      </package>
     </cargoProject>
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/memlib/src/access/handle.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/memlib/src/recycle/recycle_arena.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/memlib/src/recycle/recycle_data.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/lexer.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/parser.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/pattern.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/ule-grammar/src/token.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/access/handle.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/access/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/access/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/arena.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/arena.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/block.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/block_data.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/block_data.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/lib.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/memory_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/memory_error.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/recycle/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/recycle/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rml/src/tagged_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/memlib/src/tagged_block.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/access/handle.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/access/handle.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/access/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/access/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/arena.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/arena.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/block.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/block_data.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/block_data.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/main.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/memory_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/memory_error.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/recycle/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/recycle/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/recycle/recycle_arena.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/recycle/recycle_arena.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/recycle/recycle_data.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/recycle/recycle_data.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/memlib/src/tagged_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/tagged_block.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -80,6 +86,7 @@
   "keyToString": {
     "Cargo.Run memlib.executor": "Run",
     "Cargo.Run phip.executor": "Run",
+    "Cargo.Run ule-grammar.executor": "Run",
     "Cargo.build.executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
@@ -125,7 +132,7 @@
       <command value="cargo build" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run memlib">
+  <component name="RunManager" selected="Cargo.Run ule-grammar">
     <configuration name="Run memlib" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="command" value="run --package memlib --bin memlib" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
@@ -161,6 +168,23 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
+    <configuration name="Run ule-grammar" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package ule-grammar --bin ule-grammar" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
     <configuration name="build" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="command" value="build" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
@@ -180,6 +204,7 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Cargo.Run ule-grammar" />
         <item itemvalue="Cargo.Run memlib" />
         <item itemvalue="Cargo.Run phip" />
         <item itemvalue="Cargo.build" />
@@ -205,7 +230,7 @@
       <workItem from="1769044386606" duration="595000" />
       <workItem from="1769047532771" duration="726000" />
       <workItem from="1769091615352" duration="903000" />
-      <workItem from="1769627978516" duration="1712000" />
+      <workItem from="1769627978516" duration="3543000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
