@@ -1,5 +1,6 @@
 [workspace]
 members = [
     "src/phic",
-    "src/phip"
-, "src/ule-grammar", "src/ule-mem"]
+    "src/phip",
+    "src/ule-mem"
+]

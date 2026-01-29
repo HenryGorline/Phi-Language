@@ -12,7 +12,6 @@ pub struct PhiFunc {
     pub func_type: PhiFuncType,
     pub id: Option<FuncId>,
 }
-
 impl PhiFunc {
     pub fn new(name: String,parameters: Vec<PhiParameter>, return_type: PhiType, block: PhiBlock,func_type: PhiFuncType) -> PhiFunc {
         PhiFunc {

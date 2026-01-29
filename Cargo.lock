@@ -493,10 +493,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ule-grammar"
-version = "0.1.0"
-
-[[package]]
 name = "ule-mem"
 version = "0.1.0"
 
