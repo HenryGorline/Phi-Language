@@ -18,51 +18,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/phip.exe" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_arg.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type_parameter.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/ule-mem/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_object.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_object.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_var.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_var.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/types/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phip/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phip/src/project/project.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/project/project.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phip/src/project/projects.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/project/projects.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/Cargo.toml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/lexer/lexer.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/lexer/mod.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/lexer/pattern.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/lib.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/main.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/parser/mod.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/parser/node.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/parser/parser.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-grammar/src/token.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/recycle/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/recycle/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/recycle/recycle_arena.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/recycle/recycle_data.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/test/project.phip" beforeDir="false" afterPath="$PROJECT_DIR$/test/project.phip" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/test/src/Main.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Main.phi" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_enum.rs" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -261,7 +217,7 @@
       <workItem from="1769627978516" duration="3543000" />
       <workItem from="1769635699297" duration="6467000" />
       <workItem from="1769722292084" duration="1381000" />
-      <workItem from="1769726049963" duration="557000" />
+      <workItem from="1769726049963" duration="658000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
