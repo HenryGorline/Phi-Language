@@ -59,15 +59,14 @@ impl<T : BlockData> Arena<T>{
             Err(MemoryError::UnknownPtr)
         }
     }
-    pub fn read<U:Sized>(&self, ptr: NonNull<u8>) -> Result<(),MemoryError>{
+    pub fn read<U:Sized>(&self, ptr: NonNull<u8>) -> Result<U,MemoryError>{
         let block = self.blocks.get(&ptr);
         if let Some(block) = block{
             if size_of::<U>() > block.block.layout.size(){
                 return Err(MemoryError::SizeMismatch);
             }
             unsafe{
-                read(block.block.ptr.as_ptr() as *const U);
-                Ok(())
+                Ok(read(block.block.ptr.as_ptr() as *const U))
             }
         }
         else {

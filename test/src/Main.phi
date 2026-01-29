@@ -1,15 +1,9 @@
-module Main{
-    enum Two(int x, num y){
-        virtual fun Get() int {
-            return 0;
-        }
-    }
-    enum Three(bool z) inherits Two {
-
+module Main {
+    class Holder(int value) {
+        virtual fun Get() int;
     }
     fun Main() int {
-        var three = new Three(2);
-        PrintOut(@three.x);
+        var holder = Holder(1);
         return 0;
     }
 }

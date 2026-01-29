@@ -387,10 +387,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rml"
-version = "0.1.0"
-
-[[package]]
 name = "rustc-hash"
 version = "2.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -495,6 +491,14 @@ dependencies = [
  "quote",
  "syn",
 ]
+
+[[package]]
+name = "ule-grammar"
+version = "0.1.0"
+
+[[package]]
+name = "ule-mem"
+version = "0.1.0"
 
 [[package]]
 name = "unicode-ident"
