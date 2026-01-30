@@ -12,7 +12,6 @@ use crate::{compiler::phi_compiler::PhiCompiler, expr::phi_value::PhiValue};
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiType {
     Void,
-    Unknown,
     Bool,
     Byte,
     Char,
@@ -28,7 +27,6 @@ impl PhiType {
     pub fn default(&self) -> Result<Option<PhiExpr>, PhiError> {
         match self {
             PhiType::Void => Ok(None),
-            PhiType::Unknown => Ok(None),
             PhiType::Bool => Ok(Some(PhiExpr::Bool(false))),
             PhiType::Char => Ok(Some(PhiExpr::Char(' '))),
             PhiType::Int => Ok(Some(PhiExpr::Int(0))),
@@ -43,7 +41,6 @@ impl PhiType {
     pub fn size(&self, compiler: &PhiCompiler) -> Result<u32, PhiError> {
         match self {
             PhiType::Void => Ok(0),
-            PhiType::Unknown => Ok(8),
             PhiType::Bool => Ok(1),
             PhiType::Byte => Ok(1),
             PhiType::Char => Ok(1),
@@ -66,7 +63,6 @@ impl PhiType {
         match &self {
             PhiType::Void => Ok(I8),
 
-            PhiType::Unknown => Ok(I64),
             PhiType::Bool => Ok(I8),
             PhiType::Byte => Ok(I8),
 
@@ -82,8 +78,6 @@ impl PhiType {
     pub fn to_string(&self) -> String {
         let type_kind = match &self {
             PhiType::Void => String::from("void"),
-
-            PhiType::Unknown => String::from("unknown"),
 
             PhiType::Bool => String::from("bool"),
             PhiType::Byte => String::from("byte"),
@@ -154,21 +148,7 @@ impl PhiType {
         value: PhiValue,
     ) -> Result<PhiValue, PhiError> {
         match self {
-            PhiType::Unknown => {
-                let slot = builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    value.type_decl.clone().size(compiler)?,
-                    1,
-                ));
-                builder.ins().stack_store(value.value, slot, 0);
-                let addr = builder.ins().stack_addr(I64, slot, 0);
-                Ok(PhiValue::new(addr, self.clone()))
-            }
             _ => match value.type_decl.clone() {
-                PhiType::Unknown => {
-                    let ptr = builder.ins().load(self.to_raw()?, MemFlags::new(), value.value, 0);
-                    Ok(PhiValue::new(ptr, self.clone()))
-                },
                 _ => self
                     .is(compiler, symbols, builder, value.type_decl.clone())
                     .map(|_| value),

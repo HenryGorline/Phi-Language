@@ -1,21 +1,9 @@
 module Collections {
-    class Engine(int Horsepower){
-        func Start() {
-            PrintOut("Started engine!");
-            return;
-        }
-        func Stop() {
-             PrintOut("Stopped engine!");
-             return;
-        }
-    }
-    class Car(Engine engine with{*}) {
-
+    func Add<T>(T left, T right) T {
+        return left + right;
     }
     func Main() int {
-        var car = new Car(new Engine(100));
-        car.Start();
-        car.Stop();
-        return 0;
+        var add = Add<int>(2,3);
+        return add;
     }
 }

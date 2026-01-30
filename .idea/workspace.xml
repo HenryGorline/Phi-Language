@@ -11,13 +11,18 @@
       <package file="$PROJECT_DIR$/src/phip">
         <feature name="default" enabled="true" />
       </package>
-      <package file="$PROJECT_DIR$/src/rml">
+      <package file="$PROJECT_DIR$/src/ule-mem">
         <feature name="default" enabled="true" />
       </package>
     </cargoProject>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change" />
+    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/src/Main.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Main.phi" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -107,7 +112,7 @@
       <command value="cargo build" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run rml">
+  <component name="RunManager" selected="Cargo.Run phip">
     <configuration name="Run phip" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="buildProfileId" value="dev" />
       <option name="command" value="run --package phip --bin phip" />
@@ -162,8 +167,8 @@
     </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="Cargo.Run rml" />
         <item itemvalue="Cargo.Run phip" />
+        <item itemvalue="Cargo.Run rml" />
         <item itemvalue="Cargo.build" />
       </list>
     </recent_temporary>
@@ -187,6 +192,7 @@
       <workItem from="1769044386606" duration="595000" />
       <workItem from="1769047532771" duration="726000" />
       <workItem from="1769619834320" duration="1966000" />
+      <workItem from="1769794053336" duration="207000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

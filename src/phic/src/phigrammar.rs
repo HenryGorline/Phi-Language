@@ -228,7 +228,6 @@ pub fn parse_type(input: &str) -> IResult<&str, PhiType> {
         map(tuple((tag("["), tag("]"), parse_type)), |(_, _, type_)| {
             PhiType::Array(Box::new(type_))
         }),
-        map(tag("unknown"), |_| PhiType::Unknown),
         map(tag("bool"), |_| PhiType::Bool),
         map(tag("byte"), |_| PhiType::Byte),
         map(tag("char"), |_| PhiType::Char),
