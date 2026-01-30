@@ -1,11 +1,10 @@
 use crate::compiler::phi_module::PhiDecl;
-use crate::expr::phi_arg::PhiArg;
 use crate::expr::phi_expr::PhiExpr;
 use crate::func::phi_func::{PhiFunc, PhiFuncType};
 use crate::object::phi_class::{PhiClass, PhiClassParameter, WithClause};
 use crate::object::phi_impl::PhiImpl;
 use crate::object::phi_object::PhiObject;
-use crate::object::phi_trait::PhiTrait;
+use crate::object::phi_trait::{PhiTrait, PhiTraitImpl};
 use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
@@ -19,6 +18,7 @@ use nom::character::complete::{alpha1, alphanumeric1, anychar, digit1, multispac
 use nom::combinator::{map, opt, recognize, value};
 use nom::multi::{many0, separated_list0, separated_list1};
 use nom::sequence::{delimited, tuple};
+use crate::expr::phi_arg::PhiArg;
 
 pub fn parse_identifier(input: &str) -> IResult<&str, String> {
     map(
@@ -140,13 +140,21 @@ pub fn parse_trait(input: &str) -> IResult<&str, PhiTrait> {
             multispace1,
             parse_identifier,
             multispace0,
+            parse_trait_impl,
+        )),
+        |(_, _, name, _, trait_impl)| PhiTrait::new(name, trait_impl),
+    )(input)
+}
+pub fn parse_trait_impl(input: &str) -> IResult<&str, PhiTraitImpl> {
+    map(
+        tuple((
             tag("{"),
             multispace0,
-            separated_list0(multispace0, parse_function),
+            separated_list0(tuple((multispace0,tag(","),multispace0)), parse_type),
             multispace0,
             tag("}"),
         )),
-        |(_, _, name, _, _, _, functions, _, _)| PhiTrait::new(name, PhiImpl::new(functions)),
+        |(_, _, trait_impl, _, _)| PhiTraitImpl::Types(trait_impl),
     )(input)
 }
 pub fn parse_class_parameters(input: &str) -> IResult<&str, Vec<PhiClassParameter>> {

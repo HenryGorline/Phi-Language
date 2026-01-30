@@ -1,6 +1,7 @@
 module Collections {
-    func Add<T>(T left, T right) T {
-        return left + right;
+    trait Number {
+        int,
+        num
     }
     func Main() int {
         var add = Add<int>(2,3);

@@ -199,6 +199,10 @@ impl PhiCompiler {
 
         Ok(())
     }
+    pub fn declare_trait(&mut self, trait_:PhiTrait) -> Result<(), PhiError> {
+        self.modules.last_mut().unwrap().traits.insert(trait_.name.to_string(), trait_.clone());
+        Ok(())
+    }
     pub fn compile(&mut self, name:String,decls:Vec<PhiDecl>) -> Result<(PhiModule,JITModule), PhiError> {
         let module = PhiModule::new(name.clone());
         self.modules.push(module.clone());
@@ -210,6 +214,9 @@ impl PhiCompiler {
                 }
                 PhiDecl::Class(class) =>{
                     self.declare_class(&mut object_module,class.clone())?;
+                }
+                PhiDecl::Trait(trait_) =>{
+                    self.declare_trait(trait_.clone())?;
                 }
                 _ =>{
 
