@@ -1,3 +1,4 @@
+use crate::error::phi_error::PhiError;
 use crate::object::phi_impl::PhiImpl;
 use crate::types::phi_type::PhiType;
 
@@ -13,5 +14,17 @@ pub enum PhiTraitImpl{
 impl PhiTrait {
     pub fn new(name: String, implementation: PhiTraitImpl) -> Self {
         Self { name, implementation }
+    }
+    pub fn is_(&self,type_:PhiType)->Result<(),PhiError>{
+        match self.implementation {
+            PhiTraitImpl::Types(types) => {
+                if types.iter().any(
+
+
+
+                    
+                )
+            }
+        }
     }
 }

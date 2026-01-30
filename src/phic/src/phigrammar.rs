@@ -104,7 +104,17 @@ pub fn parse_type_arguments(input: &str) -> IResult<&str, Vec<PhiType>> {
     )(input)
 }
 pub fn parse_type_parameter(input: &str) -> IResult<&str, PhiTypeParameter> {
-    map(parse_identifier, |name| PhiTypeParameter::new(name))(input)
+    map(tuple((parse_identifier, multispace0,opt(parse_inherits))), |(name,_,inherits)| PhiTypeParameter::new(name,inherits))(input)
+}
+pub fn parse_inherits(input:&str) -> IResult<&str,String>{
+    map(
+        tuple((
+            tag("inherits"),
+            multispace1,
+            parse_identifier,
+        )),
+        |(_,_,id)| id
+    )(input)
 }
 pub fn parse_class(input: &str) -> IResult<&str, PhiClass> {
     map(
