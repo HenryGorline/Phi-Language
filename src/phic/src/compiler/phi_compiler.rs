@@ -2,11 +2,8 @@
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::func::phi_func::PhiFunc;
 use crate::object::phi_trait::PhiTrait;
-use crate::sym::phi_parameter::PhiParameter;
 use crate::mem::phi_heap::PhiHeap;
-use crate::object::phi_enum::PhiEnum;
 use crate::object::phi_class::PhiClass;
-use crate::object::phi_impl::PhiImpl;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
 use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::sym::phi_var::PhiVar;
@@ -20,8 +17,7 @@ use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 use crate::compiler::phi_intrinsic::Intrinsic;
-use crate::compiler::phi_runtime::{phi_alloc, phi_bounds, phi_concat_string, phi_len_string, phi_print_err, phi_print_log, phi_print_out, phi_reference, phi_release, phi_throw, phi_throw_enum_error, phi_write_bool, phi_write_char, phi_write_float, phi_write_int};
-use crate::object::phi_object::PhiObject;
+use crate::compiler::phi_runtime::{phi_alloc, phi_bounds, phi_concat_string, phi_copy, phi_len_string, phi_print_err, phi_print_log, phi_print_out, phi_reference, phi_release, phi_throw, phi_throw_enum_error, phi_write_bool, phi_write_byte, phi_write_char, phi_write_float, phi_write_int};
 
 pub struct PhiCompiler {
     pub heap: PhiHeap,
@@ -37,7 +33,7 @@ impl PhiCompiler {
             intrinsics: IndexMap::new()
         }
     }
-    pub fn builder_of(&mut self,name:String) -> JITModule{
+    pub fn builder_of(&mut self) -> JITModule{
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
@@ -51,6 +47,7 @@ impl PhiCompiler {
         builder.symbol("phi_alloc",phi_alloc as *const u8);
         builder.symbol("phi_reference",phi_reference as *const u8);
         builder.symbol("phi_release",phi_release as *const u8);
+        builder.symbol("phi_copy",phi_copy as *const u8);
         builder.symbol("phi_concat_string",phi_concat_string as *const u8);
         builder.symbol("phi_len_string",phi_len_string as *const u8);
         builder.symbol("phi_bounds",phi_bounds as *const u8);
@@ -61,6 +58,7 @@ impl PhiCompiler {
         builder.symbol("phi_print_log",phi_print_log as *const u8);
 
         builder.symbol("phi_write_bool",phi_write_bool as *const u8);
+        builder.symbol("phi_write_byte",phi_write_byte as *const u8);
         builder.symbol("phi_write_char",phi_write_char as *const u8);
         builder.symbol("phi_write_float",phi_write_float as *const u8);
         builder.symbol("phi_write_int",phi_write_int as *const u8);
@@ -95,20 +93,6 @@ impl PhiCompiler {
             .get(   &name)
             .ok_or(PhiError::new(
                 format!("Class '{}' not found in module '{}'", name, module.name),
-                PhiErrorType::InvalidDeclaration,
-            ))
-            .cloned()
-    }
-    pub fn get_enum(&self, name: String) -> Result<PhiEnum, PhiError> {
-        let module = self.modules.last().ok_or(PhiError::new(
-            "No module loaded".to_string(),
-            PhiErrorType::InvalidDeclaration,
-        ))?;
-        module
-            .enums
-            .get(&name)
-            .ok_or(PhiError::new(
-                format!("Enum '{}' not found in module '{}'", name, module.name),
                 PhiErrorType::InvalidDeclaration,
             ))
             .cloned()
@@ -175,13 +159,13 @@ impl PhiCompiler {
             }
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
-                param.type_.size(&self)? as u32,
+                8,
                 1,
             ));
             builder.ins().stack_store(*value, slot, 0);
             symbol_table.insert_var(
                 &param.name,
-                PhiVar::new(param.type_.clone(), slot, param.mutable,false),
+                PhiVar::new(param.type_.clone(), slot, true),
             );
         }
         for stmt in func.block.statements.iter() {
@@ -206,52 +190,19 @@ impl PhiCompiler {
         Ok(func)
     }
     pub fn declare_class(&mut self,module: &mut JITModule, mut class:PhiClass) -> Result<(), PhiError> {
-        let properties = class.object.properties.clone();
-        let implementation = class.object.implementation.clone();
-        if class.object.parent.is_some(){
-            let parent = self.get_class(class.object.parent.clone().unwrap().0.clone())?;
-            if !parent.is_virtual(){
-                return Err(PhiError::new(
-                    format!("Class '{}' is not virtual; cannot be inherited from", parent.name),
-                    PhiErrorType::InvalidDeclaration,
-                ))
-            }
-            class.object.properties.extend(parent.object.properties);
-            class.object.implementation.functions.extend(parent.object.implementation.functions);
-        }
         self.modules
             .last_mut()
             .unwrap()
             .classes
             .insert(class.name.clone(), class.clone());
-        implementation.setup_class(self,module, class.name,properties,class.object.parent)?;
-        Ok(())
-    }
-    pub fn declare_enum(&mut self,module: &mut JITModule, mut enum_:PhiEnum) -> Result<(), PhiError> {
-        let implementation = enum_.object.implementation.clone();
-        if enum_.object.parent.is_some(){
-            let parent = self.get_enum(enum_.object.parent.clone().unwrap().0.clone())?;
-            if !parent.is_virtual(){
-                return Err(PhiError::new(
-                    format!("Enum '{}' is not virtual; cannot be inherited from", parent.name),
-                    PhiErrorType::InvalidDeclaration,
-                ))
-            }
-            enum_.object.properties.extend(parent.object.properties);
-            enum_.object.implementation.functions.extend(parent.object.implementation.functions);
-        }
-        self.modules
-            .last_mut()
-            .unwrap()
-            .enums
-            .insert(enum_.name.clone(), enum_.clone());
-        implementation.setup_enum(self,module, enum_.name,enum_.object.properties,enum_.object.parent)?;
+        class.setup(self,module)?;
+
         Ok(())
     }
     pub fn compile(&mut self, name:String,decls:Vec<PhiDecl>) -> Result<(PhiModule,JITModule), PhiError> {
         let module = PhiModule::new(name.clone());
         self.modules.push(module.clone());
-        let mut object_module = self.builder_of(name);
+        let mut object_module = self.builder_of();
         for decl in decls.iter(){
             match decl{
                 PhiDecl::Func(func) =>{
@@ -259,9 +210,6 @@ impl PhiCompiler {
                 }
                 PhiDecl::Class(class) =>{
                     self.declare_class(&mut object_module,class.clone())?;
-                }
-                PhiDecl::Enum(enum_) =>{
-                    self.declare_enum(&mut object_module,enum_.clone())?;
                 }
                 _ =>{
 

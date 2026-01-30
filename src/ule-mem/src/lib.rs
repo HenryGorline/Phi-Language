@@ -5,4 +5,3 @@ pub mod block_data;
 pub mod memory_error;
 
 pub mod access;
-pub mod recycle;

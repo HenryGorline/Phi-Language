@@ -29,6 +29,12 @@ pub extern "C" fn phi_release(heap: *mut PhiHeap, ptr: *mut i64) {
     unsafe { heap.release(NonNull::new_unchecked(ptr as *mut u8)) };
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn phi_copy(ptr1: *mut i64,ptr2: *mut i64) {
+    unsafe {
+        std::ptr::copy(ptr1, ptr2, 1);
+    }
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn phi_concat_string(heap: *mut PhiHeap, ptr1: *mut i64, ptr2: *mut i64) -> *mut i64 {
     unsafe {
         let s1 = CStr::from_ptr(ptr1 as *const i8).to_bytes();
@@ -105,6 +111,20 @@ pub extern "C" fn phi_write_bool(heap:*mut PhiHeap,value:bool) -> *mut i64 {
     }
 }
 #[unsafe(no_mangle)]
+pub extern "C" fn phi_write_byte(heap:*mut PhiHeap,value:i8) -> *mut i64 {
+    unsafe {
+        let heap = &mut *heap;
+        let string = format!("0x{:02x}",value);
+        let len = string.len();
+        let ptr = phi_alloc(heap,len as i64 + 1);
+        for i in 0..len {
+            std::ptr::write((ptr as *mut u8).add(i), string.as_bytes()[i]);
+        }
+        std::ptr::write((ptr as *mut u8).add(len), 0);
+        ptr
+    }
+}
+#[unsafe(no_mangle)]
 pub extern "C" fn phi_write_char(heap:*mut PhiHeap,value:i8) -> *mut i64 {
     unsafe {
         let heap = &mut *heap;
@@ -114,6 +134,7 @@ pub extern "C" fn phi_write_char(heap:*mut PhiHeap,value:i8) -> *mut i64 {
         ptr
     }
 }
+
 #[unsafe(no_mangle)]
 pub extern "C" fn phi_write_float(heap:*mut PhiHeap,value:f64) -> *mut i64 {
     unsafe {
@@ -209,6 +230,16 @@ pub fn call_phi_release(compiler: &mut PhiCompiler, module: &mut JITModule, buil
         .iconst(I64, &mut compiler.heap as *mut PhiHeap as i64);
     builder.ins().call(func_ref, &[heap_ptr, ptr]);
 }
+pub fn call_phi_copy(module: &mut JITModule, builder: &mut FunctionBuilder, ptr1: Value, ptr2: Value) {
+    let mut signature = Signature::new(module.isa().default_call_conv());
+    signature.params.push(AbiParam::new(I64));
+    signature.params.push(AbiParam::new(I64));
+    let func = module
+        .declare_function("phi_copy", Linkage::Import, &signature)
+        .unwrap();
+    let func_ref = module.declare_func_in_func(func, builder.func);
+    builder.ins().call(func_ref, &[ptr1, ptr2]);
+}
 pub fn call_phi_concat_string(
     compiler: &mut PhiCompiler,
     module: &mut JITModule,
@@ -299,6 +330,26 @@ pub fn call_phi_write_bool(
     signature.returns.push(AbiParam::new(I64));
     let func = module
         .declare_function("phi_write_bool", Linkage::Import, &signature)
+        .unwrap();
+    let func_ref = module.declare_func_in_func(func, builder.func);
+    let heap_ptr = builder
+        .ins()
+        .iconst(I64, &mut compiler.heap as *mut PhiHeap as i64);
+    let inst = builder.ins().call(func_ref, &[heap_ptr, value]);
+    return builder.inst_results(inst)[0];
+}
+pub fn call_phi_write_byte(
+    compiler: &mut PhiCompiler,
+    module: &mut JITModule,
+    builder: &mut FunctionBuilder,
+    value: Value,
+) -> Value {
+    let mut signature = Signature::new(module.isa().default_call_conv());
+    signature.params.push(AbiParam::new(I64));
+    signature.params.push(AbiParam::new(I8));
+    signature.returns.push(AbiParam::new(I64));
+    let func = module
+        .declare_function("phi_write_byte", Linkage::Import, &signature)
         .unwrap();
     let func_ref = module.declare_func_in_func(func, builder.func);
     let heap_ptr = builder

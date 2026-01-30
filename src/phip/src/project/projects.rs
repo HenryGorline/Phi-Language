@@ -1,12 +1,11 @@
-use std::fs::File;
+
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::Command;
+use std::time::Instant;
 use phic::colorized::{colorize_println, Colors};
 use phic::compiler::phi_compiler::PhiCompiler;
-use phic::compiler::phi_module::{PhiDecl, PhiModule};
+use phic::compiler::phi_module::{PhiDecl};
 use phic::error::phi_error::{PhiError, PhiErrorType};
-use serde::de::Unexpected::Str;
 use walkdir::WalkDir;
 use crate::project::project::PhiProject;
 
@@ -24,16 +23,18 @@ pub fn get_project(path:PathBuf) -> PhiProject{
     }
     serde_xml_rs::from_str(&project_file.unwrap()).unwrap()
 }
-pub fn create_project(path:PathBuf,name:String){
+pub fn create_project(path:PathBuf,name:String,tracker:bool) -> PhiProject{
     let project_file = std::fs::File::create(path.join("project.phip"));
     if project_file.is_err(){
         colorize_println("Error creating project.phip file",Colors::RedFg);
         std::process::exit(1);
     }
-    let project = PhiProject::new(name);
+    let project = PhiProject::new(name,tracker);
     project_file.unwrap().write_all(serde_xml_rs::to_string(&project).unwrap().as_bytes()).unwrap();
+    project
 }
 pub fn build_project_standard(path:PathBuf,project: PhiProject) {
+    let start = Instant::now();
     colorize_println(&format!("Building project '{}'",project.name),Colors::BrightBlackFg);
     let src_dir = path.join("src");
     let mut compiler = PhiCompiler::new();
@@ -78,7 +79,12 @@ pub fn build_project_standard(path:PathBuf,project: PhiProject) {
         }
     }
     colorize_println("Build completed successfully",Colors::BrightBlackFg);
-
+    let end = Instant::now();
+    let duration = end.duration_since(start);
+    let seconds = duration.as_millis() as f64 / 1000.0;
+    if project.tracker {
+        colorize_println(&format!("Tracker build time: {} seconds", seconds), Colors::BrightBlackFg);
+    }
 }
 pub fn parse_file(code:&str) -> Result<(String,Vec<PhiDecl>),PhiError>{
     let parse_result = phic::phigrammar::parse_module(code);

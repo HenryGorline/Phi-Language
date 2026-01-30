@@ -29,7 +29,7 @@ impl  PhiSymbolTable {
                 param.type_.size(compiler)?,
                 1
             ));
-            symbol_table.insert_var(&param.name, PhiVar::new(param.type_, slot, false, false));
+            symbol_table.insert_var(&param.name, PhiVar::new(param.type_, slot, false));
         }
         Ok( symbol_table)
     }

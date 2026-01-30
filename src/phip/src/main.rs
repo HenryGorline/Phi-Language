@@ -6,6 +6,7 @@ use crate::project::projects::{build_project_standard, create_project, get_proje
 pub mod project;
 
 fn main() {
-    create_project(PathBuf::from_str("test/").unwrap(),String::from("Test"));
-    build_project_standard(PathBuf::from_str("test/").unwrap(), get_project(PathBuf::from_str("test/").unwrap()));
+    let path = PathBuf::from_str("test").unwrap();
+    let project = create_project(path.clone(),"Test".to_string(),true);
+    build_project_standard(path,project);
 }

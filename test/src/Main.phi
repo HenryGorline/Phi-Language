@@ -1,9 +1,21 @@
-module Main {
-    class Holder(int value) {
-        virtual fun Get() int;
+module Collections {
+    class Engine(int Horsepower){
+        func Start() {
+            PrintOut("Started engine!");
+            return;
+        }
+        func Stop() {
+             PrintOut("Stopped engine!");
+             return;
+        }
     }
-    fun Main() int {
-        var holder = Holder(1);
+    class Car(Engine engine with{*}) {
+
+    }
+    func Main() int {
+        var car = new Car(new Engine(100));
+        car.Start();
+        car.Stop();
         return 0;
     }
 }
