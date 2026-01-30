@@ -1,7 +1,7 @@
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::compiler::phi_intrinsic::Intrinsic;
 use crate::compiler::phi_runtime::{
-    call_phi_alloc, call_phi_bounds, call_phi_concat_string, call_phi_copy, call_phi_len_string, call_phi_reference, call_phi_write_bool, call_phi_write_byte, call_phi_write_char, call_phi_write_float, call_phi_write_int
+    call_phi_alloc, call_phi_bounds, call_phi_concat_string, call_phi_len_string, call_phi_reference, call_phi_write_bool, call_phi_write_byte, call_phi_write_char, call_phi_write_float, call_phi_write_int
 };
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::expr::phi_arg::PhiArg;
@@ -15,7 +15,7 @@ use crate::types::phi_type::PhiType;
 use crate::types::phi_type_parameter::pass_generic;
 use crate::types::pointer_data::{AddressType, PointerData};
 use cranelift::frontend::FunctionBuilder;
-use cranelift::prelude::types::{I8, I16, I32, I64};
+use cranelift::prelude::types::{I8, I64};
 use cranelift::prelude::{
     AbiParam, FloatCC, InstBuilder, IntCC, MemFlags, Signature, StackSlotData, StackSlotKind,
 };
@@ -32,7 +32,7 @@ pub enum PhiExpr {
     Num(f64),
     String(String),
 
-    Any(Box<PhiExpr>),
+    As(Box<PhiExpr>,PhiType),
     Write(Box<PhiExpr>),
     Qualifier(String),
     RefQualifier(String),
@@ -42,7 +42,7 @@ pub enum PhiExpr {
     ArrayEmpty(PhiType, Box<PhiExpr>),
     IndexQualifier(String, Box<PhiExpr>),
     LenQualifier(String),
-    Call(String, Vec<PhiArg>),
+    Call(String, Vec<PhiType>, Vec<PhiArg>),
     CallVirtual(String, String, Vec<PhiType>, Vec<PhiArg>),
     Instance(String, Vec<PhiType>, Vec<PhiExpr>),
     PropertyQualifier(String, String),
@@ -76,6 +76,10 @@ pub enum PhiExpr {
 impl PhiExpr {
     pub fn pass_generics(&mut self, compiler: &mut PhiCompiler, jit: &mut JITModule, type_args: IndexMap<String, PhiType>) {
         match self {
+            PhiExpr::As(expr, type_) => {
+                expr.pass_generics(compiler,jit,type_args.clone());
+                pass_generic(type_, type_args.clone());
+            }
             PhiExpr::Array(type_, exprs) => {
                 pass_generic(type_, type_args.clone());
                 for expr in exprs.iter_mut(){
@@ -272,8 +276,9 @@ impl PhiExpr {
             if let Some(expr) = expressions.get(i) {
                 let default_value =
                     expr.compile_expr(compiler, module, symbols, param.type_.clone(), builder)?;
+                let value = param.type_.as_(compiler, symbols, builder, default_value.clone())?;
                 if param.type_.is_heap() {
-                    call_phi_reference(compiler, module, builder, default_value.value);
+                    call_phi_reference(compiler, module, builder, value.value);
                 }
                 arguments.push(default_value.value);
             } else if let Some(default) = &param.default {
@@ -284,8 +289,9 @@ impl PhiExpr {
                     param.type_.clone(),
                     builder,
                 )?;
+                let actual_value = param.type_.as_(compiler, symbols, builder, default_value.clone())?;
                 if param.type_.is_heap() {
-                    call_phi_reference(compiler, module, builder, default_value.value);
+                    call_phi_reference(compiler, module, builder, actual_value.value);
                 }
                 arguments.push(default_value.value);
             } else {
@@ -348,10 +354,11 @@ impl PhiExpr {
                 builder,
                 string.clone(),
             ),
-            PhiExpr::Any(expr) => {
+            PhiExpr::As(expr,type_) => {
                 let value =
                     expr.compile_expr(compiler, module, symbols, return_type.clone(), builder)?;
-                Ok(value)
+                let new_value = type_.as_(compiler, symbols, builder, value.clone())?;
+                Ok(new_value)
             }
             PhiExpr::Write(expr) => self.compile_write(
                 compiler,
@@ -492,7 +499,7 @@ impl PhiExpr {
                     )),
                 }
             }
-            PhiExpr::Call(string, args) => {
+            PhiExpr::Call(string,types, args) => {
                 if compiler
                     .modules
                     .last()
@@ -501,14 +508,15 @@ impl PhiExpr {
                     .contains_key(string)
                 {
                     let func = compiler.get_function(string.to_string())?.clone();
+                    let actual_func = func.pass_generics(compiler, module, types.clone())?;
                     self.compile_call(
                         compiler,
                         module,
                         symbols,
                         return_type.clone(),
                         builder,
-                        func.clone(),
-                        func.name.clone(),
+                        actual_func.clone(),
+                        actual_func.name.clone(),
                         args.clone(),
                     )
                 } else if compiler.intrinsics.contains_key(string) {
@@ -549,6 +557,7 @@ impl PhiExpr {
                         };
                         let function_name = format!("{}_{}", name, method);
                         let func = compiler.get_function(function_name)?;
+                        let func = func.pass_generics(compiler, module, types.clone())?;
                         if !var.mutable && is_mutable(func.block.clone(), String::from("this")) {
                             return Err(PhiError::new(
                                 format!(
@@ -607,7 +616,7 @@ impl PhiExpr {
                     let size = builder.ins().iconst(I64, class.size(compiler)? as i64);
                     let ptr = call_phi_alloc(compiler, module, builder, size);
                     let mut offset: i64 = 0;
-                    for (i, parameter) in class.object.properties.iter().enumerate() {
+                    for (i, parameter) in class.parameters.iter().enumerate() {
                         if let Some(arg) = args.get(i) {
                             let value = arg.compile_expr(
                                 compiler,
@@ -616,7 +625,7 @@ impl PhiExpr {
                                 return_type.clone(),
                                 builder,
                             )?;
-                            parameter.type_.is(
+                            parameter.parameter.type_.is(
                                 compiler,
                                 symbols,
                                 builder,
@@ -624,16 +633,16 @@ impl PhiExpr {
                             )?;
                             let addr = builder.ins().iadd_imm(ptr, offset);
                             builder.ins().store(MemFlags::new(), value.value, addr, 0);
-                            offset += parameter.type_.size(compiler)? as i64;
-                        } else if let Some(default) = &parameter.default {
+                            offset += parameter.parameter.type_.size(compiler)? as i64;
+                        } else if let Some(default) = &parameter.parameter.default {
                             let value = default.compile_expr(
                                 compiler,
                                 module,
                                 symbols,
-                                parameter.type_.clone(),
+                                parameter.parameter.type_.clone(),
                                 builder,
                             )?;
-                            parameter.type_.is(
+                            parameter.parameter.type_.is(
                                 compiler,
                                 symbols,
                                 builder,
@@ -641,13 +650,13 @@ impl PhiExpr {
                             )?;
                             let addr = builder.ins().iadd_imm(ptr, offset);
                             builder.ins().store(MemFlags::new(), value.value, addr, 0);
-                            offset += parameter.type_.size(compiler)? as i64;
+                            offset += parameter.parameter.type_.size(compiler)? as i64;
                         } else {
                             return Err(PhiError::new(
                                 format!(
                                     "Class '{}' expects {} arguments, but {} were provided",
                                     string,
-                                    class.object.properties.len(),
+                                    class.parameters.len(),
                                     args.len()
                                 ),
                                 PhiErrorType::InvalidArgument,
@@ -687,13 +696,13 @@ impl PhiExpr {
                             let class = compiler.get_class(mangled_name)?;
                             let ptr = builder.ins().stack_load(I64, var.slot, 0);
                             let mut offset = 0;
-                            class.object.has_property(property_name.clone())?;
-                            let type_ = class.object.get_property(property_name.clone());
-                            for property in class.object.properties.iter() {
-                                if property.name == *property_name {
+                            class.has_property(property_name.clone())?;
+                            let type_ = class.get_property(property_name.clone());
+                            for property in class.parameters.iter() {
+                                if property.parameter.name == *property_name {
                                     break;
                                 }
-                                offset += property.type_.size(compiler)? as i64;
+                                offset += property.parameter.type_.size(compiler)? as i64;
                             }
                             let addr = builder.ins().iadd_imm(ptr, offset);
                             let value =

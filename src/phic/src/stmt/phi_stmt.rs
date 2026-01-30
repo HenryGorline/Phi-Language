@@ -322,12 +322,12 @@ impl PhiStmt {
                     let ptr = builder.ins().stack_load(I64, var.slot, 0);
                     let mut offset = 0;
 
-                    let type_ = class.object.get_property(property_name.to_string());
-                    for property in class.object.properties.iter() {
-                        if *property.name == *property_name {
+                    let type_ = class.get_property(property_name.to_string());
+                    for property in class.parameters.iter() {
+                        if *property.parameter.name == *property_name {
                             break;
                         }
-                        offset += property.type_.size(compiler)? as i64;
+                        offset += property.parameter.type_.size(compiler)? as i64;
                     }
                     type_.is(compiler, symbols, builder, expr_value.type_decl.clone())?;
                     let addr = builder.ins().iadd_imm(ptr, offset);

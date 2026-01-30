@@ -1,55 +1,21 @@
 module Collections {
-    class List<T>([]T elements) {
-        func Add(T value) {
-            var elements = this.elements;
-            var oldSize = elements...;
-            var newElements = [oldSize + 1]T;
-            var i = 0;
-            for(i < oldSize; i = i + 1;){
-                newElements[i] = elements[i];
-            }
-            newElements[i] = value;
-            this.elements = newElements;
+    class Engine(int Horsepower){
+        func Start() {
+            PrintOut("Started engine!");
             return;
         }
-        func Remove(int index) {
-            var elements = this.elements;
-            var oldSize = elements...;
-            var newElements = [oldSize - 1]T;
-            var i = 0;
-            for(i < index; i = i + 1;){
-                newElements[i] = elements[i];
-            }
-            for(i < (oldSize - 1); i = i + 1;){
-                newElements[i] = elements[i + 1];
-            }
-            this.elements = newElements;
-            return;
-        }
-        func Get(int index) T {
-            var elements = this.elements;
-            return elements[index];
-        }
-        func Set(int index, T value){
-            var elements = this.elements;
-            elements[index] = value;
-            return;
-        }
-        func Length() int {
-            var elements = this.elements;
-            return elements...;
+        func Stop() {
+             PrintOut("Stopped engine!");
+             return;
         }
     }
+    class Car(Engine engine with{*}) {
+
+    }
     func Main() int {
-        var list = new List<int>([]int{1,2,3,4,5});
-        var i = 0;
-        for(i < list.Length(); i = i + 1;){
-            PrintOut(@list.Get(i));
-        }
-        list.Remove(0);
-        for(i < list.Length(); i = i + 1;){
-            PrintOut(@list.Get(i));
-        }
+        var car = new Car(new Engine(100));
+        car.Start();
+        car.Stop();
         return 0;
     }
 }

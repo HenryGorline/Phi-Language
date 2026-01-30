@@ -29,6 +29,7 @@ impl PhiImpl {
             function.name = function_name.clone();
             compiler.declare_function(module,PhiFunc::new(
                 function_name,
+                function.type_parameters,
                 new_parameters,
                 function.return_type,
                 function.block,

@@ -195,7 +195,7 @@ impl PhiCompiler {
             .unwrap()
             .classes
             .insert(class.name.clone(), class.clone());
-        class.object.implementation.setup(self,module, class.name)?;
+        class.setup(self,module)?;
 
         Ok(())
     }
