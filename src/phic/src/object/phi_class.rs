@@ -11,7 +11,7 @@ use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::PhiStmt;
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::phi_type::PhiType;
-use crate::types::phi_type_parameter::{PhiTypeParameter, pass_generic};
+use crate::types::phi_type_parameter::{PhiTypeParameter, pass_generic, setup_generics};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiClass {
@@ -21,6 +21,7 @@ pub struct PhiClass {
 
     pub parameters: Vec<PhiClassParameter>,
 
+    pub traits: Vec<(String,Vec<PhiType>)>,
     pub implementation: PhiImpl,
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -43,12 +44,14 @@ impl PhiClass {
         name: String,
         type_parameters: Vec<PhiTypeParameter>,
         parameters: Vec<PhiClassParameter>,
+        traits: Vec<(String,Vec<PhiType>)>,
         implementation: PhiImpl,
     ) -> PhiClass {
         PhiClass {
             name,
             type_parameters,
             parameters,
+            traits,
             implementation,
         }
     }
@@ -108,9 +111,15 @@ impl PhiClass {
         compiler: &mut PhiCompiler,
         module: &mut JITModule,
     ) -> Result<(), PhiError> {
-        for parameter in self.parameters.iter() {
+
+        'outer: for parameter in self.parameters.iter() {
             match parameter.parameter.type_.clone() {
                 PhiType::Custom(name, args) => {
+                    for type_parameter in self.type_parameters.clone(){
+                        if type_parameter.name == name{
+                            continue 'outer;
+                        }
+                    }
                     let class = compiler.get_class(name)?;
                     if let Some(with) = parameter.with.clone() {
                         match with {
@@ -181,8 +190,12 @@ impl PhiClass {
                 _ => {}
             }
         }
-        self.implementation
-            .setup(compiler, module, self.name.clone())
+        for trait_ in self.traits.iter() {
+            let actual_trait = compiler.get_trait(trait_.0.clone())?;
+            let actual_trait = actual_trait.pass_generics(compiler, module, trait_.1.clone())?;
+            actual_trait.is_(compiler, PhiType::Custom(self.name.clone(), vec![]),&mut self.implementation)?;
+        }
+        self.implementation.setup(compiler, module, self.name.clone())
     }
 
     pub fn pass_generics(
@@ -194,10 +207,7 @@ impl PhiClass {
         if type_args.len() == 0 {
             return Ok(self.clone());
         }
-        let mut generics = IndexMap::new();
-        for (index, type_parameter) in self.type_parameters.iter().enumerate() {
-            generics.insert(type_parameter.name.clone(), type_args[index].clone());
-        }
+        let mut generics = setup_generics(compiler, jit, self.type_parameters.clone(), type_args.clone())?;
         let mut class = self.clone();
         class.name = format!(
             "{}<{}>",
@@ -208,6 +218,11 @@ impl PhiClass {
                 .collect::<Vec<String>>()
                 .join(",")
         );
+        for trait_ in class.traits.iter_mut(){
+            for type_ in (*trait_).1.iter_mut(){
+                pass_generic(type_,generics.clone());
+            }
+        }
         for property in class.parameters.iter_mut() {
             pass_generic(&mut property.parameter.type_, generics.clone());
         }
@@ -226,9 +241,7 @@ impl PhiClass {
             .unwrap()
             .classes
             .insert(class.name.clone(), class.clone());
-        class
-            .implementation
-            .setup(compiler, jit, class.name.clone())?;
+        class.setup(compiler, jit)?;
         Ok(class)
     }
 }

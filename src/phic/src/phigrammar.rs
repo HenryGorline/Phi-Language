@@ -3,8 +3,7 @@ use crate::expr::phi_expr::PhiExpr;
 use crate::func::phi_func::{PhiFunc, PhiFuncType};
 use crate::object::phi_class::{PhiClass, PhiClassParameter, WithClause};
 use crate::object::phi_impl::PhiImpl;
-use crate::object::phi_object::PhiObject;
-use crate::object::phi_trait::{PhiTrait, PhiTraitImpl};
+use crate::object::phi_trait::{PhiTrait};
 use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
@@ -106,14 +105,18 @@ pub fn parse_type_arguments(input: &str) -> IResult<&str, Vec<PhiType>> {
 pub fn parse_type_parameter(input: &str) -> IResult<&str, PhiTypeParameter> {
     map(tuple((parse_identifier, multispace0,opt(parse_inherits))), |(name,_,inherits)| PhiTypeParameter::new(name,inherits))(input)
 }
-pub fn parse_inherits(input:&str) -> IResult<&str,String>{
+pub fn parse_inherits(input:&str) -> IResult<&str,Vec<(String,Vec<PhiType>)>>{
     map(
         tuple((
-            tag("inherits"),
+            tag(":"),
             multispace1,
-            parse_identifier,
+            separated_list0(tuple((multispace0, tag(","), multispace0)), tuple((
+                parse_identifier,
+                opt(parse_type_arguments)
+            ))),
+            
         )),
-        |(_,_,id)| id
+        |(_, _, id)| id.iter().map(|(x,y)| (x.clone(),y.clone().unwrap_or(Vec::new()))).collect()
     )(input)
 }
 pub fn parse_class(input: &str) -> IResult<&str, PhiClass> {
@@ -127,17 +130,20 @@ pub fn parse_class(input: &str) -> IResult<&str, PhiClass> {
             parse_class_parameters,
             tag(")"),
             multispace0,
+            opt(parse_inherits),
+            multispace0,
             tag("{"),
             multispace0,
             separated_list0(multispace0, parse_function),
             multispace0,
             tag("}"),
         )),
-        |(_, _, name, type_parameters, _, properties, _, _, _, _, functions, _, _)| {
+        |(_, _, name, type_parameters, _, properties,_,_, inherits, _, _, _, functions, _, _)| {
             PhiClass::new(
                 name.clone(),
                 type_parameters.unwrap_or(Vec::new()),
                 properties,
+                inherits.unwrap_or(Vec::new()),
                 PhiImpl::new(functions),
             )
         },
@@ -149,22 +155,15 @@ pub fn parse_trait(input: &str) -> IResult<&str, PhiTrait> {
             tag("trait"),
             multispace1,
             parse_identifier,
+            opt(parse_type_parameters),
             multispace0,
-            parse_trait_impl,
-        )),
-        |(_, _, name, _, trait_impl)| PhiTrait::new(name, trait_impl),
-    )(input)
-}
-pub fn parse_trait_impl(input: &str) -> IResult<&str, PhiTraitImpl> {
-    map(
-        tuple((
             tag("{"),
             multispace0,
-            separated_list0(tuple((multispace0,tag(","),multispace0)), parse_type),
+            separated_list0(multispace0, parse_function),
             multispace0,
             tag("}"),
         )),
-        |(_, _, trait_impl, _, _)| PhiTraitImpl::Types(trait_impl),
+        |(_,_,name,types,_,_,_,impl_,_,_)| PhiTrait::new(name, types.unwrap_or(Vec::new()),PhiImpl::new(impl_)),
     )(input)
 }
 pub fn parse_class_parameters(input: &str) -> IResult<&str, Vec<PhiClassParameter>> {

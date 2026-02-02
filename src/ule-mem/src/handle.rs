@@ -14,8 +14,7 @@ pub enum HandleType{
     Any,
     Default,
     Readable,
-    StaticWritable,
-    DynamicWritable
+    Writable,
 }
 impl Handle{
     pub fn new(ptr: NonNull<u8>, type_:HandleType) -> Handle{
@@ -32,7 +31,7 @@ impl Handle{
     }
     pub fn write<T : BlockData, U:Sized>(&self, arena:&Arena<T>, value : U) -> Result<(),MemoryError>{
         match self.type_{
-            HandleType::Any | HandleType::Default | HandleType::StaticWritable | HandleType::DynamicWritable => {
+            HandleType::Any | HandleType::Default | HandleType::Writable => {
                 arena.write::<U>(self.ptr,value)
             }
             _ => Err(MemoryError::InvalidHandle)
@@ -40,7 +39,7 @@ impl Handle{
     }
     pub fn dealloc<T : BlockData>(&self, arena:&mut Arena<T>) -> Result<(),MemoryError>{
         match self.type_{
-            HandleType::Any | HandleType::DynamicWritable => {
+            HandleType::Any => {
                 arena.dealloc(self.ptr)
             }
             _ => Err(MemoryError::InvalidHandle)

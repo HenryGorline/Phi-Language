@@ -106,7 +106,7 @@ impl PhiCompiler {
             .traits
             .get(&name)
             .ok_or(PhiError::new(
-                format!("Enum '{}' not found in module '{}'", name, module.name),
+                format!("Trait '{}' not found in module '{}'", name, module.name),
                 PhiErrorType::InvalidDeclaration,
             ))
             .cloned()

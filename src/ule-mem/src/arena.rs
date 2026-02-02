@@ -78,7 +78,7 @@ impl <T : BlockData> Drop for Arena<T> {
     fn drop(&mut self){
         for block_entry in self.blocks.clone().iter(){
             eprintln!("Block {:?} has not been deallocated. Deallocating now.",block_entry.0);
-            self.dealloc(*block_entry.0);
+            self.dealloc(*block_entry.0).unwrap();
         }
     }
 }

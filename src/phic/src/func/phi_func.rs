@@ -3,7 +3,7 @@ use crate::error::phi_error::PhiError;
 use crate::stmt::phi_block::PhiBlock;
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::phi_type::PhiType;
-use crate::types::phi_type_parameter::{PhiTypeParameter, pass_generic};
+use crate::types::phi_type_parameter::{PhiTypeParameter, pass_generic, setup_generics};
 use cranelift_jit::JITModule;
 use cranelift_module::FuncId;
 use indexmap::IndexMap;
@@ -47,10 +47,7 @@ impl PhiFunc {
         if type_args.len() == 0 {
             return Ok(self.clone());
         }
-        let mut generics = IndexMap::new();
-        for (index, type_parameter) in self.type_parameters.iter().enumerate() {
-            generics.insert(type_parameter.name.clone(), type_args[index].clone());
-        }
+        let generics = setup_generics(compiler, jit, self.type_parameters.clone(), type_args.clone())?;
         let mut func = self.clone();
         func.name = format!(
             "{}<{}>",

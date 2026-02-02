@@ -124,7 +124,35 @@ impl PhiType {
                 }
                 _ => Ok(false),
             },
+            PhiType::Custom(_, _) => {
+                match &other {
+                    PhiType::Custom(_, _) => {
+                        let normalized_self = self.normalize_custom_type();
+                        let normalized_other = other.normalize_custom_type();
+                        match (&normalized_self, &normalized_other) {
+                            (PhiType::Custom(self_name, self_args), PhiType::Custom(other_name, other_args)) => {
+                                if self_name != other_name {
+                                    return Ok(false);
+                                }
+                                if self_args.len() != other_args.len() {
+                                    return Ok(false);
+                                }
+                                for (self_arg, other_arg) in self_args.iter().zip(other_args.iter()) {
+                                    if !self_arg.is(compiler, symbols, builder, other_arg.clone())? {
+                                        return Ok(false);
+                                    }
+                                }
+                                Ok(true)
+                            }
+                            _ => Ok(false),
+                        }
+                    }
+                    _ => Ok(false),
+                }
+            },
             _ => {
+                println!("{:?}",self);
+                println!("{:?}",other);
                 if *self == other {
                     Ok(true)
                 } else {
@@ -161,5 +189,55 @@ impl PhiType {
             PhiType::Custom(_, _) => true,
             _ => false,
         }
+    }
+
+    fn normalize_custom_type(&self) -> PhiType {
+        match self {
+            PhiType::Custom(name, type_args) => {
+                // If type_args is empty but name contains angle brackets, parse it
+                if type_args.is_empty() && name.contains('<') && name.ends_with('>') {
+                    let open_bracket = name.find('<').unwrap();
+                    let base_name = name[..open_bracket].to_string();
+                    let args_str = &name[open_bracket + 1..name.len() - 1];
+                    
+                    // Parse the type arguments (simple implementation for basic types)
+                    if !args_str.is_empty() {
+                        let parsed_args = self.parse_type_args(args_str);
+                        PhiType::Custom(base_name, parsed_args)
+                    } else {
+                        PhiType::Custom(base_name, vec![])
+                    }
+                } else {
+                    self.clone()
+                }
+            }
+            _ => self.clone(),
+        }
+    }
+
+    /// Simple parser for type arguments like "int", "str", etc.
+    /// This is a basic implementation - could be enhanced for nested generics
+    fn parse_type_args(&self, args_str: &str) -> Vec<PhiType> {
+        let args: Vec<&str> = args_str.split(',').map(|s| s.trim()).collect();
+        let mut result = Vec::new();
+        
+        for arg in args {
+            let phi_type = match arg {
+                "int" => PhiType::Int,
+                "num" => PhiType::Num,
+                "str" => PhiType::Str,
+                "bool" => PhiType::Bool,
+                "char" => PhiType::Char,
+                "byte" => PhiType::Byte,
+                "void" => PhiType::Void,
+                _ => {
+                    // For unknown types, treat as Custom without args
+                    PhiType::Custom(arg.to_string(), vec![])
+                }
+            };
+            result.push(phi_type);
+        }
+        
+        result
     }
 }

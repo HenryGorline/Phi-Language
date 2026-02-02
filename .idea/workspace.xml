@@ -14,14 +14,27 @@
       <package file="$PROJECT_DIR$/src/ule-mem">
         <feature name="default" enabled="true" />
       </package>
+      <package file="$PROJECT_DIR$/src/ule-tests">
+        <feature name="default" enabled="true" />
+      </package>
     </cargoProject>
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_trait.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_trait.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type_parameter.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type_parameter.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/access/handle.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/handle.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/access/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/arena.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/arena.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/test/src/Main.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Main.phi" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -66,11 +79,16 @@
   </component>
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
+    &quot;Cargo.Run phic.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.Run phip.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.Run rml.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Run ule-core.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Run ule-tests.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.build.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.install.executor&quot;: &quot;Run&quot;,
     &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
@@ -91,6 +109,7 @@
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\bin" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src\ule-mem\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phip" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src" />
@@ -111,9 +130,29 @@
       <command value="git commit -m aa" />
       <command value="git push origin main " />
       <command value="cargo build" />
+      <command value="cargo install llvm-env" />
+      <command value="cargo install llvmenv" />
+      <command value="llvmenv install 21.1" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run phip">
+  <component name="RunManager" selected="Cargo.Run ule-tests">
+    <configuration name="Run phic" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package phic --bin phic" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
     <configuration name="Run phip" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="buildProfileId" value="dev" />
       <option name="command" value="run --package phip --bin phip" />
@@ -132,8 +171,8 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="Run rml" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="run --package rml --bin rml" />
+    <configuration name="Run ule-core" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package ule-core --bin ule-core" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -149,8 +188,26 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="build" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="build" />
+    <configuration name="Run ule-tests" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="buildProfileId" value="dev" />
+      <option name="command" value="run --package ule-tests --bin ule-tests" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="install" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="install llvmenv" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -168,9 +225,11 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Cargo.Run ule-tests" />
+        <item itemvalue="Cargo.install" />
+        <item itemvalue="Cargo.install" />
         <item itemvalue="Cargo.Run phip" />
-        <item itemvalue="Cargo.Run rml" />
-        <item itemvalue="Cargo.build" />
+        <item itemvalue="Cargo.Run phic" />
       </list>
     </recent_temporary>
   </component>
@@ -194,6 +253,15 @@
       <workItem from="1769047532771" duration="726000" />
       <workItem from="1769619834320" duration="1966000" />
       <workItem from="1769794053336" duration="3855000" />
+      <workItem from="1769806568396" duration="2340000" />
+      <workItem from="1769867945141" duration="4567000" />
+      <workItem from="1769909193872" duration="274000" />
+      <workItem from="1769961410984" duration="1834000" />
+      <workItem from="1769963277825" duration="649000" />
+      <workItem from="1769965897363" duration="4368000" />
+      <workItem from="1769978359365" duration="806000" />
+      <workItem from="1769986897419" duration="4469000" />
+      <workItem from="1770002440920" duration="56000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -339,6 +407,21 @@
           <url>file://$PROJECT_DIR$/src/phic/src/object/phi_class.rs</url>
           <line>18</line>
           <option name="timeStamp" value="2" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/ule-core/src/main.rs</url>
+          <line>3</line>
+          <option name="timeStamp" value="3" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/phip/src/main.rs</url>
+          <line>7</line>
+          <option name="timeStamp" value="4" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/ule-tests/src/main.rs</url>
+          <line>40</line>
+          <option name="timeStamp" value="5" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

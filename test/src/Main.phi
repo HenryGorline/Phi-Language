@@ -1,13 +1,20 @@
-module Collections {
-    trait Number {
-        int,
-        num
+module Values {
+    trait Writable{
+        func Write() str {
+
+        }
     }
-    func Self<T inherits Number>(T value) T {
-        return value;
+    class Input(str string) : Writable {
+        func Write() str {
+            return this.string;
+        }
+    }
+    func PrintLn<W : Writable>(W writable) {
+        PrintOut(writable.Write());
+        return;
     }
     func Main() int {
-        var add = Self<int>(3);
-        return add;
+        PrintLn<Input>(new Input("Hello World!"));
+        return 0;
     }
 }

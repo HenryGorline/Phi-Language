@@ -1,23 +1,39 @@
+use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 use crate::compiler::phi_compiler::PhiCompiler;
-use crate::error::phi_error::PhiError;
+use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::types::phi_type::PhiType;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiTypeParameter {
     pub name: String,
-    pub bound: Option<String>,
+    pub bound: Option<Vec<(String,Vec<PhiType>)>>,
 }
 impl PhiTypeParameter {
-    pub fn new(name: String,bound:Option<String>) -> PhiTypeParameter {
+    pub fn new(name: String,bound:Option<Vec<(String,Vec<PhiType>)>>) -> PhiTypeParameter {
         PhiTypeParameter { name,bound }
     }
 }
-pub fn setup_generics(compiler:&PhiCompiler,type_parameters:Vec<PhiTypeParameter>,type_args:Vec<PhiType>) -> Result<IndexMap<String, PhiType>,PhiError> {
+pub fn setup_generics(compiler:&mut PhiCompiler,module:&mut JITModule,type_parameters:Vec<PhiTypeParameter>,type_args:Vec<PhiType>) -> Result<IndexMap<String, PhiType>,PhiError> {
     let mut generics = IndexMap::new();
     for (index, type_parameter) in type_parameters.iter().enumerate() {
-        if let Some(bound) = type_parameter.bound.clone() {
-            let trait_ = compiler.get_trait(bound)?;
+        if let Some(bounds) = type_parameter.bound.clone() {
+            for bound in bounds.iter() {
+                let trait_ = compiler.get_trait(bound.0.clone())?;
+                let trait_ = trait_.pass_generics(compiler, module, type_args.clone())?;
+                match type_args[index].clone() {
+                    PhiType::Custom(name, _) =>{
+                        let mut class = compiler.get_class(name.clone())?;
+                        trait_.is_(compiler, type_args[index].clone(),&mut class.implementation)?;
+                    }
+                    _ => {
+                        return Err(PhiError::new(
+                            format!("Type {} does not implement trait {}", type_args[index].to_string(), bound.0.clone()),
+                            PhiErrorType::InvalidDeclaration,
+                        ))
+                    }
+                }
+            }
 
         }
         generics.insert(type_parameter.name.clone(), type_args[index].clone());
