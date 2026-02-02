@@ -3,4 +3,4 @@ members = [
     "src/phic",
     "src/phip",
     "src/ule-mem"
-, "src/ule-tests"]
+, "src/ule-vm", "src/ule-vm-default"]
