@@ -1,20 +1,6 @@
 module Values {
-    trait Writable{
-        func Write() str {
-
-        }
-    }
-    class Input(str string) : Writable {
-        func Write() str {
-            return this.string;
-        }
-    }
-    func PrintLn<W : Writable>(W writable) {
-        PrintOut(writable.Write());
-        return;
-    }
     func Main() int {
-        PrintLn<Input>(new Input("Hello World!"));
-        return 0;
+        val three = 3;
+        return three;
     }
 }

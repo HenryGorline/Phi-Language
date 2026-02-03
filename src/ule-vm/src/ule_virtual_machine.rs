@@ -1,7 +1,8 @@
+use std::fmt::Debug;
 use crate::ule_context::UleContext;
 use crate::ule_instructions::UleInstruction;
 
-pub trait UleVirtualMachine<Type,Value,Context:UleContext,Output>{
+pub trait UleVirtualMachine<Type,Value,Context:UleContext,Error : Debug,Output>{
     fn get_setup(&self) -> Output;
     fn get_context(&self) -> Context;
     fn get_instructions(&self)-> Vec<UleInstruction<Type,Value>>;
@@ -28,12 +29,16 @@ pub trait UleVirtualMachine<Type,Value,Context:UleContext,Output>{
     }
 
     fn execute_instruction(&mut self,output:&mut Output,context:&Context,instruction: &UleInstruction<Type,Value>){
-        if !self.process_instruction(output, context, instruction){
-            eprintln!("Invalid instruction");
-            return;
+        match self.process_instruction(output, context, instruction){
+            Err(e) =>{
+                eprintln!()
+            }
+            _ =>{
+
+            }
         }
         self.compile_instruction(output, context, instruction);
     }
-    fn process_instruction(&mut self,output:&mut Output,context:&Context,instruction:&UleInstruction<Type,Value>) -> bool;
+    fn process_instruction(&mut self,output:&mut Output,context:&Context,instruction:&UleInstruction<Type,Value>) -> Result<(),Error>;
     fn compile_instruction(&mut self,output:&mut Output,context:&Context,instruction: &UleInstruction<Type,Value>);
 }

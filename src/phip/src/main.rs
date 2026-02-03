@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
-use phic::types::phi_type::PhiType::Str;
 use crate::project::projects::{build_project_standard, create_project, get_project};
 
 pub mod project;

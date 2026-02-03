@@ -11,8 +11,6 @@ impl  PhiBlock {
     pub fn is_terminated(&self) -> bool {
         match self.statements.last() {
             Some(PhiStmt::Return(_)) => true,
-            Some(PhiStmt::Break) => true,
-            Some(PhiStmt::Continue) => true,
             _ => false
         }
     }

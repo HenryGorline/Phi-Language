@@ -1,9 +1,6 @@
 
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::func::phi_func::PhiFunc;
-use crate::object::phi_trait::PhiTrait;
-use crate::mem::phi_heap::PhiHeap;
-use crate::object::phi_class::PhiClass;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
 use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::sym::phi_var::PhiVar;
@@ -17,10 +14,8 @@ use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 use crate::compiler::phi_intrinsic::Intrinsic;
-use crate::compiler::phi_runtime::{phi_alloc, phi_bounds, phi_concat_string, phi_copy, phi_len_string, phi_print_err, phi_print_log, phi_print_out, phi_reference, phi_release, phi_throw, phi_throw_enum_error, phi_write_bool, phi_write_byte, phi_write_char, phi_write_float, phi_write_int};
 
 pub struct PhiCompiler {
-    pub heap: PhiHeap,
     pub modules: Vec<PhiModule>,
 
     pub intrinsics: IndexMap<String,Intrinsic>
@@ -28,7 +23,6 @@ pub struct PhiCompiler {
 impl PhiCompiler {
     pub fn new() -> PhiCompiler {
         PhiCompiler {
-            heap: PhiHeap::new(),
             modules: Vec::new(),
             intrinsics: IndexMap::new()
         }
@@ -43,30 +37,7 @@ impl PhiCompiler {
         let isa = isa_builder
             .finish(settings::Flags::new(flag_builder))
             .unwrap();
-        let mut builder = JITBuilder::with_isa(isa.clone(),default_libcall_names());
-        builder.symbol("phi_alloc",phi_alloc as *const u8);
-        builder.symbol("phi_reference",phi_reference as *const u8);
-        builder.symbol("phi_release",phi_release as *const u8);
-        builder.symbol("phi_copy",phi_copy as *const u8);
-        builder.symbol("phi_concat_string",phi_concat_string as *const u8);
-        builder.symbol("phi_len_string",phi_len_string as *const u8);
-        builder.symbol("phi_bounds",phi_bounds as *const u8);
-        builder.symbol("phi_throw",phi_throw as *const u8);
-        builder.symbol("phi_throw_enum_error",phi_throw_enum_error as *const u8);
-        builder.symbol("phi_print_out",phi_print_out as *const u8);
-        builder.symbol("phi_print_err",phi_print_err as *const u8);
-        builder.symbol("phi_print_log",phi_print_log as *const u8);
-
-        builder.symbol("phi_write_bool",phi_write_bool as *const u8);
-        builder.symbol("phi_write_byte",phi_write_byte as *const u8);
-        builder.symbol("phi_write_char",phi_write_char as *const u8);
-        builder.symbol("phi_write_float",phi_write_float as *const u8);
-        builder.symbol("phi_write_int",phi_write_int as *const u8);
-
-
-        self.intrinsics.insert(String::from("PrintOut"), Intrinsic::new(String::from("phi_print_out"),vec![PhiType::Str], PhiType::Void));
-        self.intrinsics.insert(String::from("PrintErr"), Intrinsic::new(String::from("phi_print_err"),vec![PhiType::Str], PhiType::Void));
-        self.intrinsics.insert(String::from("PrintLog"), Intrinsic::new(String::from("phi_print_log"),vec![PhiType::Str], PhiType::Void));
+        let builder = JITBuilder::with_isa(isa.clone(),default_libcall_names());
         JITModule::new(builder)
     }
     pub fn get_function(&self, name: String) -> Result<PhiFunc, PhiError> {
@@ -79,34 +50,6 @@ impl PhiCompiler {
             .get(&name)
             .ok_or(PhiError::new(
                 format!("Function '{}' not found in module '{}'", name, module.name),
-                PhiErrorType::InvalidDeclaration,
-            ))
-            .cloned()
-    }
-    pub fn get_class(&self, name: String) -> Result<PhiClass, PhiError> {
-        let module = self.modules.last().ok_or(PhiError::new(
-            "No module loaded".to_string(),
-            PhiErrorType::InvalidDeclaration,
-        ))?;
-        module
-            .classes
-            .get(   &name)
-            .ok_or(PhiError::new(
-                format!("Class '{}' not found in module '{}'", name, module.name),
-                PhiErrorType::InvalidDeclaration,
-            ))
-            .cloned()
-    }
-    pub fn get_trait(&self, name: String) -> Result<PhiTrait, PhiError> {
-        let module = self.modules.last().ok_or(PhiError::new(
-            "No module loaded".to_string(),
-            PhiErrorType::InvalidDeclaration,
-        ))?;
-        module
-            .traits
-            .get(&name)
-            .ok_or(PhiError::new(
-                format!("Trait '{}' not found in module '{}'", name, module.name),
                 PhiErrorType::InvalidDeclaration,
             ))
             .cloned()
@@ -179,6 +122,7 @@ impl PhiCompiler {
                 None,
             )?;
         }
+        println!("{:?}",ctx.func.display().to_string());
         func.id = Some(func_id);
         module.define_function(func_id, &mut ctx).unwrap();
         self.modules
@@ -189,20 +133,6 @@ impl PhiCompiler {
         module.clear_context(&mut ctx);
         Ok(func)
     }
-    pub fn declare_class(&mut self,module: &mut JITModule, mut class:PhiClass) -> Result<(), PhiError> {
-        self.modules
-            .last_mut()
-            .unwrap()
-            .classes
-            .insert(class.name.clone(), class.clone());
-        class.setup(self,module)?;
-
-        Ok(())
-    }
-    pub fn declare_trait(&mut self, trait_:PhiTrait) -> Result<(), PhiError> {
-        self.modules.last_mut().unwrap().traits.insert(trait_.name.to_string(), trait_.clone());
-        Ok(())
-    }
     pub fn compile(&mut self, name:String,decls:Vec<PhiDecl>) -> Result<(PhiModule,JITModule), PhiError> {
         let module = PhiModule::new(name.clone());
         self.modules.push(module.clone());
@@ -211,12 +141,6 @@ impl PhiCompiler {
             match decl{
                 PhiDecl::Func(func) =>{
                     self.declare_function(&mut object_module, func.clone())?;
-                }
-                PhiDecl::Class(class) =>{
-                    self.declare_class(&mut object_module,class.clone())?;
-                }
-                PhiDecl::Trait(trait_) =>{
-                    self.declare_trait(trait_.clone())?;
                 }
                 _ =>{
 

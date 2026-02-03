@@ -5,7 +5,4 @@ edition = "2024"
 
 [dependencies]
 ule-vm = {path = "../ule-vm"}
-cranelift = "0.127.2"
-cranelift-module = "0.127.2"
-cranelift-native = "0.127.2"
-cranelift-jit = "0.127.2"
+gccjit = "3.3.0"  # Commented out due to linking issues on Windows

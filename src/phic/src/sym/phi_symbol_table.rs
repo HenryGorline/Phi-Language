@@ -1,8 +1,8 @@
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::error::phi_error::{PhiError, PhiErrorType};
+use crate::expr::phi_expr::PhiExpr;
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::pointer_data::AddressType;
-use crate::compiler::phi_runtime::call_phi_release;
 use crate::sym::phi_var::PhiVar;
 use crate::types::phi_type::{PhiType};
 use cranelift::frontend::FunctionBuilder;
@@ -12,13 +12,15 @@ use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 #[derive(Debug,Clone)]
 pub struct PhiSymbolTable {
-    pub vars: Vec<IndexMap<String, PhiVar>>
+    pub vars: Vec<IndexMap<String, PhiVar>>,
+    pub values: Vec<IndexMap<String, PhiExpr>>
 }
 impl  PhiSymbolTable {
 
     pub fn new() -> PhiSymbolTable {
         PhiSymbolTable {
-            vars: vec![IndexMap::new()]
+            vars: vec![IndexMap::new()],
+            values: vec![IndexMap::new()]
         }
     }
     pub fn from_parameters(compiler: &mut PhiCompiler,builder: &mut FunctionBuilder,parameters: Vec<PhiParameter>) -> Result<PhiSymbolTable, PhiError> {
@@ -48,7 +50,6 @@ impl  PhiSymbolTable {
                 PhiType::Ref(ptr_data) => {
                     if ptr_data.address_type == AddressType::Heap {
                         let addr = builder.ins().stack_load(I64, var.1.slot, 0);
-                        call_phi_release(compiler, module,builder, addr);
                     }
                 }
                 _ => {}
@@ -59,8 +60,24 @@ impl  PhiSymbolTable {
     pub fn insert_var(&mut self, name: &str, var: PhiVar) {
         self.vars.last_mut().unwrap().insert(name.to_string(), var);
     }
+    pub fn insert_value(&mut self, name: &str, value: PhiExpr) {
+        self.values.last_mut().unwrap().insert(name.to_string(), value);
+    }
+    pub fn has_var(&self, name: &str) -> bool { self.get_var(name).is_ok() }
+    pub fn has_value(&self, name: &str) -> bool { self.get_value(name).is_ok() }
     pub fn get_var(&self, name: &str) -> Result<&PhiVar, PhiError> {
         for var_map in self.vars.iter().rev() {
+            if var_map.contains_key(name) {
+                return Ok(var_map.get(name).unwrap());
+            }
+        }
+        Err(PhiError::new(
+            format!("Variable '{}' not found", name),
+            PhiErrorType::InvalidIdentifier,
+        ))
+    }
+    pub fn get_value(&self, name: &str) -> Result<&PhiExpr, PhiError> {
+        for var_map in self.values.iter().rev() {
             if var_map.contains_key(name) {
                 return Ok(var_map.get(name).unwrap());
             }
