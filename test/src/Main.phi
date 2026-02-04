@@ -1,6 +1,6 @@
 module Values {
     func Main() int {
-        val three = 3;
+        var three = 3;
         return three;
     }
 }

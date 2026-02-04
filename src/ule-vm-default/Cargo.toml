@@ -1,8 +1,0 @@
-[package]
-name = "ule-vm-default"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-ule-vm = {path = "../ule-vm"}
-gccjit = "3.3.0"  # Commented out due to linking issues on Windows
