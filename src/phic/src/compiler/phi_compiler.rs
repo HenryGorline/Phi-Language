@@ -1,7 +1,9 @@
 
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::func::phi_func::PhiFunc;
+use crate::mem::phi_heap::PhiHeap;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
+use crate::stmt::phi_stmt::PhiStmt;
 use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::sym::phi_var::PhiVar;
 use crate::types::phi_type::{PhiType};
@@ -14,8 +16,10 @@ use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 use crate::compiler::phi_intrinsic::Intrinsic;
+use crate::compiler::phi_runtime::{phi_alloc, phi_bounds, phi_concat_string, phi_copy, phi_len_string, phi_print_err, phi_print_log, phi_print_out, phi_reference, phi_release, phi_throw, phi_throw_enum_error, phi_write_bool, phi_write_byte, phi_write_char, phi_write_float, phi_write_int};
 
 pub struct PhiCompiler {
+    pub heap: PhiHeap,
     pub modules: Vec<PhiModule>,
 
     pub intrinsics: IndexMap<String,Intrinsic>
@@ -23,6 +27,7 @@ pub struct PhiCompiler {
 impl PhiCompiler {
     pub fn new() -> PhiCompiler {
         PhiCompiler {
+            heap: PhiHeap::new(),
             modules: Vec::new(),
             intrinsics: IndexMap::new()
         }
@@ -37,7 +42,29 @@ impl PhiCompiler {
         let isa = isa_builder
             .finish(settings::Flags::new(flag_builder))
             .unwrap();
-        let builder = JITBuilder::with_isa(isa.clone(),default_libcall_names());
+        let mut builder = JITBuilder::with_isa(isa.clone(),default_libcall_names());
+        builder.symbol("phi_alloc",phi_alloc as *const u8);
+        builder.symbol("phi_reference",phi_reference as *const u8);
+        builder.symbol("phi_release",phi_release as *const u8);
+        builder.symbol("phi_copy",phi_copy as *const u8);
+        builder.symbol("phi_concat_string",phi_concat_string as *const u8);
+        builder.symbol("phi_len_string",phi_len_string as *const u8);
+        builder.symbol("phi_bounds",phi_bounds as *const u8);
+        builder.symbol("phi_throw",phi_throw as *const u8);
+        builder.symbol("phi_throw_enum_error",phi_throw_enum_error as *const u8);
+        builder.symbol("phi_print_out",phi_print_out as *const u8);
+        builder.symbol("phi_print_err",phi_print_err as *const u8);
+        builder.symbol("phi_print_log",phi_print_log as *const u8);
+
+        builder.symbol("phi_write_bool",phi_write_bool as *const u8);
+        builder.symbol("phi_write_byte",phi_write_byte as *const u8);
+        builder.symbol("phi_write_char",phi_write_char as *const u8);
+        builder.symbol("phi_write_float",phi_write_float as *const u8);
+        builder.symbol("phi_write_int",phi_write_int as *const u8);
+
+        self.intrinsics.insert(String::from("PrintOut"), Intrinsic::new(String::from("phi_print_out"),vec![PhiType::Str], PhiType::Void));
+        self.intrinsics.insert(String::from("PrintErr"), Intrinsic::new(String::from("phi_print_err"),vec![PhiType::Str], PhiType::Void));
+        self.intrinsics.insert(String::from("PrintLog"), Intrinsic::new(String::from("phi_print_log"),vec![PhiType::Str], PhiType::Void));
         JITModule::new(builder)
     }
     pub fn get_function(&self, name: String) -> Result<PhiFunc, PhiError> {
@@ -89,16 +116,7 @@ impl PhiCompiler {
                     param.type_.clone(),
                     &mut builder,
                 )?;
-                if !param.type_.is(self, &mut symbol_table, &mut builder,value.type_decl.clone())? {
-                    return Err(PhiError::new(
-                        format!(
-                            "Function parameter '{}' has a default value that is not assignable to its type: {}",
-                            param.name,
-                            value.type_decl.to_string()
-                        ),
-                        PhiErrorType::InvalidDeclaration,
-                    ));
-                }
+                param.type_.is_type(self, &mut symbol_table, &mut builder, value.type_decl.clone())?;
             }
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
@@ -111,6 +129,20 @@ impl PhiCompiler {
                 PhiVar::new(param.type_.clone(), slot, true),
             );
         }
+        if !func.block.is_terminated(){
+            if func.return_type == PhiType::Void {
+                func.block.statements.push(PhiStmt::Return(None));
+            } 
+            else{
+                return Err(PhiError::new(
+                    format!(
+                        "Function '{}' is missing a return statement",
+                        func.name
+                    ),
+                    PhiErrorType::InvalidDeclaration,
+                ));
+            }
+        }
         for stmt in func.block.statements.iter() {
             stmt.compile_stmt(
                 self,
@@ -122,7 +154,7 @@ impl PhiCompiler {
                 None,
             )?;
         }
-        println!("{:?}",ctx.func.display().to_string());
+        
         func.id = Some(func_id);
         module.define_function(func_id, &mut ctx).unwrap();
         self.modules
@@ -141,9 +173,6 @@ impl PhiCompiler {
             match decl{
                 PhiDecl::Func(func) =>{
                     self.declare_function(&mut object_module, func.clone())?;
-                }
-                _ =>{
-
                 }
             }
         }

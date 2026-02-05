@@ -18,23 +18,30 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
+      <change afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test/Arrays.phi" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test/DefaultParameters.phi" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test/MultipleFunctions.phi" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test/References.phi" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test/Values.phi" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test/src/Classes.phi" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/phi_func.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/lib.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_calls.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm-default/Cargo.toml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm-default/src/main.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/Cargo.toml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/src/data/mod.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/src/data/ule_type.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/src/data/ule_value.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/src/lib.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/src/ule_context.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/src/ule_instructions.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-vm/src/ule_virtual_machine.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/test/src/Main.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Main.phi" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/src/Main.phi" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -93,7 +100,7 @@
     &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/Phi-Language/test/bin&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/Phi-Language/test&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
@@ -106,9 +113,12 @@
 }</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\test" />
+      <recent name="C:\Users\steve\Stuff\Phi-Language\test\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\bin" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\test" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\ule-mem\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phip" />
@@ -268,6 +278,10 @@
       <workItem from="1770139989868" duration="558000" />
       <workItem from="1770142111369" duration="2913000" />
       <workItem from="1770224168558" duration="310000" />
+      <workItem from="1770232528800" duration="655000" />
+      <workItem from="1770242496239" duration="1363000" />
+      <workItem from="1770251765467" duration="4230000" />
+      <workItem from="1770298899730" duration="2908000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

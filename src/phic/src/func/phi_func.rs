@@ -11,6 +11,7 @@ pub struct PhiFunc {
     pub parameters: Vec<PhiParameter>,
     pub return_type: PhiType,
     pub block: PhiBlock,
+    pub func_type: PhiFuncType,
     pub id: Option<FuncId>,
 }
 impl PhiFunc {
@@ -19,13 +20,21 @@ impl PhiFunc {
         parameters: Vec<PhiParameter>,
         return_type: PhiType,
         block: PhiBlock,
+        func_type: PhiFuncType,
     ) -> PhiFunc {
         PhiFunc {
             name,
             parameters,
             return_type,
             block,
+            func_type,
             id: None,
         }
     }
+}
+#[derive(Clone, Debug, PartialEq)]
+pub enum PhiFuncType {
+    Default,
+    Virtual,
+    Abstract,
 }

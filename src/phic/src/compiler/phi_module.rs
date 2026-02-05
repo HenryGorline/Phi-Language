@@ -16,7 +16,7 @@ impl PhiModule {
     pub fn new(name:String) -> PhiModule {
         PhiModule {
             name,
-            functions: IndexMap::new(),
+            functions: IndexMap::new()
         }
     }
 }

@@ -1,6 +1,0 @@
-module Values {
-    func Main() int {
-        var three = 3;
-        return three;
-    }
-}

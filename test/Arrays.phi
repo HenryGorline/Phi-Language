@@ -1,0 +1,6 @@
+module Arrays {
+    func Main() int {
+        var array = []int{0,1,2,3,4};
+        return array...;
+    }
+}

@@ -1,0 +1,8 @@
+module DefaultParameters {
+    func Add(int x, int y = x) int {
+        return x + y;
+    }
+    func Main() int {
+        return Add(2);
+    }
+}

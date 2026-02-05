@@ -1,0 +1,8 @@
+module References {
+    func Main() int {
+        var x = 1;
+        var y = ref x;
+        y = 0;
+        return x;
+    }
+}

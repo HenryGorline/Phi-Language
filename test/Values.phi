@@ -1,0 +1,11 @@
+module Values {
+    func Main() int {
+        var bool = true;
+        var byte = 0x0A;
+        var character = 'C';
+        var float = 3.14;
+        var integer = 5;
+        var string = "Hello World!";
+        return 0;
+    }
+}
