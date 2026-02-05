@@ -1,0 +1,9 @@
+module Class{
+    func Add(ref int (x,y,z)){
+        x = 1;
+    }
+    func Main() int {
+        Add(3);
+        return 0;
+    }
+}

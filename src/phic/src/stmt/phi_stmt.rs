@@ -593,15 +593,7 @@ impl PhiStmt {
                 )?;
             }
             PhiStmt::Eval(expr) => {
-                match expr{
-                    PhiExpr::Call(name,args)=>{
-                        let func = compiler.get_function(name.clone())?;
-                        expr.compile_call(compiler, module, symbols, builder, name.clone(), args.clone())?;
-                    }
-                    _ =>{
-
-                    }
-                }
+                expr.compile_expr(compiler, module, symbols, return_type, builder)?;
             }
             PhiStmt::Return(exprs) => {
                 self.compile_return(

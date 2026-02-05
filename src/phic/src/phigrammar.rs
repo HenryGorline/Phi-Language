@@ -13,6 +13,7 @@ use nom::character::complete::{alpha1, alphanumeric1, anychar, digit1, multispac
 use nom::combinator::{map, opt, recognize, value};
 use nom::multi::{many0, separated_list0, separated_list1};
 use nom::sequence::{delimited, tuple};
+use crate::expr::phi_arg::PhiArg;
 
 pub fn parse_identifier(input: &str) -> IResult<&str, String> {
     map(
@@ -804,7 +805,7 @@ pub fn parse_array(input: &str) -> IResult<&str, PhiExpr> {
             parse_type,
             tag("{"),
             multispace0,
-            opt(parse_arguments),
+            opt(parse_expressions),
             multispace0,
             tag("}"),
         )),
@@ -931,7 +932,23 @@ pub fn parse_direct_call(input: &str) -> IResult<&str, PhiExpr> {
         |(name, _, _, args, _, _)| PhiExpr::Call(name, args),
     )(input)
 }
-
-pub fn parse_arguments(input: &str) -> IResult<&str, Vec<PhiExpr>> {
+pub fn parse_expressions(input: &str) -> IResult<&str, Vec<PhiExpr>> {
     separated_list0(tuple((multispace0, tag(","), multispace0)), parse_expr)(input)
+}
+pub fn parse_arguments(input: &str) -> IResult<&str, Vec<PhiArg>> {
+    separated_list0(tuple((multispace0, tag(","), multispace0)), parse_argument)(input)
+}
+pub fn parse_argument(input: &str) -> IResult<&str, PhiArg> {
+    alt((
+            map(tuple((
+                tag("var"),
+                multispace1,
+                parse_identifier,
+            )),|(_,_,var)| PhiArg::Var(var),),
+        map(
+           parse_expr,
+           |expr| PhiArg::Expr(expr),
+        ),
+
+    ))(input)
 }

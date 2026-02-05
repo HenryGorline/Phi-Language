@@ -16,6 +16,8 @@ use cranelift::prelude::{
 };
 use cranelift_jit::JITModule;
 use cranelift_module::{Module};
+use crate::expr::phi_arg::PhiArg;
+use crate::sym::phi_var::PhiVar;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiExpr {
@@ -36,7 +38,7 @@ pub enum PhiExpr {
     ArrayEmpty(PhiType, Box<PhiExpr>),
     IndexQualifier(String, Box<PhiExpr>),
     LenQualifier(String),
-    Call(String,Vec<PhiExpr>),
+    Call(String,Vec<PhiArg>),
 
     Add(Box<PhiExpr>, Box<PhiExpr>),
     Sub(Box<PhiExpr>, Box<PhiExpr>),
@@ -132,7 +134,7 @@ impl PhiExpr {
         symbols: &mut PhiSymbolTable,
         builder: &mut FunctionBuilder,
         string: String,
-        args: Vec<PhiExpr>,
+        args: Vec<PhiArg>,
     ) -> Result<PhiValue, PhiError> {
         let func = compiler.get_function(string.clone())?;
         let mut arguments = Vec::new();
@@ -148,13 +150,33 @@ impl PhiExpr {
             ));
         }
         for (i, param) in func.parameters.iter().enumerate() {
-            if let Some(expr) = args.get(i) {
-                let default_value =
-                    expr.compile_expr(compiler, module, symbols, param.type_.clone(), builder)?;
-                let value = param
-                    .type_
-                    .as_(compiler, symbols, builder, default_value.clone())?;
-                arguments.push(value.value);
+            if let Some(arg) = args.get(i) {
+                match arg{
+                    PhiArg::Expr(expr) => {
+                        let default_value =
+                            expr.compile_expr(compiler, module, symbols, param.type_.clone(), builder)?;
+                        let value = param
+                            .type_
+                            .as_(compiler, symbols, builder, default_value.clone())?;
+                        arguments.push(value.value);
+                    }
+                    PhiArg::Var(name) =>{
+                        match param.type_.clone() {
+                            PhiType::Ref(ptr_data) =>{
+                                let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                                    StackSlotKind::ExplicitSlot,
+                                    ptr_data.type_.size(compiler)?,
+                                    1
+                                ));
+                                let addr = builder.ins().stack_addr(I64,slot,0);
+                                symbols.insert_var(&name,PhiVar::new(*ptr_data.type_,slot,true));
+                                arguments.push(addr);
+                            }
+                            _ =>{
+                            }
+                        }
+                    }
+                }
             } else if let Some(default) = &param.default {
                 let default_value = default.compile_expr(
                     compiler,
@@ -168,7 +190,8 @@ impl PhiExpr {
                         .type_
                         .as_(compiler, symbols, builder, default_value.clone())?;
                 arguments.push(actual_value.value);
-            } else {
+            }
+            else {
                 return Err(PhiError::new(
                     format!(
                         "Function '{}' takes {} arguments, but {} arguments were provided",
