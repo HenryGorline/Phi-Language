@@ -20,7 +20,8 @@ pub enum PhiType {
     Str,
 
     Ref(PointerData),
-    Array(Box<PhiType>)
+    Array(Box<PhiType>),
+    Class(String)
 }
 impl PhiType {
     pub fn default(&self) -> Result<Option<PhiExpr>, PhiError> {
@@ -49,7 +50,10 @@ impl PhiType {
             PhiType::Num => Ok(8),
             PhiType::Str => Ok(8),
             PhiType::Ref(_) => Ok(8),
-            PhiType::Array(_) => Ok(8)
+            PhiType::Array(_) => Ok(8),
+            PhiType::Class(name) => {
+                Ok(1)
+            }
         }
     }
     pub fn to_raw(&self) -> Result<Type, PhiError> {
@@ -66,6 +70,7 @@ impl PhiType {
             PhiType::Str => Ok(I64),
             PhiType::Ref(_) => Ok(I64),
             PhiType::Array(_) => Ok(I64),
+            PhiType::Class(_) => Ok(I64),
         }
     }
     pub fn to_string(&self) -> String {
@@ -83,7 +88,8 @@ impl PhiType {
 
             PhiType::Str => String::from("str"),
             PhiType::Ref(pointer) => format!("ref {}", pointer.type_.to_string()),
-            PhiType::Array(type_) => format!("[]{}", type_.to_string())
+            PhiType::Array(type_) => format!("[]{}", type_.to_string()),
+            PhiType::Class(name) => name.clone(),
         };
         type_kind
     }

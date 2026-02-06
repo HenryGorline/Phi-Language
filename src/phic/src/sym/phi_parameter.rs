@@ -5,11 +5,10 @@ use crate::expr::phi_expr::PhiExpr;
 pub struct PhiParameter{
     pub name: String,
     pub type_: PhiType,
-    pub default: Option<PhiExpr>,
-    pub is_var: bool,
+    pub default: Option<PhiExpr>
 }
 impl PhiParameter {
-    pub fn new(name: String, type_: PhiType, default: Option<PhiExpr>, is_var: bool) -> PhiParameter {
-        PhiParameter { name, type_, default, is_var }
+    pub fn new(name: String, type_: PhiType, default: Option<PhiExpr>) -> PhiParameter {
+        PhiParameter { name, type_, default }
     }
 }

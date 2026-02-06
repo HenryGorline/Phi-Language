@@ -1,6 +1,8 @@
 use crate::compiler::phi_module::PhiDecl;
 use crate::expr::phi_expr::PhiExpr;
 use crate::func::phi_func::{PhiFunc, PhiFuncType};
+use crate::object::phi_class::PhiClass;
+use crate::object::phi_impl::PhiImpl;
 use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
@@ -40,6 +42,7 @@ pub fn parse_module(code: &str) -> IResult<&str, (String, Vec<PhiDecl>)> {
 pub fn parse_module_decl(code: &str) -> IResult<&str, PhiDecl> {
     alt((
         map(parse_function, |fun| PhiDecl::Func(fun)),
+        map(parse_class, |class| PhiDecl::Class(class)),
     ))(code)
 }
 pub fn parse_function(input: &str) -> IResult<&str, PhiFunc> {
@@ -67,31 +70,70 @@ pub fn parse_function(input: &str) -> IResult<&str, PhiFunc> {
         },
     )(input)
 }
+pub fn parse_class(input: &str) -> IResult<&str, PhiClass> {
+    map(
+        tuple((
+            tag("class"),
+            multispace1,
+            parse_identifier,
+            tag("("),
+            parse_parameters,
+            tag(")"),
+            multispace0,
+            tag("{"),
+            multispace0,
+            separated_list0(multispace0, parse_function),
+            multispace0,
+            tag("}"),
+        )),
+        |(_, _, name, _, params, _, _, _, _, functions, _, _)| {
+            PhiClass::new(name, params, PhiImpl::new(functions))
+        },
+    )(input)
+}
 pub fn parse_parameters(input: &str) -> IResult<&str, Vec<PhiParameter>> {
     map(
         separated_list0(tuple((multispace0, tag(","), multispace0)), parse_parameter),
-        |params| params,
+        |params| params.iter().flatten().cloned().collect(),
     )(input)
 }
-pub fn parse_parameter(input: &str) -> IResult<&str, PhiParameter> {
+pub fn parse_symbol_identifiers(input: &str) -> IResult<&str, Vec<String>> {
+    alt((
+        map(tuple((
+            tag("("),
+            multispace0,
+            separated_list1(
+                tuple((multispace0, tag(","), multispace0)),
+                parse_identifier,
+            ),
+            multispace0,
+            tag(")"),
+        )), |(_, _, names, _, _)| names),
+        map(parse_identifier, |name| vec![name]),
+    ))(input)
+}
+pub fn parse_parameter(input: &str) -> IResult<&str, Vec<PhiParameter>> {
     alt((
         map(
             tuple((
                 parse_type,
                 multispace1,
-                parse_identifier,
+                parse_symbol_identifiers,
                 multispace0,
                 tag("="),
                 multispace0,
                 parse_expr,
             )),
             |(ty, _, names, _, _, _, default)| {
-                PhiParameter::new(names, ty.clone(), Some(default), false)
+                names
+                    .into_iter()
+                    .map(|name| PhiParameter::new(name, ty.clone(), Some(default.clone())))
+                    .collect()
             },
         ),
         map(
-            tuple((parse_type, multispace0, parse_identifier)),
-            |(ty, _, names)| PhiParameter::new(names, ty.clone(), None, false),
+            tuple((parse_type, multispace0, parse_symbol_identifiers)),
+            |(ty, _, names)| names.into_iter().map(|name| PhiParameter::new(name, ty.clone(), None)).collect(),
         ),
     ))(input)
 }
@@ -130,10 +172,10 @@ pub fn parse_block(input: &str) -> IResult<&str, PhiBlock> {
             multispace0,
             tag("}"),
         )),
-        |(_, _, stmts, _, _)| PhiBlock::new(stmts),
+        |(_, _, stmts, _, _)| PhiBlock::new(stmts.iter().flatten().cloned().collect()),
     )(input)
 }
-pub fn parse_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     alt((
         parse_var_stmt,
         parse_const_stmt,
@@ -150,7 +192,7 @@ pub fn parse_stmt(input: &str) -> IResult<&str, PhiStmt> {
         parse_continue_stmt,
     ))(input)
 }
-pub fn parse_throw_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_throw_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     alt((
         map(
             tuple((
@@ -166,32 +208,31 @@ pub fn parse_throw_stmt(input: &str) -> IResult<&str, PhiStmt> {
                 multispace0,
                 tag(";"),
             )),
-            |(_, _, expr1, _, _, _, _, expr2, _, _, _)| PhiStmt::ThrowIf(expr2, expr1),
+            |(_, _, expr1, _, _, _, _, expr2, _, _, _)| vec![PhiStmt::ThrowIf(expr2, expr1)],
         ),
         map(
             tuple((tag("throw"), multispace1, parse_expr, multispace0, tag(";"))),
-            |(_, _, expr, _, _)| PhiStmt::Throw(expr),
+            |(_, _, expr, _, _)| vec![PhiStmt::Throw(expr)],
         ),
     ))(input)
 }
-pub fn parse_break_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_break_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(tuple((tag("break"), multispace0, tag(";"))), |(_, _, _)| {
-        PhiStmt::Break
+        vec![PhiStmt::Break]
     })(input)
 }
-pub fn parse_continue_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_continue_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((tag("continue"), multispace0, tag(";"))),
-        |(_, _, _)| PhiStmt::Continue,
+        |(_, _, _)| vec![PhiStmt::Continue],
     )(input)
 }
-pub fn parse_var_stmt(input: &str) -> IResult<&str, PhiStmt> {
-    alt((parse_impl_var_stmt,))(input)
-}
-pub fn parse_assign_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_var_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((
-            parse_identifier,
+            tag("var"),
+            multispace1,
+            parse_symbol_identifiers,
             multispace0,
             tag("="),
             multispace0,
@@ -199,10 +240,24 @@ pub fn parse_assign_stmt(input: &str) -> IResult<&str, PhiStmt> {
             multispace0,
             tag(";"),
         )),
-        |(name, _, _, _, expr, _, _)| PhiStmt::Assign(name, expr),
+        |(_, _, names, _, _, _, expr, _, _)| names.into_iter().map(|name| PhiStmt::VarDecl(name, expr.clone())).collect(),
     )(input)
 }
-pub fn parse_index_assign_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_assign_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
+    map(
+        tuple((
+            parse_symbol_identifiers,
+            multispace0,
+            tag("="),
+            multispace0,
+            parse_expr,
+            multispace0,
+            tag(";"),
+        )),
+        |(names, _, _, _, expr, _, _)| names.into_iter().map(|name| PhiStmt::Assign(name, expr.clone())).collect(),
+    )(input)
+}
+pub fn parse_index_assign_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((
             parse_identifier,
@@ -217,10 +272,10 @@ pub fn parse_index_assign_stmt(input: &str) -> IResult<&str, PhiStmt> {
             multispace0,
             tag(";"),
         )),
-        |(name, _, _, expr1, _, _, _, _, expr2, _, _)| PhiStmt::IndexAssign(name, expr1, expr2),
+        |(names, _, _, expr1, _, _, _, _, expr2, _, _)| vec![PhiStmt::IndexAssign(names, expr1, expr2)],
     )(input)
 }
-pub fn parse_return_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_return_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     alt((
         map(
             tuple((
@@ -230,37 +285,21 @@ pub fn parse_return_stmt(input: &str) -> IResult<&str, PhiStmt> {
                 multispace0,
                 tag(";"),
             )),
-            |(_, _, expr, _, _)| PhiStmt::Return(Some(expr)),
+            |(_, _, expr, _, _)| vec![PhiStmt::Return(Some(expr))],
         ),
         map(
             tuple((tag("return"), multispace0, tag(";"))),
-            |(_, _, _)| PhiStmt::Return(None),
+            |(_, _, _)| vec![PhiStmt::Return(None)],
         ),
     ))(input)
 }
 
-pub fn parse_impl_var_stmt(input: &str) -> IResult<&str, PhiStmt> {
-    map(
-        tuple((
-            tag("var"),
-            multispace1,
-            parse_identifier,
-            multispace0,
-            tag("="),
-            multispace0,
-            parse_expr,
-            multispace0,
-            tag(";"),
-        )),
-        |(_, _, name, _, _, _, expr, _, _)| PhiStmt::VarDecl(name, expr),
-    )(input)
-}
-pub fn parse_const_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_const_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((
             tag("const"),
             multispace1,
-            parse_identifier,
+            parse_symbol_identifiers,
             multispace0,
             tag("="),
             multispace0,
@@ -268,22 +307,22 @@ pub fn parse_const_stmt(input: &str) -> IResult<&str, PhiStmt> {
             multispace0,
             tag(";"),
         )),
-        |(_, _, name, _, _, _, expr, _, _)| PhiStmt::ConstDecl(name, expr),
+        |(_, _, name, _, _, _, expr, _, _)| name.into_iter().map(|n| PhiStmt::ConstDecl(n, expr.clone())).collect(),
     )(input)
 }
-pub fn parse_call_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_call_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((parse_call, multispace0, tag(";"))),
-        |(call, _, _)| PhiStmt::Eval(call),
+        |(call, _, _)| vec![PhiStmt::Eval(call)],
     )(input)
 }
-pub fn parse_then_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_then_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((tag("then"), multispace0, parse_block)),
-        |(_, _, block)| PhiStmt::Then(block),
+        |(_, _, block)| vec![PhiStmt::Then(block)],
     )(input)
 }
-pub fn parse_if_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_if_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((
             tag("if"),
@@ -303,7 +342,7 @@ pub fn parse_if_stmt(input: &str) -> IResult<&str, PhiStmt> {
         |(_, _, _, _, cond, _, _, _, block, _, branches, _, else_block)| {
             let mut all_branches = vec![(cond, block)];
             all_branches.extend(branches);
-            PhiStmt::If(all_branches, else_block)
+            vec![PhiStmt::If(all_branches, else_block)]
         },
     )(input)
 }
@@ -331,7 +370,7 @@ pub fn parse_else_stmt(input: &str) -> IResult<&str, PhiBlock> {
         |(_, _, block)| block,
     )(input)
 }
-pub fn parse_match_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_match_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((
             tag("match"),
@@ -348,7 +387,7 @@ pub fn parse_match_stmt(input: &str) -> IResult<&str, PhiStmt> {
             multispace0,
             tag("}"),
         )),
-        |(_, _, _, _, expr, _, _, _, _, _, cases, _, _)| PhiStmt::Match(expr, cases),
+        |(_, _, _, _, expr, _, _, _, _, _, cases, _, _)| vec![PhiStmt::Match(expr, cases)],
     )(input)
 }
 pub fn parse_match_branch(
@@ -387,10 +426,10 @@ pub fn parse_guard(input: &str) -> IResult<&str, PhiExpr> {
         |(_, _, _, expr, _, _)| expr,
     )(input)
 }
-pub fn parse_for_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_for_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     alt((parse_direct_for_stmt, parse_index_for_stmt))(input)
 }
-pub fn parse_direct_for_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_direct_for_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((
             tag("for"),
@@ -403,10 +442,10 @@ pub fn parse_direct_for_stmt(input: &str) -> IResult<&str, PhiStmt> {
             multispace0,
             parse_block,
         )),
-        |(_, _, _, _, init, _, _, _, block)| PhiStmt::For(init, block),
+        |(_, _, _, _, init, _, _, _, block)| vec![PhiStmt::For(init, block)],
     )(input)
 }
-pub fn parse_index_for_stmt(input: &str) -> IResult<&str, PhiStmt> {
+pub fn parse_index_for_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
     map(
         tuple((
             tag("for"),
@@ -424,7 +463,7 @@ pub fn parse_index_for_stmt(input: &str) -> IResult<&str, PhiStmt> {
             parse_block,
         )),
         |(_, _, _, _, init, _, _, _, stmt, _, _, _, block)| {
-            PhiStmt::ForIndex(init, Box::new(stmt), block)
+            vec![PhiStmt::ForIndex(init, Box::new(stmt[0].clone()), block)]
         },
     )(input)
 }

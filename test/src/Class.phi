@@ -1,9 +1,9 @@
 module Class{
-    func Add(ref int (x,y,z)){
-        x = 1;
+    func Add(int x, int y) int {
+        return x + y;
     }
     func Main() int {
-        Add(3);
-        return 0;
+        var (x, y) = 3;
+        return x * y;
     }
 }

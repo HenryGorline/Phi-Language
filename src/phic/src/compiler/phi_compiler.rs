@@ -3,6 +3,7 @@ use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::func::phi_func::PhiFunc;
 use crate::mem::phi_heap::PhiHeap;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
+use crate::object::phi_class::PhiClass;
 use crate::stmt::phi_stmt::PhiStmt;
 use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::sym::phi_var::PhiVar;
@@ -81,6 +82,21 @@ impl PhiCompiler {
             ))
             .cloned()
     }
+    pub fn get_class(&self, name: String) -> Result<PhiClass, PhiError> {
+        let module = self.modules.last().ok_or(PhiError::new(
+            "No module loaded".to_string(),
+            PhiErrorType::InvalidDeclaration,
+        ))?;
+        module
+            .classes
+            .get(&name)
+            .ok_or(PhiError::new(
+                format!("Class '{}' not found in module '{}'", name, module.name),
+                PhiErrorType::InvalidDeclaration,
+            ))
+            .cloned()
+    }
+    
     pub fn declare_module(&mut self, phi_module: PhiModule) -> Result<(), PhiError> {
         self.modules.push(phi_module.clone());
         Ok(())
@@ -165,6 +181,21 @@ impl PhiCompiler {
         module.clear_context(&mut ctx);
         Ok(func)
     }
+    pub fn define_class(&mut self, jit: &mut JITModule,class: PhiClass) -> Result<(), PhiError> {
+        let module = self.modules.last_mut().ok_or(PhiError::new(
+            "No module loaded".to_string(),
+            PhiErrorType::InvalidDeclaration,
+        ))?;
+        if module.classes.contains_key(&class.name) {
+            return Err(PhiError::new(
+                format!("Class '{}' already defined in module '{}'", class.name, module.name),
+                PhiErrorType::InvalidDeclaration,
+            ));
+        }
+        module.classes.insert(class.name.clone(), class.clone());
+        class.setup(self,jit)?;
+        Ok(())
+    }
     pub fn compile(&mut self, name:String,decls:Vec<PhiDecl>) -> Result<(PhiModule,JITModule), PhiError> {
         let module = PhiModule::new(name.clone());
         self.modules.push(module.clone());
@@ -173,6 +204,9 @@ impl PhiCompiler {
             match decl{
                 PhiDecl::Func(func) =>{
                     self.declare_function(&mut object_module, func.clone())?;
+                }
+                PhiDecl::Class(class) =>{
+                    self.define_class(&mut object_module, class.clone())?;
                 }
             }
         }

@@ -1,22 +1,25 @@
 
 use indexmap::IndexMap;
 
-use crate::func::phi_func::PhiFunc;
+use crate::{func::phi_func::PhiFunc, object::phi_class::PhiClass};
 
 #[derive(Clone,Debug)]
 pub struct PhiModule {
     pub name: String,
-    pub functions: IndexMap<String,PhiFunc>
+    pub functions: IndexMap<String,PhiFunc>,
+    pub classes: IndexMap<String,PhiClass>
 }
 #[derive(Clone,Debug)]
 pub enum PhiDecl{
-    Func(PhiFunc)
+    Func(PhiFunc),
+    Class(PhiClass),
 }
 impl PhiModule {
     pub fn new(name:String) -> PhiModule {
         PhiModule {
             name,
-            functions: IndexMap::new()
+            functions: IndexMap::new(),
+            classes: IndexMap::new()
         }
     }
 }
