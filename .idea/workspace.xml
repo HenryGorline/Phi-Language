@@ -18,11 +18,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
-      <change afterPath="$PROJECT_DIR$/src/phic/src/func/phi_property.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/func/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/func/phi_property.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/phi_property.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/test/src/Class.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Class.phi" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -131,9 +132,8 @@
     </option>
   </component>
   <component name="RunManager" selected="Cargo.Run phip">
-    <configuration name="Run phip" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="buildProfileId" value="dev" />
-      <option name="command" value="run --package phip --bin phip" />
+    <configuration name="Run phic" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package phic --bin phic" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -149,8 +149,9 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="Run ule-core" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="run --package ule-core --bin ule-core" />
+    <configuration name="Run phip" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="buildProfileId" value="dev" />
+      <option name="command" value="run --package phip --bin phip" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -221,9 +222,9 @@
     <recent_temporary>
       <list>
         <item itemvalue="Cargo.Run phip" />
+        <item itemvalue="Cargo.Run phic" />
         <item itemvalue="Cargo.Run ule-vm-default" />
         <item itemvalue="Cargo.Run ule-tests" />
-        <item itemvalue="Cargo.install" />
         <item itemvalue="Cargo.install" />
       </list>
     </recent_temporary>
@@ -285,7 +286,7 @@
       <workItem from="1770665982794" duration="56000" />
       <workItem from="1770666104730" duration="59000" />
       <workItem from="1770672461182" duration="4751000" />
-      <workItem from="1770738701473" duration="2453000" />
+      <workItem from="1770738701473" duration="3890000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -440,7 +441,7 @@
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/phip/src/main.rs</url>
           <line>6</line>
-          <option name="timeStamp" value="6" />
+          <option name="timeStamp" value="7" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

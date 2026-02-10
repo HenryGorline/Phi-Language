@@ -1,7 +1,7 @@
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::compiler::phi_runtime::{call_phi_bounds, call_phi_throw};
 use crate::error::phi_error::{PhiError, PhiErrorType};
-use crate::expr::phi_expr::PhiExpr;
+use crate::expr::phi_expr::{compile_call, PhiExpr};
 use crate::expr::phi_value::PhiValue;
 use crate::stmt::phi_block::PhiBlock;
 use crate::sym::phi_var::PhiVar;
@@ -12,6 +12,7 @@ use cranelift::prelude::{
     Value,
 };
 use cranelift_jit::JITModule;
+use crate::expr::phi_arg::PhiArg;
 use crate::func::phi_context::PhiFuncContext;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -204,14 +205,21 @@ impl PhiStmt {
         match var.type_decl.clone() {
             PhiType::Class(class_name) => {
                 let class = compiler.get_class(class_name.clone())?;
-                let field = class.offset(compiler,property)?;
-                field.0.type_.is_type(compiler, &mut context.symbols, builder, set_value.type_decl.clone())?;
-                let object = builder.ins().stack_load(I64, var.slot, 0);
-                let addr = builder.ins().iadd_imm(object, field.1 as i64);
-                builder
-                    .ins()
-                    .store(MemFlags::new(), set_value.value, addr, 0);
-                Ok(())
+                println!("{}.{}.{}",class.name,property,"Set");
+                if let Ok(func) = compiler.get_function(format!("{}.{}.{}",class.name,property,"Set")) {
+                    compile_call(compiler,module,context,builder,func.name,vec![PhiArg::Expr(PhiExpr::Qualifier(root.to_string())),PhiArg::Expr(expr.clone())])?;
+                    Ok(())
+                }
+                else {
+                    let field = class.offset(compiler,property)?;
+                    field.0.type_.is_type(compiler, &mut context.symbols, builder, set_value.type_decl.clone())?;
+                    let object = builder.ins().stack_load(I64, var.slot, 0);
+                    let addr = builder.ins().iadd_imm(object, field.1 as i64);
+                    builder
+                        .ins()
+                        .store(MemFlags::new(), set_value.value, addr, 0);
+                    Ok(())
+                }
             }
             _ => Err(PhiError::new(
                 format!("Cannot assign property on non-class variable '{}'", root),

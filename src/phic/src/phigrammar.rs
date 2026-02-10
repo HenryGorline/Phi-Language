@@ -16,6 +16,8 @@ use nom::combinator::{map, opt, recognize, value};
 use nom::multi::{many0, separated_list0, separated_list1};
 use nom::sequence::{delimited, tuple};
 use crate::expr::phi_arg::PhiArg;
+use crate::func::phi_property::PhiProperty;
+use crate::sym::phi_var::PhiVar;
 
 pub fn parse_identifier(input: &str) -> IResult<&str, String> {
     map(
@@ -82,15 +84,58 @@ pub fn parse_class(input: &str) -> IResult<&str, PhiClass> {
             multispace0,
             tag("{"),
             multispace0,
+            separated_list0(multispace0, parse_property),
+            multispace0,
             separated_list0(multispace0, parse_function),
             multispace0,
             tag("}"),
         )),
-        |(_, _, name, _, params, _, _, _, _, functions, _, _)| {
-            PhiClass::new(name, params, PhiImpl::new(functions))
+        |(_, _, name, _, params, _, _, _, _,properties,_, functions, _, _)| {
+            PhiClass::new(name, params, PhiImpl::new(properties,functions))
         },
     )(input)
 }
+pub fn parse_property(input: &str) -> IResult<&str, PhiProperty> {
+    map(
+        tuple((
+            tag("func"),
+            multispace1,
+            parse_identifier,
+            tag("."),
+            parse_identifier,
+            multispace0,
+            tag("{"),
+            multispace0,
+            opt(parse_getter),
+            multispace0,
+            opt(parse_setter),
+            multispace0,
+            tag("}")
+        )),
+        |(_,_,target,_,name,_,_,_,getter,_,setter,_,_)| PhiProperty::new(target,name,getter,setter),
+    )(input)
+}
+pub fn parse_getter(input: &str) -> IResult<&str, PhiBlock> {
+    map(
+        tuple((
+            tag("get"),
+            multispace1,
+            parse_block,
+        )),
+        |(_, _, block)| block,
+    )(input)
+}
+pub fn parse_setter(input: &str) -> IResult<&str, PhiBlock> {
+    map(
+        tuple((
+            tag("set"),
+            multispace1,
+            parse_block,
+        )),
+        |(_, _, block)| block,
+    )(input)
+}
+
 pub fn parse_parameters(input: &str) -> IResult<&str, Vec<PhiParameter>> {
     map(
         separated_list0(tuple((multispace0, tag(","), multispace0)), parse_parameter),

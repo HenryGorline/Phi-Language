@@ -1,6 +1,10 @@
 use std::fmt::format;
 use cranelift_jit::JITModule;
-
+use nom::bytes::complete::tag;
+use nom::character::complete::multispace1;
+use nom::combinator::map;
+use nom::IResult;
+use nom::sequence::tuple;
 use crate::expr::phi_expr::PhiExpr;
 use crate::func::phi_func::PhiFuncType;
 use crate::stmt::phi_block::PhiBlock;
@@ -11,6 +15,7 @@ use crate::{
 };
 use crate::func::phi_context::PhiContextType;
 use crate::func::phi_property::PhiProperty;
+use crate::phigrammar::parse_block;
 use crate::types::phi_type::PhiType::Str;
 
 #[derive(Clone, Debug)]
@@ -52,11 +57,14 @@ impl PhiImpl {
         compiler.declare_function(module, constructor,PhiContextType::Global)?;
         for prop in &self.props {
             if let Some(getter) = prop.getter.clone(){
-                let func = PhiFunc::new(format!("{}.{}.{}",class.name.clone(),prop.name.clone(),"Get"),vec![PhiParameter::new(String::from("this"),PhiType::Class(class.name.clone()),None)],prop.type_decl.clone(),getter,PhiFuncType::Default);
+                let type_ = class.offset(compiler,&prop.target)?.0.type_;
+                let func = PhiFunc::new(format!("{}.{}.{}",class.name.clone(),prop.name.clone(),"Get"),vec![PhiParameter::new(String::from("this"),PhiType::Class(class.name.clone()),None)],type_,getter,PhiFuncType::Default);
                 compiler.declare_function(module, func,PhiContextType::Impl)?;
             }
             if let Some(setter) = prop.setter.clone(){
-                let func = PhiFunc::new(format!("{}.{}.{}",class.name.clone(),prop.name.clone(),"Set"),vec![PhiParameter::new(String::from("this"),PhiType::Class(class.name.clone()),None),PhiParameter::new(String::from("value"),prop.type_decl.clone(),None)],PhiType::Void,setter,PhiFuncType::Default);
+                let type_ = class.offset(compiler,&prop.target)?.0.type_;
+                println!("{}.{}.{}",class.name,prop.name.clone(),"Set");
+                let func = PhiFunc::new(format!("{}.{}.{}",class.name.clone(),prop.name.clone(),"Set"),vec![PhiParameter::new(String::from("this"),PhiType::Class(class.name.clone()),None),PhiParameter::new(String::from("value"),type_,None)],PhiType::Void,setter,PhiFuncType::Default);
                 compiler.declare_function(module, func,PhiContextType::Impl)?;
             }
         }

@@ -70,7 +70,91 @@ pub enum PhiExpr {
 
     Select(Box<PhiExpr>, Box<PhiExpr>, Box<PhiExpr>),
 }
+pub fn compile_call(
+    compiler: &mut PhiCompiler,
+    module: &mut JITModule,
+    context: &mut PhiFuncContext,
+    builder: &mut FunctionBuilder,
+    string: String,
+    args: Vec<PhiArg>,
+) -> Result<PhiValue, PhiError> {
+    let func = compiler.get_function(string.clone())?;
+    let mut arguments = Vec::new();
+    if func.parameters.len() < args.len() {
+        return Err(PhiError::new(
+            format!(
+                "Function '{}' takes {} arguments, but {} arguments were provided",
+                string,
+                func.parameters.len(),
+                args.len()
+            ),
+            PhiErrorType::InvalidArgument,
+        ));
+    }
+    for (i, param) in func.parameters.iter().enumerate() {
+        if let Some(arg) = args.get(i) {
+            match arg{
+                PhiArg::Expr(expr) => {
+                    let default_value =
+                        expr.compile_expr(compiler, module, context, builder)?;
+                    let value = param
+                        .type_
+                        .as_(compiler, &mut context.symbols, builder, default_value.clone())?;
+                    arguments.push(value.value);
+                }
+                PhiArg::Var(name) =>{
+                    match param.type_.clone() {
+                        PhiType::Ref(ptr_data) =>{
+                            let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                                StackSlotKind::ExplicitSlot,
+                                ptr_data.type_.size(compiler)?,
+                                1
+                            ));
+                            let addr = builder.ins().stack_addr(I64,slot,0);
+                            context.symbols.insert_var(&name,PhiVar::new(*ptr_data.type_,slot,true));
+                            arguments.push(addr);
+                        }
+                        _ =>{
+                        }
+                    }
+                }
+            }
+        } else if let Some(default) = &param.default {
+            let default_value = default.compile_expr(
+                compiler,
+                module,
+                context,
+                builder,
+            )?;
+            let actual_value =
+                param
+                    .type_
+                    .as_(compiler, &mut context.symbols, builder, default_value.clone())?;
+            arguments.push(actual_value.value);
+        }
+        else {
+            return Err(PhiError::new(
+                format!(
+                    "Function '{}' takes {} arguments, but {} arguments were provided",
+                    string,
+                    func.parameters.len(),
+                    args.len()
+                ),
+                PhiErrorType::InvalidArgument,
+            ));
+        }
+    }
+    let id = func.id.unwrap();
+    let func_ref = module.declare_func_in_func(id, builder.func);
+    let call = builder.ins().call(func_ref, &arguments);
+    let ssa = builder.inst_results(call);
 
+    if ssa.len() > 0 {
+        Ok(PhiValue::new(ssa[0], func.return_type.clone()))
+    } else {
+        Ok(PhiValue::new(builder.ins().iconst(I64, 0), PhiType::Void))
+    }
+}
 impl PhiExpr {
     pub fn compile_string(
         &self,
@@ -126,92 +210,7 @@ impl PhiExpr {
         }
     }
 
-    pub fn compile_call(
-        &self,
-        compiler: &mut PhiCompiler,
-        module: &mut JITModule,
-        context: &mut PhiFuncContext,
-        builder: &mut FunctionBuilder,
-        string: String,
-        args: Vec<PhiArg>,
-    ) -> Result<PhiValue, PhiError> {
-        let func = compiler.get_function(string.clone())?;
-        let mut arguments = Vec::new();
-        if func.parameters.len() < args.len() {
-            return Err(PhiError::new(
-                format!(
-                    "Function '{}' takes {} arguments, but {} arguments were provided",
-                    string,
-                    func.parameters.len(),
-                    args.len()
-                ),
-                PhiErrorType::InvalidArgument,
-            ));
-        }
-        for (i, param) in func.parameters.iter().enumerate() {
-            if let Some(arg) = args.get(i) {
-                match arg{
-                    PhiArg::Expr(expr) => {
-                        let default_value =
-                            expr.compile_expr(compiler, module, context, builder)?;
-                        let value = param
-                            .type_
-                            .as_(compiler, &mut context.symbols, builder, default_value.clone())?;
-                        arguments.push(value.value);
-                    }
-                    PhiArg::Var(name) =>{
-                        match param.type_.clone() {
-                            PhiType::Ref(ptr_data) =>{
-                                let slot = builder.create_sized_stack_slot(StackSlotData::new(
-                                    StackSlotKind::ExplicitSlot,
-                                    ptr_data.type_.size(compiler)?,
-                                    1
-                                ));
-                                let addr = builder.ins().stack_addr(I64,slot,0);
-                                context.symbols.insert_var(&name,PhiVar::new(*ptr_data.type_,slot,true));
-                                arguments.push(addr);
-                            }
-                            _ =>{
-                            }
-                        }
-                    }
-                }
-            } else if let Some(default) = &param.default {
-                let default_value = default.compile_expr(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                )?;
-                let actual_value =
-                    param
-                        .type_
-                        .as_(compiler, &mut context.symbols, builder, default_value.clone())?;
-                arguments.push(actual_value.value);
-            }
-            else {
-                return Err(PhiError::new(
-                    format!(
-                        "Function '{}' takes {} arguments, but {} arguments were provided",
-                        string,
-                        func.parameters.len(),
-                        args.len()
-                    ),
-                    PhiErrorType::InvalidArgument,
-                ));
-            }
-        }
-        let id = func.id.unwrap();
-        let func_ref = module.declare_func_in_func(id, builder.func);
-        let call = builder.ins().call(func_ref, &arguments);
-        let ssa = builder.inst_results(call);
-
-        if ssa.len() > 0 {
-            Ok(PhiValue::new(ssa[0], func.return_type.clone()))
-        } else {
-            Ok(PhiValue::new(builder.ins().iconst(I64, 0), PhiType::Void))
-        }
-    }
+    
     pub fn compile_expr(
         &self,
         compiler: &mut PhiCompiler,
@@ -413,7 +412,7 @@ impl PhiExpr {
                     .contains_key(string)
                 {
                     let func = compiler.get_function(string.to_string())?.clone();
-                    self.compile_call(
+                    compile_call(
                         compiler,
                         module,
                         context,
@@ -437,7 +436,7 @@ impl PhiExpr {
                         let mut new_args = vec![PhiArg::Expr(PhiExpr::Qualifier(name.clone()))];
                     
                         new_args.extend(args.clone());
-                        self.compile_call(compiler, module, context, builder, method.name.clone(), new_args.clone())
+                        compile_call(compiler, module, context, builder, method.name.clone(), new_args.clone())
                     }
                     _ => Err(PhiError::new(
                         format!("Cannot call method on non-class variable '{}'", object_value.type_decl.to_string()),
