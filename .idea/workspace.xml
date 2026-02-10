@@ -19,11 +19,6 @@
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/func/phi_property.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/phi_property.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/test/src/Class.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Class.phi" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -286,7 +281,8 @@
       <workItem from="1770665982794" duration="56000" />
       <workItem from="1770666104730" duration="59000" />
       <workItem from="1770672461182" duration="4751000" />
-      <workItem from="1770738701473" duration="3890000" />
+      <workItem from="1770738701473" duration="4074000" />
+      <workItem from="1770745288021" duration="1507000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

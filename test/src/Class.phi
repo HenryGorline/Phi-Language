@@ -3,7 +3,23 @@ module Class{
         func horsepower.Horsepower{
             set {
                 if(value < 100){
-                    this.horsepower = value;
+                    this.horsepower = value;+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                    
                 }
                 else {
 
