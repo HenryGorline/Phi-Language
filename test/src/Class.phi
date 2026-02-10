@@ -1,12 +1,12 @@
 module Class{
-    class Wrap(int64 value){
-        func PlusOne() {
-            this.value = this.value + 1;
-        }
+    class Engine(int64 horsepower){
+
+    }
+    class Car(Engine engine) {
+
     }
     func Main() int64 {
-        const wrap = Wrap(1);
-        wrap.PlusOne();
+        var car = Car(Engine(5));
         return 0;
     }
 }
