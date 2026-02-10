@@ -18,6 +18,7 @@ use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 use crate::compiler::phi_intrinsic::Intrinsic;
 use crate::compiler::phi_runtime::{phi_alloc, phi_bounds, phi_concat_string, phi_copy, phi_len_string, phi_print_err, phi_print_log, phi_print_out, phi_reference, phi_release, phi_throw, phi_throw_enum_error, phi_write_bool, phi_write_byte, phi_write_char, phi_write_float, phi_write_int};
+use crate::func::phi_context::{PhiContextType, PhiFuncContext};
 
 pub struct PhiCompiler {
     pub heap: PhiHeap,
@@ -101,7 +102,7 @@ impl PhiCompiler {
         self.modules.push(phi_module.clone());
         Ok(())
     }
-    pub fn declare_function(&mut self, module: &mut JITModule,mut func: PhiFunc) -> Result<PhiFunc, PhiError> {
+    pub fn declare_function(&mut self, module: &mut JITModule,mut func: PhiFunc,context:PhiContextType) -> Result<PhiFunc, PhiError> {
         let mut ctx = module.make_context();
         let mut function_ctx: FunctionBuilderContext = FunctionBuilderContext::new();
         let mut sig = Signature::new(module.isa().default_call_conv());
@@ -123,16 +124,16 @@ impl PhiCompiler {
         builder.switch_to_block(entry_block);
         let block_params: Vec<cranelift::prelude::Value> =
             builder.block_params(entry_block).to_vec();
+        let mut context = PhiFuncContext::new(context,func.return_type.clone(),symbol_table);
         for (param, value) in func.parameters.iter().zip(block_params.iter()) {
             if let Some(default) = &param.default {
                 let value = default.compile_expr(
                     self,
                     module,
-                    &mut symbol_table,
-                    param.type_.clone(),
+                    &mut context,
                     &mut builder,
                 )?;
-                param.type_.is_type(self, &mut symbol_table, &mut builder, value.type_decl.clone())?;
+                param.type_.is_type(self, &mut context.symbols, &mut builder, value.type_decl.clone())?;
             }
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
@@ -140,7 +141,7 @@ impl PhiCompiler {
                 1,
             ));
             builder.ins().stack_store(*value, slot, 0);
-            symbol_table.insert_var(
+            (&mut context.symbols).insert_var(
                 &param.name,
                 PhiVar::new(param.type_.clone(), slot, true),
             );
@@ -163,8 +164,7 @@ impl PhiCompiler {
             stmt.compile_stmt(
                 self,
                 module,
-                &mut symbol_table,
-                func.return_type.clone(),
+                &mut context,
                 &mut builder,
                 None,
                 None,
@@ -203,7 +203,7 @@ impl PhiCompiler {
         for decl in decls.iter(){
             match decl{
                 PhiDecl::Func(func) =>{
-                    self.declare_function(&mut object_module, func.clone())?;
+                    self.declare_function(&mut object_module, func.clone(),PhiContextType::Global)?;
                 }
                 PhiDecl::Class(class) =>{
                     self.define_class(&mut object_module, class.clone())?;

@@ -18,15 +18,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
-      <change afterPath="$PROJECT_DIR$/src/phic/src/object/mod.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/func/phi_context.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/lib.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/func/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_block.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/test/src/Class.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Class.phi" afterDir="false" />
@@ -274,6 +275,20 @@
       <workItem from="1770337700961" duration="2244000" />
       <workItem from="1770346113583" duration="331000" />
       <workItem from="1770384160995" duration="667000" />
+      <workItem from="1770427900839" duration="349000" />
+      <workItem from="1770428656505" duration="155000" />
+      <workItem from="1770483002110" duration="34000" />
+      <workItem from="1770490070845" duration="95000" />
+      <workItem from="1770499204022" duration="2900000" />
+      <workItem from="1770507959842" duration="3083000" />
+      <workItem from="1770566605284" duration="72000" />
+      <workItem from="1770602240882" duration="379000" />
+      <workItem from="1770654358530" duration="1783000" />
+      <workItem from="1770664541808" duration="90000" />
+      <workItem from="1770664779144" duration="1181000" />
+      <workItem from="1770665982794" duration="56000" />
+      <workItem from="1770666104730" duration="59000" />
+      <workItem from="1770672461182" duration="4751000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -427,7 +442,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/phip/src/main.rs</url>
-          <line>5</line>
+          <line>6</line>
           <option name="timeStamp" value="6" />
         </line-breakpoint>
       </breakpoints>

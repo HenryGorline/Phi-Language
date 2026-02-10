@@ -9,9 +9,10 @@ use cranelift::prelude::types::I64;
 use cranelift::prelude::{InstBuilder, StackSlotData, StackSlotKind};
 use cranelift_jit::JITModule;
 use indexmap::IndexMap;
+
 #[derive(Debug,Clone)]
 pub struct PhiSymbolTable {
-    pub vars: Vec<IndexMap<String, PhiVar>>
+    pub vars: Vec<IndexMap<String, PhiVar>>,
 }
 impl  PhiSymbolTable {
 

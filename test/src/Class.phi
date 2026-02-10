@@ -1,9 +1,12 @@
 module Class{
-    func Add(int x, int y) int {
-        return x + y;
+    class Wrap(int64 value){
+        func PlusOne() {
+            this.value = this.value + 1;
+        }
     }
-    func Main() int {
-        var (x, y) = 3;
-        return x * y;
+    func Main() int64 {
+        const wrap = Wrap(1);
+        wrap.PlusOne();
+        return 0;
     }
 }
