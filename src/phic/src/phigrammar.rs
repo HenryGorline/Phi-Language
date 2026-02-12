@@ -542,11 +542,11 @@ pub fn parse_expr(input: &str) -> IResult<&str, PhiExpr> {
 pub fn parse_unary_expr(input: &str) -> IResult<&str, PhiExpr> {
     alt((
         map(
-            tuple((tag("&var"), multispace0, parse_type)),
+            tuple((tag("alloc"), multispace0, parse_type)),
             |(_, _, type_)| PhiExpr::NewUninit(type_),
         ),
         map(
-            tuple((tag("&var"), multispace0, parse_primary_expr)),
+            tuple((tag("alloc"), multispace0, parse_primary_expr)),
             |(_, _, type_)| PhiExpr::NewInit(Box::new(type_)),
         ),
         map(
