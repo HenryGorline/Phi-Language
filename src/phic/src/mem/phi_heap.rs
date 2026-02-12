@@ -45,6 +45,7 @@ impl PhiHeap {
                 block.dec_ref();
                 if block.ref_count == 0 {
                     dealloc(ptr.as_ptr(), block.layout);
+                    self.reference_map.remove(&ptr);
                 }
             }
         }

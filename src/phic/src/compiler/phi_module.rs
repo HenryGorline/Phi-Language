@@ -2,6 +2,7 @@
 use indexmap::IndexMap;
 
 use crate::{func::phi_func::PhiFunc, object::phi_class::PhiClass};
+use crate::types::phi_type::PhiType;
 
 #[derive(Clone,Debug)]
 pub struct PhiModule {

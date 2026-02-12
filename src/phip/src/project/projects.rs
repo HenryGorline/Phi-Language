@@ -1,13 +1,13 @@
-
+use std::fmt::format;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 use phic::colorized::{colorize_println, Colors};
 use phic::compiler::phi_compiler::PhiCompiler;
 use phic::compiler::phi_module::{PhiDecl};
 use phic::error::phi_error::{PhiError, PhiErrorType};
 use walkdir::WalkDir;
-use crate::project::project::PhiProject;
+use crate::project::project::{PhiProject, ProjectType};
 
 pub fn print_log(input:&str){
     colorize_println(input,Colors::BrightBlackFg);
@@ -18,26 +18,25 @@ pub fn print_err(input:&str){
 pub fn get_project(path:PathBuf) -> PhiProject{
     let project_file = std::fs::read_to_string(path.join("project.phip"));
     if project_file.is_err(){
-        colorize_println("Project directory does not contain a project.phip file",Colors::RedFg);
+        print_err("Project directory does not contain a project.phip file");
         std::process::exit(1);
     }
-    serde_xml_rs::from_str(&project_file.unwrap()).unwrap()
+    toml::from_str(&project_file.unwrap()).unwrap()
 }
-pub fn create_project(path:PathBuf,name:String,tracker:bool) -> PhiProject{
+pub fn create_project(path:PathBuf,name:String,project_type: Option<ProjectType>) -> PhiProject{
     let project_file = std::fs::File::create(path.join("project.phip"));
     if project_file.is_err(){
-        colorize_println("Error creating project.phip file",Colors::RedFg);
+        print_err("Error creating project.phip file");
         std::process::exit(1);
     }
-    let project = PhiProject::new(name,tracker);
-    project_file.unwrap().write_all(serde_xml_rs::to_string(&project).unwrap().as_bytes()).unwrap();
+    let project = PhiProject::new(name,project_type.unwrap_or(ProjectType::Executable));
+    project_file.unwrap().write_all(toml::to_string(&project).unwrap().as_bytes()).unwrap();
     project
 }
-pub fn build_project_standard(path:PathBuf,project: PhiProject) {
-    let start = Instant::now();
-    colorize_println(&format!("Building project '{}'",project.name),Colors::BrightBlackFg);
-    let src_dir = path.join("src");
+pub fn build_project(path:PathBuf,project: PhiProject) {
     let mut compiler = PhiCompiler::new();
+    print_log(&format!("Building project '{}'",project.name));
+    let src_dir = path.join("src");
     for path in WalkDir::new(src_dir) {
         let entry = match path {
             Ok(entry) => entry,
@@ -49,7 +48,7 @@ pub fn build_project_standard(path:PathBuf,project: PhiProject) {
         if entry.file_type().is_file() && entry.file_name().to_str().unwrap().ends_with("phi"){
             let contents = std::fs::read_to_string(entry.path());
             if contents.is_err() {
-                colorize_println(&format!("Error reading file: {}", entry.path().to_str().unwrap()), Colors::RedFg);
+                print_err(&format!("Error reading file: {}", entry.path().to_str().unwrap()));
                 return;
             }
             let contents = &contents.unwrap().clone();
@@ -59,33 +58,27 @@ pub fn build_project_standard(path:PathBuf,project: PhiProject) {
                 return;
             }
             let parsed = parsed.unwrap();
-            colorize_println(format!("Building module '{}'",parsed.0),Colors::BrightBlackFg);
+            print_log(&format!("Building module '{}'",parsed.0));
             let compile_result = compiler.compile(parsed.0,parsed.1);
             if compile_result.is_err() {
-                colorize_println(&format!("Error compiling file: {:?}", compile_result.err().unwrap()), Colors::RedFg);
+                print_err(&format!("Error compiling file {}: {:?}", entry.path().to_str().unwrap(),compile_result.err().unwrap()));
                 return;
             }
             let compile_result = compile_result.unwrap();
-            if compile_result.0.functions.contains_key("Main"){
-                colorize_println(format!("Executing initializer for module '{}'",compile_result.0.name),Colors::BrightBlackFg);
-                let init = compile_result.1.get_finalized_function(compile_result.0.functions.get("Main").unwrap().id.unwrap());
-                let main : fn() -> i32 = unsafe { std::mem::transmute(init) };
-                let exit_code = main();
-                if exit_code != 0 {
-                    colorize_println(&format!("Module '{}' exited with non zero value {}. Aborting project build.",compile_result.0.name,exit_code),Colors::RedFg);
-                    return;
-                }
+            let main = compiler.get_function(String::from("Main"));
+            if main.is_err(){
+                print_err(&format!("Error getting main function: {:?}",main.err().unwrap()));
+                return;
             }
+            let main = compile_result.1.get_finalized_function(main.unwrap().id.unwrap());
+            let transmute : fn() -> i32 = unsafe { std::mem::transmute(main) };
+            let exit =  transmute();
+            print_log(&format!("Module '{}' exited with code {}",project.name,exit))
         }
     }
-    colorize_println("Build completed successfully",Colors::BrightBlackFg);
-    let end = Instant::now();
-    let duration = end.duration_since(start);
-    let seconds = duration.as_millis() as f64 / 1000.0;
-    if project.tracker {
-        colorize_println(&format!("Tracker build time: {} seconds", seconds), Colors::BrightBlackFg);
-    }
+    print_log("Build completed successfully");
 }
+
 pub fn parse_file(code:&str) -> Result<(String,Vec<PhiDecl>),PhiError>{
     let parse_result = phic::phigrammar::parse_module(code);
     match parse_result {

@@ -1,5 +1,5 @@
 use crate::compiler::phi_compiler::PhiCompiler;
-use crate::compiler::phi_runtime::{call_phi_bounds, call_phi_throw};
+use crate::compiler::phi_runtime::{call_phi_bounds, call_phi_release, call_phi_throw};
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::expr::phi_expr::{compile_call, PhiExpr};
 use crate::expr::phi_value::PhiValue;
@@ -11,8 +11,7 @@ use cranelift::prelude::{
     Block, FunctionBuilder, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind, TrapCode,
     Value,
 };
-use cranelift_jit::JITModule;
-use crate::expr::phi_arg::PhiArg;
+use cranelift_jit::JITModule;use crate::expr::phi_arg::PhiArg;
 use crate::func::phi_context::PhiFuncContext;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -21,6 +20,7 @@ pub enum PhiStmt {
     ConstDecl(String, PhiExpr),
 
     Assign(String, PhiExpr),
+    Delete(String),
     IndexAssign(String, PhiExpr, PhiExpr),
     PropertyAssign(String, String, PhiExpr),
     Eval(PhiExpr),
@@ -119,7 +119,6 @@ impl PhiStmt {
         match var.type_decl.clone() {
             PhiType::Ref(ptr_data) => {
                 ptr_data
-                    .type_
                     .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl.clone())?;
                 let ptr = builder.ins().stack_load(I64, var.slot, 0);
                 builder
@@ -140,6 +139,18 @@ impl PhiStmt {
                 Ok(())
             }
         }
+    }
+    pub fn compile_delete(&self,compiler: &mut PhiCompiler,module: &mut JITModule,context: &mut PhiFuncContext,builder: &mut FunctionBuilder,name: &str) -> Result<(), PhiError> {
+        let var = context.symbols.remove_var(name)?.clone();
+        match var.type_decl.clone(){
+            PhiType::Ptr(_) =>{
+                let value = builder.ins().stack_load(I64, var.slot, 0);
+                call_phi_release(compiler, module, builder, value);
+            }
+            _ => {}
+        }
+        Ok(())
+
     }
     pub fn compile_index_assign(
         &self,
@@ -205,21 +216,14 @@ impl PhiStmt {
         match var.type_decl.clone() {
             PhiType::Class(class_name) => {
                 let class = compiler.get_class(class_name.clone())?;
-                println!("{}.{}.{}",class.name,property,"Set");
-                if let Ok(func) = compiler.get_function(format!("{}.{}.{}",class.name,property,"Set")) {
-                    compile_call(compiler,module,context,builder,func.name,vec![PhiArg::Expr(PhiExpr::Qualifier(root.to_string())),PhiArg::Expr(expr.clone())])?;
-                    Ok(())
-                }
-                else {
-                    let field = class.offset(compiler,property)?;
-                    field.0.type_.is_type(compiler, &mut context.symbols, builder, set_value.type_decl.clone())?;
-                    let object = builder.ins().stack_load(I64, var.slot, 0);
-                    let addr = builder.ins().iadd_imm(object, field.1 as i64);
-                    builder
-                        .ins()
-                        .store(MemFlags::new(), set_value.value, addr, 0);
-                    Ok(())
-                }
+                let field = class.offset(compiler,property)?;
+                field.0.type_.is_type(compiler, &mut context.symbols, builder, set_value.type_decl.clone())?;
+                let object = builder.ins().stack_load(I64, var.slot, 0);
+                let addr = builder.ins().iadd_imm(object, field.1 as i64);
+                builder
+                    .ins()
+                    .store(MemFlags::new(), set_value.value, addr, 0);
+                Ok(())
             }
             _ => Err(PhiError::new(
                 format!("Cannot assign property on non-class variable '{}'", root),
@@ -597,6 +601,9 @@ impl PhiStmt {
 
             PhiStmt::Assign(name, expr) => {
                 self.compile_assign(compiler, module, context, builder, name, expr)?;
+            }
+            PhiStmt::Delete(name) => {
+                self.compile_delete(compiler, module, context, builder, name)?;
             }
             PhiStmt::IndexAssign(name, index, expr) => {
                 self.compile_index_assign(

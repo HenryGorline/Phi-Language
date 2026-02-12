@@ -11,6 +11,9 @@
       <package file="$PROJECT_DIR$/src/phip">
         <feature name="default" enabled="true" />
       </package>
+      <package file="$PROJECT_DIR$/src/phiruntime">
+        <feature name="default" enabled="true" />
+      </package>
       <package file="$PROJECT_DIR$/src/ule-mem">
         <feature name="default" enabled="true" />
       </package>
@@ -18,7 +21,35 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
+      <change afterPath="$PROJECT_DIR$/test/lib/phiruntime.lib" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_module.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/func/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/func/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/func/phi_property.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/main.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/project/project.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/project/project.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/project/projects.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/project/projects.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/Arrays.phi" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/DefaultParameters.phi" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/MultipleFunctions.phi" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/References.phi" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/Values.phi" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/project.phip" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/test/src/Class.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Class.phi" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -72,6 +103,7 @@
     &quot;Cargo.Run ule-core.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.Run ule-tests.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.Run ule-vm-default.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Tests in 'phiruntime'.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.build.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.install.executor&quot;: &quot;Run&quot;,
     &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
@@ -81,7 +113,7 @@
     &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/Phi-Language/test&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/Phi-Language/test/lib&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
@@ -94,6 +126,8 @@
 }</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\test\lib" />
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src\phiruntime\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\bin" />
@@ -124,6 +158,7 @@
       <command value="cargo install llvm-env" />
       <command value="cargo install llvmenv" />
       <command value="llvmenv install 21.1" />
+      <command value="cargo build --package phiruntime" />
     </option>
   </component>
   <component name="RunManager" selected="Cargo.Run phip">
@@ -162,24 +197,6 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="Run ule-tests" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="buildProfileId" value="dev" />
-      <option name="command" value="run --package ule-tests --bin ule-tests" />
-      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-      <envs />
-      <option name="emulateTerminal" value="true" />
-      <option name="channel" value="DEFAULT" />
-      <option name="requiredFeatures" value="true" />
-      <option name="allFeatures" value="false" />
-      <option name="withSudo" value="false" />
-      <option name="buildTarget" value="REMOTE" />
-      <option name="backtrace" value="SHORT" />
-      <option name="isRedirectInput" value="false" />
-      <option name="redirectInputPath" value="" />
-      <method v="2">
-        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
-      </method>
-    </configuration>
     <configuration name="Run ule-vm-default" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="command" value="run --package ule-vm-default --bin ule-vm-default" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
@@ -197,8 +214,27 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="install" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="install llvmenv" />
+    <configuration name="Tests in 'phiruntime'" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="buildProfileId" value="test" />
+      <option name="command" value="test --package phiruntime" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="build" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="buildProfileId" value="dev" />
+      <option name="command" value="build --package phiruntime" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -217,10 +253,10 @@
     <recent_temporary>
       <list>
         <item itemvalue="Cargo.Run phip" />
+        <item itemvalue="Cargo.build" />
+        <item itemvalue="Cargo.Tests in 'phiruntime'" />
         <item itemvalue="Cargo.Run phic" />
         <item itemvalue="Cargo.Run ule-vm-default" />
-        <item itemvalue="Cargo.Run ule-tests" />
-        <item itemvalue="Cargo.install" />
       </list>
     </recent_temporary>
   </component>
@@ -283,6 +319,14 @@
       <workItem from="1770672461182" duration="4751000" />
       <workItem from="1770738701473" duration="4074000" />
       <workItem from="1770745288021" duration="1507000" />
+      <workItem from="1770762361897" duration="3018000" />
+      <workItem from="1770772828903" duration="1232000" />
+      <workItem from="1770785750383" duration="3192000" />
+      <workItem from="1770818117987" duration="1426000" />
+      <workItem from="1770826838540" duration="2989000" />
+      <workItem from="1770840545340" duration="3014000" />
+      <workItem from="1770851983214" duration="4344000" />
+      <workItem from="1770859545709" duration="3626000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -435,9 +479,9 @@
           <option name="timeStamp" value="5" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/phip/src/main.rs</url>
-          <line>6</line>
-          <option name="timeStamp" value="7" />
+          <url>file://$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs</url>
+          <line>168</line>
+          <option name="timeStamp" value="6" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

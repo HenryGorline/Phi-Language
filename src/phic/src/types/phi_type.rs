@@ -21,7 +21,8 @@ pub enum PhiType {
     Int64,
     Str,
 
-    Ref(PointerData),
+    Ref(Box<PhiType>),
+    Ptr(Box<PhiType>),
     Array(Box<PhiType>),
     Class(String)
 }
@@ -40,6 +41,7 @@ impl PhiType {
             PhiType::Int64 => Ok(8),
             PhiType::Str => Ok(8),
             PhiType::Ref(_) => Ok(8),
+            PhiType::Ptr(_) => Ok(8),
             PhiType::Array(_) => Ok(8),
             PhiType::Class(name) => {
                 let class = compiler.get_class(name.clone())?;
@@ -62,6 +64,7 @@ impl PhiType {
             PhiType::Int64 => Ok(I64),
             PhiType::Str => Ok(I64),
             PhiType::Ref(_) => Ok(I64),
+            PhiType::Ptr(_) => Ok(I64),
             PhiType::Array(_) => Ok(I64),
             PhiType::Class(_) => Ok(I64),
         }
@@ -85,7 +88,8 @@ impl PhiType {
             PhiType::Int64 => String::from("int64"),
 
             PhiType::Str => String::from("str"),
-            PhiType::Ref(pointer) => format!("ref {}", pointer.type_.to_string()),
+            PhiType::Ref(pointer) => format!("ref {}", pointer.to_string()),
+            PhiType::Ptr(pointer) => format!("&{}", pointer.to_string()),
             PhiType::Array(type_) => format!("[]{}", type_.to_string()),
             PhiType::Class(name) => name.clone(),
         };
@@ -100,14 +104,6 @@ impl PhiType {
         other: PhiType,
     ) -> Result<(), PhiError> {
         match &self {
-            PhiType::Ref(ref_type) => match &other {
-                PhiType::Ref(other_ref_type) => {
-                    ref_type
-                        .type_
-                        .is_type(compiler, symbols, builder, *other_ref_type.type_.clone())
-                }
-                _ => Ok(()),
-            },
             _ => {
                 if *self == other {
                     Ok(())
@@ -155,7 +151,7 @@ impl PhiType {
     }
     pub fn is_heap(&self) -> bool {
         match &self {
-            PhiType::Ref(ptr) => ptr.address_type == AddressType::Heap,
+            PhiType::Ptr(_) => true,
             _ => false,
         }
     }

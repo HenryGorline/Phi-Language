@@ -7,8 +7,8 @@ use crate::types::phi_type::{PhiType};
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::types::I64;
 use cranelift::prelude::{InstBuilder, StackSlotData, StackSlotKind};
-use cranelift_jit::JITModule;
-use indexmap::IndexMap;
+use cranelift_jit::JITModule;use indexmap::IndexMap;
+use crate::compiler::phi_runtime::call_phi_release;
 
 #[derive(Debug,Clone)]
 pub struct PhiSymbolTable {
@@ -45,10 +45,9 @@ impl  PhiSymbolTable {
         let scope = self.vars.pop().unwrap();
         for var in scope {
             match &var.1.type_decl {
-                PhiType::Ref(ptr_data) => {
-                    if ptr_data.address_type == AddressType::Heap {
-                        let addr = builder.ins().stack_load(I64, var.1.slot, 0);
-                    }
+                PhiType::Ptr(_) => {
+                    let addr = builder.ins().stack_load(I64, var.1.slot, 0);
+                    call_phi_release(compiler, module, builder, addr);
                 }
                 _ => {}
             }
@@ -63,6 +62,17 @@ impl  PhiSymbolTable {
         for var_map in self.vars.iter().rev() {
             if var_map.contains_key(name) {
                 return Ok(var_map.get(name).unwrap());
+            }
+        }
+        Err(PhiError::new(
+            format!("Variable '{}' not found", name),
+            PhiErrorType::InvalidIdentifier,
+        ))
+    }
+    pub fn remove_var(&mut self, name: &str) -> Result<PhiVar, PhiError> {
+        for var_map in self.vars.iter_mut().rev() {
+            if var_map.contains_key(name) {
+                return Ok(var_map.shift_remove(name).unwrap());
             }
         }
         Err(PhiError::new(

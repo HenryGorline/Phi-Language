@@ -1,8 +1,0 @@
-module MultipleFunctions {
-    func Add(int x, int y) int {
-        return x + y;
-    }
-    func Main() int {
-        return Add(2,3);
-    }
-}

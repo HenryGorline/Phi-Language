@@ -1,35 +1,10 @@
-module Class{
-    class Engine(int64 horsepower){
-        func horsepower.Horsepower{
-            set {
-                if(value < 100){
-                    this.horsepower = value;+
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                    
-                }
-                else {
-
-                }
-            }
-        }
-    }
+module Std {
     func Main() int64 {
-        var engine = Engine(90);
-        engine.Horsepower = 110;
-        return engine.horsepower;
+        if(var x = 0; x > 0){
+            return 1;
+        }
+        else {
+        }
+        return 0;
     }
 }

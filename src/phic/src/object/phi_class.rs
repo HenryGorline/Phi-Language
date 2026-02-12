@@ -1,5 +1,4 @@
 use cranelift_jit::JITModule;
-
 use crate::{compiler::phi_compiler::PhiCompiler, error::phi_error::{PhiError, PhiErrorType}, object::phi_impl::PhiImpl, sym::phi_parameter::PhiParameter};
 #[derive(Clone,Debug)]
 pub struct PhiClass{

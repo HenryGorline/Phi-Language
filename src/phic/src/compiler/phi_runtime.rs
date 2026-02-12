@@ -1,8 +1,7 @@
 use std::alloc::Layout;
 use std::ffi::CStr;
 use std::ptr::NonNull;
-
-use colorized::{Colors, colorize_println};
+use cranelift::codegen::isa::CallConv;
 use cranelift::prelude::types::{I8, I64};
 use cranelift::prelude::{AbiParam, FunctionBuilder, InstBuilder};
 use cranelift::prelude::{Signature, Value};
@@ -13,7 +12,16 @@ use crate::mem::phi_heap::PhiHeap;
 #[unsafe(no_mangle)]
 pub extern "C" fn phi_alloc(heap: *mut PhiHeap, size: i64) -> *mut i64 {
     let heap = unsafe { &mut *heap };
-    let ptr = heap.alloc_layout(Layout::from_size_align(size as usize, 1).unwrap());
+    let alloc_size = if size <= 0 { 1 } else { size as usize };
+    let layout = match Layout::from_size_align(alloc_size, 1) {
+        Ok(layout) => layout,
+        Err(_) => {
+            eprintln!("Invalid allocation layout: size={}, align=1", alloc_size);
+            std::process::exit(1);
+        }
+    };
+
+    let ptr = heap.alloc_layout(layout);
     ptr.as_ptr() as *mut i64
 }
 #[unsafe(no_mangle)]
@@ -40,7 +48,13 @@ pub extern "C" fn phi_concat_string(heap: *mut PhiHeap, ptr1: *mut i64, ptr2: *m
         let s1 = CStr::from_ptr(ptr1 as *const i8).to_bytes();
         let s2 = CStr::from_ptr(ptr2 as *const i8).to_bytes();
         let total_len = s1.len() + s2.len() + 1;
-        let layout = Layout::from_size_align(total_len, 1).unwrap();
+        let layout = match Layout::from_size_align(total_len, 1) {
+            Ok(layout) => layout,
+            Err(_) => {
+                eprintln!("Invalid allocation layout for string concatenation: size={}, align=1", total_len);
+                std::process::exit(1);
+            }
+        };
         let heap = &mut *heap;
         let ptr = heap.alloc_layout(layout).as_ptr() as *mut u8;
         std::ptr::copy_nonoverlapping(s1.as_ptr(), ptr, s1.len());
@@ -59,34 +73,19 @@ pub extern "C" fn phi_len_string(ptr: *mut i64) -> i64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn phi_bounds(index: i64, len: i64) {
     if index < 0 || index >= len {
-        colorize_println(
-            format!("Index out of bounds: {}, {}", index, len).as_str(),
-            Colors::RedFg,
-        );
+        eprintln!("Index out of bounds: {}, {}", index, len);
         std::process::exit(1);
     }
 }
 #[unsafe(no_mangle)]
-
 pub extern "C" fn phi_throw(msg: *mut i64) {
     unsafe {
         let msg = CStr::from_ptr(msg as *const i8);
-        colorize_println(msg.to_str().unwrap(), Colors::RedFg);
+        eprintln!("{}",msg.to_str().unwrap());
         std::process::exit(1);
     }
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn phi_throw_enum_error(cond: i8,string:*mut i64,enum_name:*mut i64,enum_value:*mut i64) {
-    unsafe {
-        let string = CStr::from_ptr(string as *const i8);
-        let enum_name = CStr::from_ptr(enum_name as *const i8);
-        let enum_value = CStr::from_ptr(enum_value as *const i8);
-        if cond != 0 {
-            colorize_println(format!("Cannot access '{}' of enum variable '{}' with runtime type '{}'",string.to_str().unwrap(),enum_name.to_str().unwrap(),enum_value.to_str().unwrap()),Colors::RedFg);
-            std::process::exit(1);
-        }
-    }
-}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn phi_write_bool(heap:*mut PhiHeap,value:bool) -> *mut i64 {
     unsafe {
@@ -163,34 +162,14 @@ pub extern "C" fn phi_write_int(heap:*mut PhiHeap,value:i64) -> *mut i64 {
         ptr
     }
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn phi_print_out(ptr: *mut i64) {
-    unsafe {
-        let ptr = CStr::from_ptr(ptr as *const i8);
-        colorize_println(ptr.to_str().unwrap(), Colors::BrightWhiteFg);
-    }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn phi_print_err(ptr: *mut i64) {
-    unsafe {
-        let ptr = CStr::from_ptr(ptr as *const i8);
-        colorize_println(ptr.to_str().unwrap(), Colors::RedFg);
-    }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn phi_print_log(ptr: *mut i64) {
-    unsafe {
-        let ptr = CStr::from_ptr(ptr as *const i8);
-        colorize_println(ptr.to_str().unwrap(), Colors::BrightBlackFg);
-    }
-}
+
 pub fn call_phi_alloc(
     compiler: &mut PhiCompiler,
     module: &mut JITModule,
     builder: &mut FunctionBuilder,
     size: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     signature.returns.push(AbiParam::new(I64));
@@ -205,7 +184,7 @@ pub fn call_phi_alloc(
     return builder.inst_results(inst)[0];
 }
 pub fn call_phi_reference(compiler: &mut PhiCompiler,module: &mut JITModule, builder: &mut FunctionBuilder, ptr: Value) {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     let func = module
@@ -218,7 +197,7 @@ pub fn call_phi_reference(compiler: &mut PhiCompiler,module: &mut JITModule, bui
     builder.ins().call(func_ref, &[heap_ptr, ptr]);
 }
 pub fn call_phi_release(compiler: &mut PhiCompiler, module: &mut JITModule, builder: &mut FunctionBuilder, ptr: Value) {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     let func = module
@@ -231,7 +210,7 @@ pub fn call_phi_release(compiler: &mut PhiCompiler, module: &mut JITModule, buil
     builder.ins().call(func_ref, &[heap_ptr, ptr]);
 }
 pub fn call_phi_copy(module: &mut JITModule, builder: &mut FunctionBuilder, ptr1: Value, ptr2: Value) {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     let func = module
@@ -247,7 +226,7 @@ pub fn call_phi_concat_string(
     a: Value,
     b: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
@@ -263,7 +242,7 @@ pub fn call_phi_concat_string(
     return builder.inst_results(inst)[0];
 }
 pub fn call_phi_len_string(compiler: &mut PhiCompiler, module:&mut JITModule, builder: &mut FunctionBuilder,ptr: Value) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.returns.push(AbiParam::new(I64));
     let func = module
@@ -280,7 +259,7 @@ pub fn call_phi_bounds(
     index: Value,
     len: Value,
 ) {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     let func = module
@@ -290,7 +269,7 @@ pub fn call_phi_bounds(
     builder.ins().call(func_ref, &[index, len]);
 }
 pub fn call_phi_throw(compiler: &mut PhiCompiler, module:&mut JITModule, builder: &mut FunctionBuilder, msg: Value) {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     let func = module
         .declare_function("phi_throw", Linkage::Import, &signature)
@@ -307,7 +286,7 @@ pub fn call_phi_throw_enum_error(
     enum_name_ptr : Value,
     enum_value_ptr : Value,
 ) {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I8));
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
@@ -324,7 +303,7 @@ pub fn call_phi_write_bool(
     builder: &mut FunctionBuilder,
     value: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I8));
     signature.returns.push(AbiParam::new(I64));
@@ -344,7 +323,7 @@ pub fn call_phi_write_byte(
     builder: &mut FunctionBuilder,
     value: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I8));
     signature.returns.push(AbiParam::new(I64));
@@ -364,7 +343,7 @@ pub fn call_phi_write_char(
     builder: &mut FunctionBuilder,
     value: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I8));
     signature.returns.push(AbiParam::new(I64));
@@ -384,7 +363,7 @@ pub fn call_phi_write_float(
     builder: &mut FunctionBuilder,
     value: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(cranelift::prelude::types::F64));
     signature.returns.push(AbiParam::new(I64));
@@ -404,7 +383,7 @@ pub fn call_phi_write_int(
     builder: &mut FunctionBuilder,
     value: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     signature.returns.push(AbiParam::new(I64));

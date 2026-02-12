@@ -14,8 +14,7 @@ use cranelift::prelude::types::{I8, I16, I32, I64};
 use cranelift::prelude::{
     FloatCC, InstBuilder, IntCC, MemFlags,StackSlotData, StackSlotKind,
 };
-use cranelift_jit::JITModule;
-use cranelift_module::{Module};
+use cranelift_jit::JITModule;use cranelift_module::{Module};
 use crate::expr::phi_arg::PhiArg;
 use crate::sym::phi_var::PhiVar;
 use crate::func::phi_context::PhiFuncContext;
@@ -32,10 +31,12 @@ pub enum PhiExpr {
     Int64(i64),
     String(String),
 
-    New(PhiType),
+    NewUninit(PhiType),
+    NewInit(Box<PhiExpr>),
     Write(Box<PhiExpr>),
     Qualifier(String),
     RefQualifier(String),
+    PtrQualifier(String),
     DeRefQualifier(String),
 
     Array(PhiType, Vec<PhiExpr>),
@@ -104,14 +105,14 @@ pub fn compile_call(
                 }
                 PhiArg::Var(name) =>{
                     match param.type_.clone() {
-                        PhiType::Ref(ptr_data) =>{
+                        PhiType::Ref(ptr_type) =>{
                             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                                 StackSlotKind::ExplicitSlot,
-                                ptr_data.type_.size(compiler)?,
+                                ptr_type.size(compiler)?,
                                 1
                             ));
                             let addr = builder.ins().stack_addr(I64,slot,0);
-                            context.symbols.insert_var(&name,PhiVar::new(*ptr_data.type_,slot,true));
+                            context.symbols.insert_var(&name,PhiVar::new(*ptr_type,slot,true));
                             arguments.push(addr);
                         }
                         _ =>{
@@ -258,13 +259,17 @@ impl PhiExpr {
                 builder,
                 string.clone(),
             ),
-            PhiExpr::New(type_) => {
-                let slot = builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    type_.size(compiler)?,
-                    1
-                ));
-                Ok(PhiValue::new(builder.ins().stack_addr(I64, slot, 0), type_.clone()))
+            PhiExpr::NewUninit(type_) => {
+                let size = builder.ins().iconst(I64, type_.size(compiler)? as i64);
+                let ptr = call_phi_alloc(compiler,module,builder,size);
+                Ok(PhiValue::new(ptr,PhiType::Ptr(Box::new(type_.clone()))))
+            }
+            PhiExpr::NewInit(type_) => {
+                let value = type_.compile_expr(compiler,module,context,builder)?;
+                let size = builder.ins().iconst(I64, value.type_decl.size(compiler)? as i64);
+                let ptr = call_phi_alloc(compiler,module,builder,size);
+                builder.ins().store(MemFlags::new(), value.value, ptr, 0);
+                Ok(PhiValue::new(ptr, PhiType::Ptr(Box::new(value.type_decl.clone()))))
             },
             PhiExpr::Write(expr) => self.compile_write(
                 compiler,
@@ -275,35 +280,51 @@ impl PhiExpr {
             ),
             PhiExpr::Qualifier(string) => {
                 let var = context.symbols.get_var(string)?.clone();
-                let ssa = builder
-                    .ins()
-                    .stack_load(var.type_decl.to_raw()?, var.slot, 0);
-                Ok(PhiValue::new(ssa, var.type_decl.clone()))
+                match var.type_decl.clone(){
+                    PhiType::Ref(type_) =>{
+                        let ssa = builder
+                            .ins()
+                            .stack_load(type_.to_raw()?, var.slot, 0);
+                        let loaded = builder.ins().load(type_.to_raw()?, MemFlags::new(), ssa, 0);
+                        Ok(PhiValue::new(loaded, *type_))
+                    },
+                    _ => {
+                        let ssa = builder
+                            .ins()
+                            .stack_load(var.type_decl.to_raw()?, var.slot, 0);
+                        Ok(PhiValue::new(ssa, var.type_decl.clone()))
+                    }
+                }
             }
             PhiExpr::RefQualifier(string) => {
                 let var = context.symbols.get_var(string)?;
                 let ssa = builder.ins().stack_addr(I64, var.slot, 0);
                 Ok(PhiValue::new(
                     ssa,
-                    PhiType::Ref(PointerData::new(
-                        Box::new(var.type_decl.clone()),
-                        AddressType::Stack,
-                    )),
+                    PhiType::Ref(Box::new(var.type_decl.clone())),
+                ))
+            }
+            PhiExpr::PtrQualifier(string) => {
+                let var = context.symbols.get_var(string)?;
+                let ssa = builder.ins().stack_addr(I64, var.slot, 0);
+                Ok(PhiValue::new(
+                    ssa,
+                    PhiType::Ptr(Box::new(var.type_decl.clone())),
                 ))
             }
             PhiExpr::DeRefQualifier(string) => {
                 let var = context.symbols.get_var(string)?;
                 match var.type_decl.clone() {
-                    PhiType::Ref(ref_type) => {
+                    PhiType::Ptr(ref_type) => {
                         let ssa = builder.ins().stack_load(I64, var.slot, 0);
                         let load =
                             builder
                                 .ins()
-                                .load(ref_type.type_.to_raw()?, MemFlags::new(), ssa, 0);
-                        Ok(PhiValue::new(load, *ref_type.type_))
+                                .load(ref_type.to_raw()?, MemFlags::new(), ssa, 0);
+                        Ok(PhiValue::new(load, *ref_type))
                     }
                     _ => Err(PhiError::new(
-                        format!("Cannot dereference non-reference variable '{}'", string),
+                        format!("Cannot dereference non-pointer variable '{}'", string),
                         PhiErrorType::InvalidOperation,
                     )),
                 }
