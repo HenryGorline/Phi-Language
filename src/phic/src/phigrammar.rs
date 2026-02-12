@@ -2,7 +2,7 @@ use crate::compiler::phi_module::PhiDecl;
 use crate::expr::phi_expr::PhiExpr;
 use crate::func::phi_func::{PhiFunc, PhiFuncType};
 use crate::object::phi_class::PhiClass;
-use crate::object::phi_impl::PhiImpl;
+use crate::object::phi_class_impl::{PhiClassImpl};
 use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
@@ -16,6 +16,7 @@ use nom::combinator::{map, opt, recognize, value};
 use nom::multi::{many0, separated_list0, separated_list1};
 use nom::sequence::{delimited, tuple};
 use crate::expr::phi_arg::PhiArg;
+use crate::func::phi_constructor::PhiConstructor;
 use crate::sym::phi_var::PhiVar;
 
 pub fn parse_identifier(input: &str) -> IResult<&str, String> {
@@ -110,34 +111,28 @@ pub fn parse_class(input: &str) -> IResult<&str, PhiClass> {
             multispace0,
             tag("{"),
             multispace0,
+            separated_list0(multispace0, parse_constructor),
+            multispace0,
             separated_list0(multispace0, parse_function),
             multispace0,
             tag("}"),
         )),
-        |(_, _, name, _, params, _, _, _,_, functions, _, _)| {
-            PhiClass::new(name, params, PhiImpl::new(functions))
+        |(_, _, name, _, params, _, _, _,_,constructors,_, functions, _, _)| {
+            PhiClass::new(name, params, PhiClassImpl::new(constructors,functions))
         },
     )(input)
 }
-
-pub fn parse_getter(input: &str) -> IResult<&str, PhiBlock> {
+pub fn parse_constructor(input: &str) -> IResult<&str, PhiConstructor> {
     map(
         tuple((
-            tag("get"),
-            multispace1,
-            parse_block,
+            tag("new"),
+            tag("("),
+            parse_parameters,
+            tag(")"),
+            multispace0,
+            parse_block
         )),
-        |(_, _, block)| block,
-    )(input)
-}
-pub fn parse_setter(input: &str) -> IResult<&str, PhiBlock> {
-    map(
-        tuple((
-            tag("set"),
-            multispace1,
-            parse_block,
-        )),
-        |(_, _, block)| block,
+        |(_,_,parameters,_,_,block)| PhiConstructor::new(parameters, block)
     )(input)
 }
 
@@ -547,11 +542,11 @@ pub fn parse_expr(input: &str) -> IResult<&str, PhiExpr> {
 pub fn parse_unary_expr(input: &str) -> IResult<&str, PhiExpr> {
     alt((
         map(
-            tuple((tag("&new"), multispace0, parse_type)),
+            tuple((tag("&var"), multispace0, parse_type)),
             |(_, _, type_)| PhiExpr::NewUninit(type_),
         ),
         map(
-            tuple((tag("&new"), multispace0, parse_primary_expr)),
+            tuple((tag("&var"), multispace0, parse_primary_expr)),
             |(_, _, type_)| PhiExpr::NewInit(Box::new(type_)),
         ),
         map(
@@ -891,9 +886,39 @@ pub fn parse_primary_expr(input: &str) -> IResult<&str, PhiExpr> {
         map(parse_array_empty, |e| e),
         map(parse_array, |e| e),
         map(parse_literal, |e| e),
+        map(parse_initialize,|e|e),
+        map(parse_construct,|e|e),
         map(parse_call, |e| e),
         map(parse_qualifier, |e| e),
     ))(input)
+}
+pub fn parse_initialize(input: &str) -> IResult<&str, PhiExpr> {
+    map(
+        tuple((
+            parse_identifier,
+            tag("{"),
+            multispace0,
+            parse_expressions,
+            multispace0,
+            tag("}")
+        )),
+        |(name,_,_,expr,_,_)| PhiExpr::Initialize(name,expr)
+    )(input)
+}
+pub fn parse_construct(input: &str) -> IResult<&str, PhiExpr> {
+    map(
+        tuple((
+            tag("new"),
+            multispace1,
+            parse_identifier,
+            tag("("),
+            multispace0,
+            parse_expressions,
+            multispace0,
+            tag(")")
+        )),
+        |(_,_,identifier,_,_,expr,_,_)| PhiExpr::Construct(identifier,expr)
+    )(input)
 }
 pub fn parse_parentheses(input: &str) -> IResult<&str, PhiExpr> {
     delimited(

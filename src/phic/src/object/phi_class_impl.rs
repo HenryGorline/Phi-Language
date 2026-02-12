@@ -12,15 +12,19 @@ use crate::{
     compiler::phi_compiler::PhiCompiler, error::phi_error::PhiError, func::phi_func::PhiFunc,
     object::phi_class::PhiClass, sym::phi_parameter::PhiParameter, types::phi_type::PhiType,
 };
+use crate::func::phi_constructor::PhiConstructor;
 use crate::func::phi_context::PhiContextType;
+use crate::types::phi_type::PhiType::Str;
 
 #[derive(Clone, Debug)]
-pub struct PhiImpl {
+pub struct PhiClassImpl {
+    pub constructors: Vec<PhiConstructor>,
     pub funcs: Vec<PhiFunc>,
 }
-impl PhiImpl {
-    pub fn new(funcs: Vec<PhiFunc>) -> Self {
-        PhiImpl {
+impl PhiClassImpl {
+    pub fn new(constructors:Vec<PhiConstructor>,funcs: Vec<PhiFunc>) -> Self {
+        PhiClassImpl {
+            constructors,
             funcs
         }
     }
@@ -30,25 +34,14 @@ impl PhiImpl {
         module: &mut JITModule,
         class: PhiClass,
     ) -> Result<(), PhiError> {
-        let mut block = PhiBlock::new(vec![
-            PhiStmt::VarDecl(String::from("this"), PhiExpr::NewUninit(PhiType::Class(class.name.clone()))),
-        ]);
-        for param in &class.properties {
-            block.statements.push(PhiStmt::PropertyAssign(
-                String::from("this"),
-                param.name.clone(),
-                PhiExpr::Qualifier(param.name.clone()),
-            ));
+        for constructor in &self.constructors {
+            let mut block = PhiBlock::new(vec![]);
+            block.statements.push(PhiStmt::VarDecl(String::from("this"),PhiExpr::Initialize(class.name.clone(),vec![])));
+            block.statements.extend(constructor.block.statements.clone());
+            block.statements.push(PhiStmt::Return(Some(PhiExpr::Qualifier(String::from("this")))));
+            let func = PhiFunc::new(format!("{}.New_{}",class.name.clone(),constructor.parameters.iter().map(|param|param.type_.to_string()).collect::<Vec<_>>().join("_")),constructor.parameters.clone(),PhiType::Class(class.name.clone()),block,PhiFuncType::Default);
+            compiler.declare_function(module,func,PhiContextType::Global)?;
         }
-        block.statements.push(PhiStmt::Return(Some(PhiExpr::Qualifier(String::from("this")))));
-        let constructor  = PhiFunc::new(
-            class.name.clone(),
-            class.properties.clone(),
-            PhiType::Class(class.name.clone()),
-            block,
-            PhiFuncType::Default,
-        );
-        compiler.declare_function(module, constructor,PhiContextType::Global)?;
         for func in &self.funcs {
             let mut func = func.clone();
             let mut parameters = vec![];

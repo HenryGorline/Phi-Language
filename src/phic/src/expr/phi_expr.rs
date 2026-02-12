@@ -1,3 +1,4 @@
+use std::fmt::format;
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::compiler::phi_runtime::{
     call_phi_alloc, call_phi_bounds, call_phi_concat_string, call_phi_len_string,
@@ -44,6 +45,8 @@ pub enum PhiExpr {
     IndexQualifier(String, Box<PhiExpr>),
     LenQualifier(String),
     Call(String,Vec<PhiArg>),
+    Initialize(String,Vec<PhiExpr>),
+    Construct(String, Vec<PhiExpr>),
     CallVirtual(String,String,Vec<PhiArg>),
     PropertyQualifier(String, String),
     Add(Box<PhiExpr>, Box<PhiExpr>),
@@ -447,6 +450,29 @@ impl PhiExpr {
                         PhiErrorType::InvalidIdentifier,
                     ));
                 }
+            }
+            PhiExpr::Initialize(name,args) => {
+                let class = compiler.get_class(name.to_string())?;
+                let size = class.size(compiler)?;
+                let size_value = builder.ins().iconst(I64,size as i64);
+                let ptr = call_phi_alloc(compiler, module, builder, size_value);
+                let mut offset = 0;
+                for arg in args.clone(){
+                    let value = arg.compile_expr(compiler, module, context, builder)?;
+                    let offset_ptr = builder.ins().iadd_imm(ptr, offset);
+                    builder.ins().store(MemFlags::new(),value.value,offset_ptr,0);
+                    offset += value.type_decl.size(compiler)? as i64;
+                }
+                Ok(PhiValue::new(ptr,PhiType::Class(name.to_string())))
+            }
+            PhiExpr::Construct(name,args) =>{
+                let mut arguments = vec![];
+                for arg in args{
+                    arguments.push(arg.compile_expr(compiler, module, context, builder)?.type_decl.to_string());
+                }
+                let name = format!("{}.New_{}",name,arguments.join("_"));
+                let value = compile_call(compiler,module, context,builder,name,args.iter().map(|arg|PhiArg::Expr(arg.clone())).collect())?;
+                Ok(value)
             }
             PhiExpr::CallVirtual(name,method,args) => {
                 let object_value = context.symbols.get_var(name)?.clone();
