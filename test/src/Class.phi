@@ -1,11 +1,11 @@
 module Std {
-    func Add(int64 a, int64 b) int64 {
-        return a + b;
+    class Int64Holder(int64 x){
+        new(int64 x){
+            this.x = x;
+        }
     }
     func Main() int64 {
-        var a = Add(1, 2);
-        var b = Add(3, 4);
-        var c = Add(a, b);
-        return c;
+        var int64holder = new Int64Holder(100);
+        return int64holder.x;
     }
 }

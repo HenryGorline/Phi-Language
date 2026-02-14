@@ -19,7 +19,12 @@
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/types/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/types/pointer_data.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/src/Class.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Class.phi" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -296,7 +301,7 @@
       <workItem from="1770840545340" duration="3014000" />
       <workItem from="1770851983214" duration="4344000" />
       <workItem from="1770859545709" duration="3626000" />
-      <workItem from="1771039638940" duration="1752000" />
+      <workItem from="1771039638940" duration="1966000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -455,7 +460,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs</url>
-          <line>551</line>
+          <line>549</line>
           <option name="timeStamp" value="7" />
         </line-breakpoint>
       </breakpoints>

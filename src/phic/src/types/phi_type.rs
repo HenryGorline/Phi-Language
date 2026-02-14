@@ -4,7 +4,6 @@ use cranelift::prelude::{
 use cranelift::prelude::types::{F32, I16, I32};
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::sym::phi_symbol_table::PhiSymbolTable;
-use crate::types::pointer_data::{AddressType, PointerData};
 use crate::{compiler::phi_compiler::PhiCompiler, expr::phi_value::PhiValue};
 
 #[derive(Clone, Debug, PartialEq)]

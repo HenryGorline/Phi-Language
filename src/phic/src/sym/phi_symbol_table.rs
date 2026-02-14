@@ -1,7 +1,6 @@
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::sym::phi_parameter::PhiParameter;
-use crate::types::pointer_data::AddressType;
 use crate::sym::phi_var::PhiVar;
 use crate::types::phi_type::{PhiType};
 use cranelift::frontend::FunctionBuilder;

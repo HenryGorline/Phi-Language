@@ -7,9 +7,7 @@ use crate::compiler::phi_runtime::{
 };
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::expr::phi_value::PhiValue;
-use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::types::phi_type::PhiType;
-use crate::types::pointer_data::{AddressType, PointerData};
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::types::{I8, I16, I32, I64};
 use cranelift::prelude::{
