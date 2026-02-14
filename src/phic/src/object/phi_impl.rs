@@ -1,9 +1,4 @@
-use std::fmt::format;
-use cranelift_jit::JITModule;use nom::bytes::complete::tag;
-use nom::character::complete::multispace1;
-use nom::combinator::map;
-use nom::IResult;
-use nom::sequence::tuple;
+use cranelift_jit::JITModule;
 use crate::expr::phi_expr::PhiExpr;
 use crate::func::phi_func::PhiFuncType;
 use crate::stmt::phi_block::PhiBlock;
@@ -14,16 +9,15 @@ use crate::{
 };
 use crate::func::phi_constructor::PhiConstructor;
 use crate::func::phi_context::PhiContextType;
-use crate::types::phi_type::PhiType::Str;
 
 #[derive(Clone, Debug)]
-pub struct PhiClassImpl {
+pub struct PhiImpl {
     pub constructors: Vec<PhiConstructor>,
     pub funcs: Vec<PhiFunc>,
 }
-impl PhiClassImpl {
+impl PhiImpl {
     pub fn new(constructors:Vec<PhiConstructor>,funcs: Vec<PhiFunc>) -> Self {
-        PhiClassImpl {
+        PhiImpl {
             constructors,
             funcs
         }

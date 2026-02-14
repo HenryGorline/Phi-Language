@@ -1,7 +1,7 @@
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::compiler::phi_runtime::{call_phi_bounds, call_phi_release, call_phi_throw};
 use crate::error::phi_error::{PhiError, PhiErrorType};
-use crate::expr::phi_expr::{compile_call, PhiExpr};
+use crate::expr::phi_expr::{PhiExpr};
 use crate::expr::phi_value::PhiValue;
 use crate::stmt::phi_block::PhiBlock;
 use crate::sym::phi_var::PhiVar;
@@ -11,7 +11,7 @@ use cranelift::prelude::{
     Block, FunctionBuilder, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind, TrapCode,
     Value,
 };
-use cranelift_jit::JITModule;use crate::expr::phi_arg::PhiArg;
+use cranelift_jit::JITModule;
 use crate::func::phi_context::PhiFuncContext;
 
 #[derive(Clone, Debug, PartialEq)]

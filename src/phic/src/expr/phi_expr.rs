@@ -1,4 +1,3 @@
-use std::fmt::format;
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::compiler::phi_runtime::{
     call_phi_alloc, call_phi_bounds, call_phi_concat_string, call_phi_len_string,
@@ -44,6 +43,7 @@ pub enum PhiExpr {
     LenQualifier(String),
     Call(String,Vec<PhiArg>),
     Initialize(String,Vec<PhiExpr>),
+    EnumInitialize(String,String,Box<PhiExpr>),
     Construct(String, Vec<PhiExpr>),
     CallVirtual(String,String,Vec<PhiArg>),
     PropertyQualifier(String, String),
@@ -454,14 +454,27 @@ impl PhiExpr {
                 let size = class.size(compiler)?;
                 let size_value = builder.ins().iconst(I64,size as i64);
                 let ptr = call_phi_alloc(compiler, module, builder, size_value);
-                let mut offset = 0;
+                let mut offset = builder.ins().iconst(I64,0);
                 for arg in args{
                     let value = arg.compile_expr(compiler, module, context, builder)?;
-                    let offset_ptr = builder.ins().iadd_imm(ptr, offset);
+                    let offset_ptr = builder.ins().iadd(ptr, offset);
                     builder.ins().store(MemFlags::new(),value.value,offset_ptr,0);
-                    offset += value.type_decl.size(compiler)? as i64;
+                    offset = builder.ins().iadd_imm(offset, value.type_decl.size(compiler)? as i64);
                 }
                 Ok(PhiValue::new(ptr,PhiType::Class(name.to_string())))
+            }
+            PhiExpr::EnumInitialize(enum_name, variant_name, args) => {
+                let enum_ = compiler.get_enum(enum_name.to_string())?;
+                let variant = enum_.variant(variant_name)?;
+                let tag = builder.ins().iconst(I8, variant.1 as i64);
+                let size = builder.ins().iconst(I64, enum_.size(compiler)? as i64+1);
+                let ptr = call_phi_alloc(compiler, module, builder, size);
+                builder.ins().store(MemFlags::new(), tag, ptr, 0);
+                let value = args.compile_expr(compiler, module, context, builder)?;
+                variant.0.type_.is_type(compiler, &mut context.symbols, builder, value.type_decl)?;
+                builder.ins().store(MemFlags::new(), value.value, ptr, 1);
+                Ok(PhiValue::new(ptr, PhiType::Enum(enum_name.to_string())))
+
             }
             PhiExpr::Construct(name,args) =>{
                 let mut arguments = vec![];

@@ -23,7 +23,8 @@ pub enum PhiType {
     Ref(Box<PhiType>),
     Ptr(Box<PhiType>),
     Array(Box<PhiType>),
-    Class(String)
+    Class(String),
+    Enum(String),
 }
 impl PhiType {
     pub fn size(&self, compiler: &PhiCompiler) -> Result<u32, PhiError> {
@@ -46,6 +47,10 @@ impl PhiType {
                 let class = compiler.get_class(name.clone())?;
                 Ok(class.size(compiler)?)
             }
+            PhiType::Enum(name) => {
+                let enum_ = compiler.get_enum(name.clone())?;
+                Ok(enum_.size(compiler)?)
+            }
         }
     }
     pub fn to_raw(&self) -> Result<Type, PhiError> {
@@ -66,6 +71,7 @@ impl PhiType {
             PhiType::Ptr(_) => Ok(I64),
             PhiType::Array(_) => Ok(I64),
             PhiType::Class(_) => Ok(I64),
+            PhiType::Enum(_) => Ok(I64),
         }
     }
     pub fn to_string(&self) -> String {
@@ -90,7 +96,8 @@ impl PhiType {
             PhiType::Ref(pointer) => format!("ref {}", pointer.to_string()),
             PhiType::Ptr(pointer) => format!("&{}", pointer.to_string()),
             PhiType::Array(type_) => format!("[]{}", type_.to_string()),
-            PhiType::Class(name) => name.clone(),
+            PhiType::Class(name) => format!("class {}", name),
+            PhiType::Enum(name) => format!("enum {}", name),
         };
         type_kind
     }

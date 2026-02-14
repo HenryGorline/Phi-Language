@@ -5,6 +5,7 @@ use crate::func::phi_func::{PhiFunc, PhiFuncType};
 use crate::mem::phi_heap::PhiHeap;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
 use crate::object::phi_class::PhiClass;
+use crate::object::phi_enum::PhiEnum;
 use crate::stmt::phi_stmt::PhiStmt;
 use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::sym::phi_var::PhiVar;
@@ -83,7 +84,20 @@ impl PhiCompiler {
             ))
             .cloned()
     }
-
+    pub fn get_enum(&self, name: String) -> Result<PhiEnum, PhiError> {
+        let module = self.modules.last().ok_or(PhiError::new(
+            "No module loaded".to_string(),
+            PhiErrorType::InvalidDeclaration,
+        ))?;
+        module
+            .enums
+            .get(&name)
+            .ok_or(PhiError::new(
+                format!("Enum '{}' not found in module '{}'", name, module.name),
+                PhiErrorType::InvalidDeclaration,
+            ))
+            .cloned()
+    }
     pub fn declare_function(&mut self, module: &mut JITModule,func: &mut PhiFunc,context:PhiContextType) -> Result<(), PhiError> {
         let mut ctx = module.make_context();
         let mut function_ctx: FunctionBuilderContext = FunctionBuilderContext::new();
@@ -179,6 +193,20 @@ impl PhiCompiler {
         class.setup(self,jit)?;
         Ok(())
     }
+    pub fn define_enum(&mut self, jit: &mut JITModule, enum_: &PhiEnum) -> Result<(), PhiError> {
+        let module = self.modules.last_mut().ok_or(PhiError::new(
+            "No module loaded".to_string(),
+            PhiErrorType::InvalidDeclaration,
+        ))?;
+        if module.enums.contains_key(&enum_.name) {
+            return Err(PhiError::new(
+                format!("Enum '{}' already defined in module '{}'", enum_.name, module.name),
+                PhiErrorType::InvalidDeclaration,
+            ));
+        }
+        module.enums.insert(enum_.name.clone(), enum_.clone());
+        Ok(())
+    }
     pub fn compile(&mut self, name:String,mut decls:Vec<PhiDecl>) -> Result<(&PhiModule,JITModule), PhiError> {
         let module = PhiModule::new(name);
         self.modules.push(module);
@@ -190,6 +218,10 @@ impl PhiCompiler {
                 }
                 PhiDecl::Class(class) =>{
                     self.define_class(&mut object_module, class)?;
+                }
+                PhiDecl::Enum(enum_) =>{
+                    self.define_enum(&mut object_module, enum_)?;
+
                 }
             }
         }

@@ -1,15 +1,15 @@
 use cranelift_jit::JITModule;
 use crate::{compiler::phi_compiler::PhiCompiler, error::phi_error::{PhiError, PhiErrorType}, sym::phi_parameter::PhiParameter};
-use crate::object::phi_class_impl::PhiClassImpl;
+use crate::object::phi_impl::{ PhiImpl};
 
 #[derive(Clone,Debug)]
 pub struct PhiClass{
     pub name: String,
     pub properties: Vec<PhiParameter>,
-    pub implementation: PhiClassImpl
+    pub implementation: PhiImpl
 }
 impl PhiClass {
-    pub fn new(name: String, properties: Vec<PhiParameter>, implementation: PhiClassImpl) -> Self {
+    pub fn new(name: String, properties: Vec<PhiParameter>, implementation: PhiImpl) -> Self {
         PhiClass { name, properties, implementation }
     }
     pub fn setup(&self, compiler: &mut PhiCompiler, module: &mut JITModule) -> Result<(), PhiError> {
