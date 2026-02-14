@@ -19,11 +19,11 @@
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_symbol_table.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/types/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/types/pointer_data.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class_impl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/sym/phi_parameter.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/test/src/Class.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Class.phi" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -69,35 +69,35 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Cargo.Run phic.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phip.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run rml.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-core.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-tests.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-vm-default.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Tests in 'phiruntime'.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.build.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.install.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Documents/GitHub/Phi-Language/src/phic/src/func&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
-    &quot;org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon&quot;: &quot;&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Cargo.Run phic.executor": "Run",
+    "Cargo.Run phip.executor": "Run",
+    "Cargo.Run rml.executor": "Run",
+    "Cargo.Run ule-core.executor": "Run",
+    "Cargo.Run ule-tests.executor": "Run",
+    "Cargo.Run ule-vm-default.executor": "Run",
+    "Cargo.Tests in 'phiruntime'.executor": "Run",
+    "Cargo.build.executor": "Run",
+    "Cargo.install.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.rust.reset.selective.auto.import": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "C:/Users/steve/Documents/GitHub/Phi-Language/src/phic/src/func",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
+    "org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon": "",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\steve\Documents\GitHub\Phi-Language\src\phic\src\func" />
@@ -301,7 +301,8 @@
       <workItem from="1770840545340" duration="3014000" />
       <workItem from="1770851983214" duration="4344000" />
       <workItem from="1770859545709" duration="3626000" />
-      <workItem from="1771039638940" duration="1966000" />
+      <workItem from="1771039638940" duration="2018000" />
+      <workItem from="1771083199398" duration="1673000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

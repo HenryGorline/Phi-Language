@@ -116,6 +116,13 @@ impl PhiStmt {
         let expr_value =
             expr.compile_expr(compiler, module, context, builder)?;
         let var = context.symbols.get_var(name)?.clone();
+        if !var.mutable{
+            return Err(PhiError::new(
+                format!("Variable '{}' is immutable; cannot be reassigned", name),
+                PhiErrorType::InvalidOperation,
+            ));
+        
+        }
         match var.type_decl.clone() {
             PhiType::Ref(ptr_data) => {
                 ptr_data

@@ -1,11 +1,10 @@
 module Std {
-    class Int64Holder(int64 x){
-        new(int64 x){
-            this.x = x;
-        }
+    func Increment(ref int64 x){
+        x = x + 1;
     }
     func Main() int64 {
-        var int64holder = new Int64Holder(100);
-        return int64holder.x;
+        var x = 1;
+        Increment(ref x);
+        return x;
     }
 }

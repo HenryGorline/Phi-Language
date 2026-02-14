@@ -146,6 +146,7 @@ pub fn parse_parameter(input: &str) -> IResult<&str, PhiParameter> {
     alt((
         map(
             tuple((
+                opt(tuple((tag("const"),multispace0))),
                 parse_type,
                 multispace1,
                 parse_identifier,
@@ -154,13 +155,13 @@ pub fn parse_parameter(input: &str) -> IResult<&str, PhiParameter> {
                 multispace0,
                 parse_expr,
             )),
-            |(ty, _, name, _, _, _, default)| {
-                PhiParameter::new(name, ty.clone(), Some(default))
+            |(const_,ty, _, name, _, _, _, default)| {
+                PhiParameter::new(name, ty.clone(), const_.is_none() ,Some(default))
             },
         ),
         map(
-            tuple((parse_type, multispace0, parse_identifier)),
-            |(ty, _, names)| PhiParameter::new(names, ty.clone(), None),
+            tuple((opt(tuple((tag("const"),multispace0))),parse_type, multispace0, parse_identifier)),
+            |(opt,ty, _, names)| PhiParameter::new(names, ty.clone(),opt.is_none(), None),
         ),
     ))(input)
 }

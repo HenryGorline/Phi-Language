@@ -125,7 +125,7 @@ impl PhiCompiler {
             builder.ins().stack_store(*value, slot, 0);
             (&mut context.symbols).insert_var(
                 &param.name,
-                PhiVar::new(param.type_.clone(), slot, true),
+                PhiVar::new(param.type_.clone(), slot, param.mutable),
             );
         }
         if !func.block.is_terminated(){

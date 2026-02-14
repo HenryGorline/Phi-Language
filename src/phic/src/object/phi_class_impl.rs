@@ -48,6 +48,7 @@ impl PhiClassImpl {
             parameters.push(PhiParameter::new(
                 String::from("this"),
                 PhiType::Class(class.name.clone()),
+                true,
                 None,
             ));
             parameters.extend(func.parameters.clone());
