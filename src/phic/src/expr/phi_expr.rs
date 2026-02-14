@@ -103,7 +103,7 @@ pub fn compile_call(
                         expr.compile_expr(compiler, module, context, builder)?;
                     let value = param
                         .type_
-                        .as_(compiler, &mut context.symbols, builder, default_value.clone())?;
+                        .as_(compiler, &mut context.symbols, builder, default_value)?;
                     arguments.push(value.value);
                 }
                 PhiArg::Var(name) =>{
@@ -133,7 +133,7 @@ pub fn compile_call(
             let actual_value =
                 param
                     .type_
-                    .as_(compiler, &mut context.symbols, builder, default_value.clone())?;
+                    .as_(compiler, &mut context.symbols, builder, default_value)?;
             arguments.push(actual_value.value);
         }
         else {
@@ -153,7 +153,7 @@ pub fn compile_call(
     let ssa = builder.inst_results(call);
 
     if ssa.len() > 0 {
-        Ok(PhiValue::new(ssa[0], func.return_type.clone()))
+        Ok(PhiValue::new(ssa[0], func.return_type))
     } else {
         Ok(PhiValue::new(builder.ins().iconst(I64, 0), PhiType::Void))
     }
@@ -166,7 +166,7 @@ impl PhiExpr {
         module: &mut JITModule,
         context: &mut PhiFuncContext,
         builder: &mut FunctionBuilder,
-        string: String,
+        string: &String,
     ) -> Result<PhiValue, PhiError> {
         let size = builder.ins().iconst(I64, (string.len() + 1) as i64);
         let ptr = call_phi_alloc(compiler, module, builder, size);
@@ -189,7 +189,7 @@ impl PhiExpr {
         expr: Box<PhiExpr>,
     ) -> Result<PhiValue, PhiError> {
         let value = expr.compile_expr(compiler, module, context, builder)?;
-        match value.type_decl.clone() {
+        match value.type_decl{
             PhiType::Bool => {
                 let ptr = call_phi_write_bool(compiler, module, builder, value.value);
                 Ok(PhiValue::new(ptr, PhiType::Str))
@@ -260,7 +260,7 @@ impl PhiExpr {
                 module,
                 context,
                 builder,
-                string.clone(),
+                string,
             ),
             PhiExpr::NewUninit(type_) => {
                 let size = builder.ins().iconst(I64, type_.size(compiler)? as i64);
@@ -283,7 +283,7 @@ impl PhiExpr {
             ),
             PhiExpr::Qualifier(string) => {
                 let var = context.symbols.get_var(string)?.clone();
-                match var.type_decl.clone(){
+                match var.type_decl{
                     PhiType::Ref(type_) =>{
                         let ssa = builder
                             .ins()
@@ -295,7 +295,7 @@ impl PhiExpr {
                         let ssa = builder
                             .ins()
                             .stack_load(var.type_decl.to_raw()?, var.slot, 0);
-                        Ok(PhiValue::new(ssa, var.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, var.type_decl))
                     }
                 }
             }
@@ -347,7 +347,7 @@ impl PhiExpr {
                     type_.is_type(compiler, &mut context.symbols, builder, value.type_decl.clone())?;
                     builder
                         .ins()
-                        .store(MemFlags::new(), value.clone().value, ptr, offset);
+                        .store(MemFlags::new(), value.value, ptr, offset);
                     offset += value.type_decl.size(compiler)? as i32;
                 }
                 let array_slot = builder.create_sized_stack_slot(StackSlotData::new(
@@ -381,7 +381,7 @@ impl PhiExpr {
                 let var = context.symbols.get_var(string)?.clone();
                 let index =
                     index.compile_expr(compiler, module, context, builder)?;
-                match var.type_decl.clone() {
+                match var.type_decl {
                     PhiType::Str => {
                         let ptr = builder.ins().stack_load(I64, var.slot, 0);
                         let addr = builder.ins().iadd(ptr, index.value);
@@ -410,7 +410,7 @@ impl PhiExpr {
             }
             PhiExpr::LenQualifier(string) => {
                 let var = context.symbols.get_var(string)?.clone();
-                match var.type_decl.clone() {
+                match var.type_decl {
                     PhiType::Array(_) => {
                         let array = builder.ins().stack_load(I64, var.slot, 0);
                         let size = builder.ins().load(I64, MemFlags::new(), array, 8);
@@ -435,13 +435,13 @@ impl PhiExpr {
                     .functions
                     .contains_key(string)
                 {
-                    let func = compiler.get_function(string.to_string())?.clone();
+                    let func = compiler.get_function(string.to_string())?;
                     compile_call(
                         compiler,
                         module,
                         context,
                         builder,
-                        func.name.clone(),
+                        func.name,
                         args.clone(),
                     )
                 } else {
@@ -457,7 +457,7 @@ impl PhiExpr {
                 let size_value = builder.ins().iconst(I64,size as i64);
                 let ptr = call_phi_alloc(compiler, module, builder, size_value);
                 let mut offset = 0;
-                for arg in args.clone(){
+                for arg in args{
                     let value = arg.compile_expr(compiler, module, context, builder)?;
                     let offset_ptr = builder.ins().iadd_imm(ptr, offset);
                     builder.ins().store(MemFlags::new(),value.value,offset_ptr,0);
@@ -475,7 +475,7 @@ impl PhiExpr {
                 Ok(value)
             }
             PhiExpr::CallVirtual(name,method,args) => {
-                let object_value = context.symbols.get_var(name)?.clone();
+                let object_value = context.symbols.get_var(name)?;
                 match object_value.type_decl.clone() {
                     PhiType::Class(class_name) => {
                         let method_name = format!("{}.{}",class_name,method);
@@ -492,15 +492,15 @@ impl PhiExpr {
                 }
             }
             PhiExpr::PropertyQualifier(object, property) => {
-                let object_value = context.symbols.get_var(object)?.clone();
+                let object_value = context.symbols.get_var(object)?;
                 match object_value.type_decl.clone() {
                     PhiType::Class(class_name) => {
-                        let class = compiler.get_class(class_name.clone())?;
+                        let class = compiler.get_class(class_name)?;
                         let field = class.offset(compiler,property)?;
                         let ptr = builder.ins().stack_load(I64, object_value.slot, 0);
                         let addr = builder.ins().iadd_imm(ptr, field.1 as i64);
                         let load = builder.ins().load(field.0.type_.to_raw()?,MemFlags::new(), addr, 0);
-                        Ok(PhiValue::new(load, field.0.type_.clone()))
+                        Ok(PhiValue::new(load, field.0.type_))
                     }
                     _ => Err(PhiError::new(
                         format!("Cannot access property of non-class variable '{}'", object_value.type_decl.to_string()),
@@ -517,11 +517,11 @@ impl PhiExpr {
                 match (left_value.type_decl.clone(), right_value.type_decl.clone()) {
                     (PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64, PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64) => {
                         let ssa = builder.ins().iadd(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     (PhiType::Float32 | PhiType::Float64, PhiType::Float32 | PhiType::Float64) => {
                         let ssa = builder.ins().fadd(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     (PhiType::Str, PhiType::Str) => {
                         let ssa = call_phi_concat_string(
@@ -531,7 +531,7 @@ impl PhiExpr {
                             left_value.value,
                             right_value.value,
                         );
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     _ => Err(PhiError::new(
                         format!(
@@ -551,11 +551,11 @@ impl PhiExpr {
                 match (left_value.type_decl.clone(), right_value.type_decl.clone()) {
                     (PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64, PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64) => {
                         let ssa = builder.ins().isub(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     (PhiType::Float32 | PhiType::Float64, PhiType::Float32 | PhiType::Float64) => {
                         let ssa = builder.ins().fsub(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     _ => Err(PhiError::new(
                         format!(
@@ -575,11 +575,11 @@ impl PhiExpr {
                 match (left_value.type_decl.clone(), right_value.type_decl.clone()) {
                     (PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64, PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64) => {
                         let ssa = builder.ins().imul(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     (PhiType::Float32 | PhiType::Float64, PhiType::Float32 | PhiType::Float64) => {
                         let ssa = builder.ins().fmul(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     _ => Err(PhiError::new(
                         format!(
@@ -599,11 +599,11 @@ impl PhiExpr {
                 match (left_value.type_decl.clone(), right_value.type_decl.clone()) {
                     (PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64, PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64) => {
                         let ssa = builder.ins().sdiv(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     (PhiType::Float32 | PhiType::Float64, PhiType::Float32 | PhiType::Float64) => {
                         let ssa = builder.ins().fdiv(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     _ => Err(PhiError::new(
                         format!(
@@ -623,7 +623,7 @@ impl PhiExpr {
                 match (left_value.type_decl.clone(), right_value.type_decl.clone()) {
                     (PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64, PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64) => {
                         let ssa = builder.ins().srem(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     _ => Err(PhiError::new(
                         format!(
@@ -643,11 +643,11 @@ impl PhiExpr {
                 match (left_value.type_decl.clone(), right_value.type_decl.clone()) {
                     (PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64, PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64) => {
                         let ssa = builder.ins().smin(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     (PhiType::Float32 | PhiType::Float64, PhiType::Float32 | PhiType::Float64) => {
                         let ssa = builder.ins().fmin(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     _ => Err(PhiError::new(
                         format!(
@@ -667,11 +667,11 @@ impl PhiExpr {
                 match (left_value.type_decl.clone(), right_value.type_decl.clone()) {
                     (PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64, PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64) => {
                         let ssa = builder.ins().smax(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     (PhiType::Float32 | PhiType::Float64, PhiType::Float32 | PhiType::Float64) => {
                         let ssa = builder.ins().fmax(left_value.value, right_value.value);
-                        Ok(PhiValue::new(ssa, left_value.type_decl.clone()))
+                        Ok(PhiValue::new(ssa, left_value.type_decl))
                     }
                     _ => Err(PhiError::new(
                         format!(

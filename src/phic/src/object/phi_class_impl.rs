@@ -39,8 +39,8 @@ impl PhiClassImpl {
             block.statements.push(PhiStmt::VarDecl(String::from("this"),PhiExpr::Initialize(class.name.clone(),vec![])));
             block.statements.extend(constructor.block.statements.clone());
             block.statements.push(PhiStmt::Return(Some(PhiExpr::Qualifier(String::from("this")))));
-            let func = PhiFunc::new(format!("{}.New_{}",class.name.clone(),constructor.parameters.iter().map(|param|param.type_.to_string()).collect::<Vec<_>>().join("_")),constructor.parameters.clone(),PhiType::Class(class.name.clone()),block,PhiFuncType::Default);
-            compiler.declare_function(module,func,PhiContextType::Global)?;
+            let mut func = PhiFunc::new(format!("{}.New_{}",class.name.clone(),constructor.parameters.iter().map(|param|param.type_.to_string()).collect::<Vec<_>>().join("_")),constructor.parameters.clone(),PhiType::Class(class.name.clone()),block,PhiFuncType::Default);
+            compiler.declare_function(module,&mut func,PhiContextType::Global)?;
         }
         for func in &self.funcs {
             let mut func = func.clone();
@@ -53,7 +53,7 @@ impl PhiClassImpl {
             parameters.extend(func.parameters.clone());
             func.parameters = parameters;
             func.name = format!("{}.{}", class.name, func.name);
-            compiler.declare_function(module, func,PhiContextType::Impl)?;
+            compiler.declare_function(module, &mut func,PhiContextType::Impl)?;
         }
 
         Ok(())

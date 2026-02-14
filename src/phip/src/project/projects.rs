@@ -65,9 +65,8 @@ pub fn build_project(path:PathBuf,project: PhiProject) {
                 return;
             }
             let compile_result = compile_result.unwrap();
-            let main = compiler.get_function(String::from("Main"));
-            if main.is_err(){
-                print_err(&format!("Error getting main function: {:?}",main.err().unwrap()));
+            let main = compile_result.0.functions.get("Main");
+            if main.is_none(){
                 return;
             }
             let main = compile_result.1.get_finalized_function(main.unwrap().id.unwrap());
