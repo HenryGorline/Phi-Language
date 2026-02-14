@@ -38,7 +38,7 @@ impl PhiCompiler {
             intrinsics: IndexMap::new()
         }
     }
-    pub fn builder_of(&mut self,name:&str) -> JITModule{
+    pub fn builder_of(&mut self) -> JITModule{
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
@@ -156,8 +156,8 @@ impl PhiCompiler {
                 None,
             )?;
         }
-        
         func.id = Some(func_id);
+        println!("{:?}",ctx.func);
         module.define_function(func_id, &mut ctx).unwrap();
         self.modules
             .last_mut()
@@ -186,7 +186,7 @@ impl PhiCompiler {
     pub fn compile(&mut self, name:String,decls:Vec<PhiDecl>) -> Result<(PhiModule,JITModule), PhiError> {
         let module = PhiModule::new(name.clone());
         self.modules.push(module.clone());
-        let mut object_module = self.builder_of(&name);
+        let mut object_module = self.builder_of();
         for decl in decls.iter(){
             match decl{
                 PhiDecl::Func(func) =>{

@@ -18,7 +18,7 @@ use cranelift::prelude::{
 use cranelift_jit::JITModule;use cranelift_module::{Module};
 use crate::expr::phi_arg::PhiArg;
 use crate::sym::phi_var::PhiVar;
-use crate::func::phi_context::PhiFuncContext;
+use crate::func::phi_context::{get_function_reference, PhiFuncContext};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiExpr {
@@ -148,8 +148,7 @@ pub fn compile_call(
             ));
         }
     }
-    let id = func.id.unwrap();
-    let func_ref = module.declare_func_in_func(id, builder.func);
+    let func_ref = get_function_reference(module,context,builder,func.clone());
     let call = builder.ins().call(func_ref, &arguments);
     let ssa = builder.inst_results(call);
 
@@ -159,6 +158,7 @@ pub fn compile_call(
         Ok(PhiValue::new(builder.ins().iconst(I64, 0), PhiType::Void))
     }
 }
+
 impl PhiExpr {
     pub fn compile_string(
         &self,

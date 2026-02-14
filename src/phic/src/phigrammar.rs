@@ -7,7 +7,6 @@ use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::phi_type::PhiType;
-use crate::types::pointer_data::{AddressType, PointerData};
 use nom::IResult;
 use nom::branch::alt;
 use nom::bytes::complete::{escaped, is_not, tag};

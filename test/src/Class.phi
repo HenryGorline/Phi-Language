@@ -1,6 +1,11 @@
 module Std {
+    func Add(int64 a, int64 b) int64 {
+        return a + b;
+    }
     func Main() int64 {
-        var int = &var int64;
-        return int;
+        var a = Add(1, 2);
+        var b = Add(3, 4);
+        var c = Add(a, b);
+        return c;
     }
 }
