@@ -5,7 +5,7 @@ use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::PhiStmt;
 use crate::{
     compiler::phi_compiler::PhiCompiler, error::phi_error::PhiError, func::phi_func::PhiFunc,
-    object::phi_class::PhiClass, sym::phi_parameter::PhiParameter, types::phi_type::PhiType,
+    sym::phi_parameter::PhiParameter, types::phi_type::PhiType,
 };
 use crate::func::phi_constructor::PhiConstructor;
 use crate::func::phi_context::PhiContextType;
@@ -26,14 +26,14 @@ impl PhiImpl {
         &self,
         compiler: &mut PhiCompiler,
         module: &mut JITModule,
-        class: PhiClass,
+        name: String,
     ) -> Result<(), PhiError> {
         for constructor in &self.constructors {
             let mut block = PhiBlock::new(vec![]);
-            block.statements.push(PhiStmt::VarDecl(String::from("this"),PhiExpr::Initialize(class.name.clone(),vec![])));
+            block.statements.push(PhiStmt::VarDecl(String::from("this"),PhiExpr::Initialize(name.clone(),vec![])));
             block.statements.extend(constructor.block.statements.clone());
             block.statements.push(PhiStmt::Return(Some(PhiExpr::Qualifier(String::from("this")))));
-            let mut func = PhiFunc::new(format!("{}.New_{}",class.name.clone(),constructor.parameters.iter().map(|param|param.type_.to_string()).collect::<Vec<_>>().join("_")),constructor.parameters.clone(),PhiType::Class(class.name.clone()),block,PhiFuncType::Default);
+            let mut func = PhiFunc::new(format!("{}.New_{}",name.clone(),constructor.parameters.iter().map(|param|param.type_.to_string()).collect::<Vec<_>>().join("_")),constructor.parameters.clone(),PhiType::Class(name.clone()),block,PhiFuncType::Default);
             compiler.declare_function(module,&mut func,PhiContextType::Global)?;
         }
         for func in &self.funcs {
@@ -41,13 +41,13 @@ impl PhiImpl {
             let mut parameters = vec![];
             parameters.push(PhiParameter::new(
                 String::from("this"),
-                PhiType::Class(class.name.clone()),
+                PhiType::Class(name.clone()),
                 true,
                 None,
             ));
             parameters.extend(func.parameters.clone());
             func.parameters = parameters;
-            func.name = format!("{}.{}", class.name, func.name);
+            func.name = format!("{}.{}", name, func.name);
             compiler.declare_function(module, &mut func,PhiContextType::Impl)?;
         }
 

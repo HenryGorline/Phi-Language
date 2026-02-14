@@ -43,7 +43,7 @@ pub enum PhiExpr {
     LenQualifier(String),
     Call(String,Vec<PhiArg>),
     Initialize(String,Vec<PhiExpr>),
-    EnumInitialize(String,String,Box<PhiExpr>),
+    EnumInitialize(String,String,Vec<PhiExpr>),
     Construct(String, Vec<PhiExpr>),
     CallVirtual(String,String,Vec<PhiArg>),
     PropertyQualifier(String, String),
@@ -470,10 +470,15 @@ impl PhiExpr {
                 let size = builder.ins().iconst(I64, enum_.size(compiler)? as i64+1);
                 let ptr = call_phi_alloc(compiler, module, builder, size);
                 builder.ins().store(MemFlags::new(), tag, ptr, 0);
-                let value = args.compile_expr(compiler, module, context, builder)?;
-                variant.0.type_.is_type(compiler, &mut context.symbols, builder, value.type_decl)?;
-                builder.ins().store(MemFlags::new(), value.value, ptr, 1);
-                Ok(PhiValue::new(ptr, PhiType::Enum(enum_name.to_string())))
+                let mut current_offset = 1; // Start after the tag byte
+                for (i, arg) in args.iter().enumerate() {
+                    let value = arg.compile_expr(compiler, module, context, builder)?;
+                    let offset_value = builder.ins().iconst(I64, current_offset);
+                    let offset_ptr = builder.ins().iadd(ptr, offset_value);
+                    builder.ins().store(MemFlags::new(), value.value, offset_ptr, 0);
+                    current_offset += value.type_decl.size(compiler)? as i64;
+                }
+                Ok(PhiValue::new(ptr,PhiType::Enum(enum_name.to_string())))
 
             }
             PhiExpr::Construct(name,args) =>{

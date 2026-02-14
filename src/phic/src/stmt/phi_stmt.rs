@@ -39,6 +39,7 @@ pub enum PhiStmt {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiMatchCase {
     Expression(PhiExpr),
+    EnumMatch(String, String,Vec<String>),
 }
 impl PhiMatchCase {
     pub fn compile(
@@ -61,6 +62,26 @@ impl PhiMatchCase {
                 Ok(builder
                     .ins()
                     .icmp(IntCC::Equal, value.value, match_value.value))
+            }
+            PhiMatchCase::EnumMatch(enum_name, variant_name, field_names) => {
+                let enum_ = compiler.get_enum(enum_name.to_string())?;
+                let variant = enum_.variant(variant_name)?;
+                let tag = builder.ins().load(I8, MemFlags::new(), value.value, 0);
+                let mut current_offset = 1; // Start after the tag byte
+                for (index,param) in variant.0.parameters.iter().enumerate() {
+                    let offset_value = builder.ins().iconst(I64, current_offset);
+                    let addr = builder.ins().iadd(value.value, offset_value);
+                    let field_value = builder.ins().load(param.to_raw()?, MemFlags::new(), addr, 0);
+                    let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                        StackSlotKind::ExplicitSlot,
+                        param.size(compiler)?,
+                        1,
+                    ));
+                    builder.ins().stack_store(field_value, slot, 0);
+                    context.symbols.insert_var(&field_names[index], PhiVar::new(param.clone(), slot, true));
+                    current_offset += param.size(compiler)? as i64;
+                }
+                Ok(builder.ins().icmp_imm(IntCC::Equal, tag, variant.1 as i64))
             }
         }
     }

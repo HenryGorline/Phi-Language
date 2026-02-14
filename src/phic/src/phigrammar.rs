@@ -4,12 +4,13 @@ use crate::expr::phi_expr::PhiExpr;
 use crate::func::phi_constructor::PhiConstructor;
 use crate::func::phi_func::{PhiFunc, PhiFuncType};
 use crate::object::phi_class::PhiClass;
-use crate::object::phi_enum::PhiEnum;
+use crate::object::phi_enum::{PhiEnum, PhiEnumVariant};
 use crate::object::phi_impl::PhiImpl;
 use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::phi_type::PhiType;
+use indexmap::map;
 use nom::IResult;
 use nom::branch::alt;
 use nom::bytes::complete::{escaped, is_not, tag};
@@ -45,29 +46,7 @@ pub fn parse_module_decl(code: &str) -> IResult<&str, PhiDecl> {
         map(parse_function, |fun| PhiDecl::Func(fun)),
         map(parse_class, |class| PhiDecl::Class(class)),
         map(parse_enum, |class| PhiDecl::Enum(class)),
-
     ))(code)
-}
-pub fn parse_external_function(input: &str) -> IResult<&str, (String, Vec<PhiType>, PhiType)> {
-    map(
-        tuple((
-            tag("extern"),
-            multispace1,
-            tag("func"),
-            multispace1,
-            parse_identifier,
-            tag("("),
-            parse_types,
-            tag(")"),
-            multispace0,
-            opt(parse_type),
-            multispace0,
-            tag(";"),
-        )),
-        |(_, _, _, _, name, _, params, _, _, return_type, _, _)| {
-            (name, params, return_type.unwrap_or(PhiType::Void))
-        },
-    )(input)
 }
 pub fn parse_types(input: &str) -> IResult<&str, Vec<PhiType>> {
     map(
@@ -135,12 +114,21 @@ pub fn parse_enum(input: &str) -> IResult<&str, PhiEnum> {
             multispace1,
             parse_identifier,
             tag("("),
-            parse_parameters,
+            parse_enum_variants,
             tag(")"),
             multispace0,
             parse_impl,
         )),
         |(_, _, name, _, params, _, _, impl_)| PhiEnum::new(name, params, impl_),
+    )(input)
+}
+pub fn parse_enum_variants(input: &str) -> IResult<&str, Vec<PhiEnumVariant>> {
+    separated_list1(tuple((multispace0, tag(","), multispace0)), parse_enum_variant)(input)
+}
+pub fn parse_enum_variant(input: &str) -> IResult<&str, PhiEnumVariant> {
+    map(
+        tuple((parse_identifier, tag("("), parse_types, tag(")"))),
+        |(name, _, parameters, _)| PhiEnumVariant::new(name, parameters),
     )(input)
 }
 pub fn parse_impl(input: &str) -> IResult<&str, PhiImpl> {
@@ -525,10 +513,16 @@ pub fn parse_match_branch(
     )(input)
 }
 pub fn parse_match_case(input: &str) -> IResult<&str, PhiMatchCase> {
+    
     alt((map(
-        tuple((tag("is"), multispace1, parse_expr)),
+        tuple((tag("case"), multispace1, parse_identifier, tag("."), parse_identifier, tag("("), parse_identifiers, tag(")"))),
+        |(_,_,name, _, variant_name, _, field_names, _)| PhiMatchCase::EnumMatch(name, variant_name, field_names),
+    ),map(
+        tuple((tag("case"), multispace1, parse_expr)),
         |(_, _, expr)| PhiMatchCase::Expression(expr),
-    ),))(input)
+    ),
+    
+))(input)
 }
 pub fn parse_guard(input: &str) -> IResult<&str, PhiExpr> {
     map(
@@ -968,11 +962,13 @@ pub fn parse_enum_initialize(input: &str) -> IResult<&str, PhiExpr> {
             parse_identifier,
             tag("{"),
             multispace0,
-            parse_expr,
+            parse_expressions,
             multispace0,
             tag("}"),
         )),
-        |(enum_name, _, variant_name, _, _, expr, _, _)| PhiExpr::EnumInitialize(enum_name, variant_name, Box::new(expr)),
+        |(enum_name, _, variant_name, _, _, expr, _, _)| {
+            PhiExpr::EnumInitialize(enum_name, variant_name, expr)
+        },
     )(input)
 }
 pub fn parse_construct(input: &str) -> IResult<&str, PhiExpr> {

@@ -1,4 +1,3 @@
-use cranelift::prelude::Signature;
 use crate::stmt::phi_block::PhiBlock;
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::phi_type::PhiType;

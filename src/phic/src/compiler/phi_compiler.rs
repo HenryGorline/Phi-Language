@@ -1,7 +1,6 @@
-use std::fmt::format;
-use cranelift::codegen::isa::CallConv;
+
 use crate::error::phi_error::{PhiError, PhiErrorType};
-use crate::func::phi_func::{PhiFunc, PhiFuncType};
+use crate::func::phi_func::{PhiFunc};
 use crate::mem::phi_heap::PhiHeap;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
 use crate::object::phi_class::PhiClass;
@@ -22,8 +21,6 @@ use crate::compiler::phi_intrinsic::Intrinsic;
 
 use crate::compiler::phi_runtime::{phi_alloc, phi_reference, phi_release};
 use crate::func::phi_context::{PhiContextType, PhiFuncContext};
-use crate::stmt::phi_block::PhiBlock;
-use crate::sym::phi_parameter::PhiParameter;
 
 pub struct PhiCompiler {
     pub heap: PhiHeap,
