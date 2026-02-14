@@ -5,6 +5,7 @@ use crate::mem::phi_heap::PhiHeap;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
 use crate::object::phi_class::PhiClass;
 use crate::object::phi_enum::PhiEnum;
+use crate::object::phi_trait::PhiTrait;
 use crate::stmt::phi_stmt::PhiStmt;
 use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::sym::phi_var::PhiVar;
@@ -91,6 +92,20 @@ impl PhiCompiler {
             .get(&name)
             .ok_or(PhiError::new(
                 format!("Enum '{}' not found in module '{}'", name, module.name),
+                PhiErrorType::InvalidDeclaration,
+            ))
+            .cloned()
+    }
+    pub fn get_trait(&self, name: String) -> Result<PhiTrait, PhiError> {
+        let module = self.modules.last().ok_or(PhiError::new(
+            "No module loaded".to_string(),
+            PhiErrorType::InvalidDeclaration,
+        ))?;
+        module
+            .traits
+            .get(&name)
+            .ok_or(PhiError::new(
+                format!("Trait '{}' not found in module '{}'", name, module.name),
                 PhiErrorType::InvalidDeclaration,
             ))
             .cloned()
@@ -202,6 +217,21 @@ impl PhiCompiler {
             ));
         }
         module.enums.insert(enum_.name.clone(), enum_.clone());
+        enum_.setup(self,jit)?;
+        Ok(())
+    }
+    pub fn define_trait(&mut self,trait_: &PhiTrait) -> Result<(), PhiError> {
+        let module = self.modules.last_mut().ok_or(PhiError::new(
+            "No module loaded".to_string(),
+            PhiErrorType::InvalidDeclaration,
+        ))?;
+        if module.traits.contains_key(&trait_.name) {
+            return Err(PhiError::new(
+                format!("Trait '{}' already defined in module '{}'", trait_.name, module.name),
+                PhiErrorType::InvalidDeclaration,
+            ));
+        }
+        module.traits.insert(trait_.name.clone(), trait_.clone());
         Ok(())
     }
     pub fn compile(&mut self, name:String,mut decls:Vec<PhiDecl>) -> Result<(&PhiModule,JITModule), PhiError> {
@@ -218,8 +248,11 @@ impl PhiCompiler {
                 }
                 PhiDecl::Enum(enum_) =>{
                     self.define_enum(&mut object_module, enum_)?;
-
                 }
+                PhiDecl::Trait(trait_) =>{
+                    self.define_trait(trait_)?;
+                }
+
             }
         }
         object_module.finalize_definitions().unwrap();

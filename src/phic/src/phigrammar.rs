@@ -6,6 +6,7 @@ use crate::func::phi_func::{PhiFunc, PhiFuncType};
 use crate::object::phi_class::PhiClass;
 use crate::object::phi_enum::{PhiEnum, PhiEnumVariant};
 use crate::object::phi_impl::PhiImpl;
+use crate::object::phi_trait::PhiTrait;
 use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
@@ -129,6 +130,12 @@ pub fn parse_enum_variant(input: &str) -> IResult<&str, PhiEnumVariant> {
     map(
         tuple((parse_identifier, tag("("), parse_types, tag(")"))),
         |(name, _, parameters, _)| PhiEnumVariant::new(name, parameters),
+    )(input)
+}
+pub fn parse_trait(input: &str) -> IResult<&str, PhiTrait> {
+    map(
+        tuple((tag("trait"), multispace1, parse_identifier, multispace0, tag("{"), multispace0, tag("}"))),
+        |(_, _, name, _, _, _, _)| PhiTrait::new(name),
     )(input)
 }
 pub fn parse_impl(input: &str) -> IResult<&str, PhiImpl> {

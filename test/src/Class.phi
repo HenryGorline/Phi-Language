@@ -1,19 +1,5 @@
 module Std {
-    enum Vehicle(Car(int64), Truck(int64,int64)){
-        new(int64 value){
+    trait Numeric{
 
-        }
-    }
-    func Main() int64 {
-        var vehicle = Vehicle.Car{10,20};
-        match(vehicle){
-            case Vehicle.Car(i){
-                return i;
-            }
-            case Vehicle.Truck(left, right){
-                return left + right;
-            }
-        }
-        return 1;
     }
 }
