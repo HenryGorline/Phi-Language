@@ -19,10 +19,7 @@
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_class_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_class_impl.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phip/src/project/projects.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phip/src/project/projects.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -299,7 +296,7 @@
       <workItem from="1770840545340" duration="3014000" />
       <workItem from="1770851983214" duration="4344000" />
       <workItem from="1770859545709" duration="3626000" />
-      <workItem from="1771039638940" duration="1294000" />
+      <workItem from="1771039638940" duration="1752000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

@@ -57,7 +57,7 @@ impl PhiMatchCase {
                     context,
                     builder,
                 )?;
-                value.type_decl.is_type(compiler, &mut context.symbols, builder, match_value.type_decl.clone())?;
+                value.type_decl.is_type(compiler, &mut context.symbols, builder, match_value.type_decl)?;
                 Ok(builder
                     .ins()
                     .icmp(IntCC::Equal, value.value, match_value.value))
@@ -78,11 +78,11 @@ impl PhiStmt {
         let expr_value = expr.compile_expr(compiler, module, context, builder)?;
         let slot = builder.create_sized_stack_slot(StackSlotData::new(
             StackSlotKind::ExplicitSlot,
-            expr_value.type_decl.clone().size(&compiler)?,
+            expr_value.type_decl.size(&compiler)?,
             1,
         ));
         builder.ins().stack_store(expr_value.value, slot, 0);
-        context.symbols.insert_var(name, PhiVar::new(expr_value.type_decl.clone(), slot, true));
+        context.symbols.insert_var(name, PhiVar::new(expr_value.type_decl, slot, true));
         Ok(())
     }
     pub fn compile_const(
@@ -97,11 +97,11 @@ impl PhiStmt {
         let expr_value = expr.compile_expr(compiler, module, context, builder)?;
         let slot = builder.create_sized_stack_slot(StackSlotData::new(
             StackSlotKind::ExplicitSlot,
-            expr_value.type_decl.clone().size(&compiler)?,
+            expr_value.type_decl.size(&compiler)?,
             1,
         ));
         builder.ins().stack_store(expr_value.value, slot, 0);
-        context.symbols.insert_var(name, PhiVar::new(expr_value.type_decl.clone(), slot, false));
+        context.symbols.insert_var(name, PhiVar::new(expr_value.type_decl, slot, false));
         Ok(())
     }
     pub fn compile_assign(
@@ -119,7 +119,7 @@ impl PhiStmt {
         match var.type_decl.clone() {
             PhiType::Ref(ptr_data) => {
                 ptr_data
-                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl.clone())?;
+                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
                 let ptr = builder.ins().stack_load(I64, var.slot, 0);
                 builder
                     .ins()
@@ -134,15 +134,15 @@ impl PhiStmt {
                     ));
                 }
                 var.type_decl
-                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl.clone())?;
+                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
                 builder.ins().stack_store(expr_value.value, var.slot, 0);
                 Ok(())
             }
         }
     }
     pub fn compile_delete(&self,compiler: &mut PhiCompiler,module: &mut JITModule,context: &mut PhiFuncContext,builder: &mut FunctionBuilder,name: &str) -> Result<(), PhiError> {
-        let var = context.symbols.remove_var(name)?.clone();
-        match var.type_decl.clone(){
+        let var = context.symbols.remove_var(name)?;
+        match var.type_decl{
             PhiType::Ptr(_) =>{
                 let value = builder.ins().stack_load(I64, var.slot, 0);
                 call_phi_release(compiler, module, builder, value);
@@ -172,7 +172,7 @@ impl PhiStmt {
             ));
         }
         let index = index.compile_expr(compiler, module, context,builder)?;
-        match var.type_decl.clone() {
+        match var.type_decl {
             PhiType::Array(type_) => {
                 let array = builder.ins().stack_load(I64, var.slot, 0);
                 let ptr = builder.ins().load(I64, MemFlags::new(), array, 0);
@@ -213,9 +213,9 @@ impl PhiStmt {
                 PhiErrorType::InvalidOperation,
             ));
         }
-        match var.type_decl.clone() {
+        match var.type_decl {
             PhiType::Class(class_name) => {
-                let class = compiler.get_class(class_name.clone())?;
+                let class = compiler.get_class(class_name)?;
                 let field = class.offset(compiler,property)?;
                 field.0.type_.is_type(compiler, &mut context.symbols, builder, set_value.type_decl.clone())?;
                 let object = builder.ins().stack_load(I64, var.slot, 0);
@@ -243,7 +243,7 @@ impl PhiStmt {
         if let Some(expr) = expr {
             let expr_value =
                 expr.compile_expr(compiler, module, context, builder)?;
-            context.return_type.is_type(compiler, &mut context.symbols, builder, expr_value.type_decl.clone())?;
+            context.return_type.is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
             builder.ins().return_(&[expr_value.value]);
         } else {
             if context.return_type != PhiType::Void {
@@ -275,7 +275,7 @@ impl PhiStmt {
         let end = builder.create_block();
         for (i, (expr, block)) in branches.iter().enumerate() {
             context.symbols.new_scope();
-            for stmt in init.clone() {
+            for stmt in &init {
                 stmt.compile_stmt(compiler, module, context, builder, break_block, continue_block)?;
             }
             let value =
@@ -297,7 +297,7 @@ impl PhiStmt {
             };
             builder.ins().brif(value.value, then_block, &[], next, &[]);
             builder.switch_to_block(then_block);
-            for stmt in block.statements.clone() {
+            for stmt in &block.statements {
                 stmt.compile_stmt(
                     compiler,
                     module,
@@ -315,7 +315,7 @@ impl PhiStmt {
         }
         if let Some(else_block) = else_block {
             context.symbols.new_scope();
-            for stmt in else_block.statements.clone() {
+            for stmt in &else_block.statements{
                 stmt.compile_stmt(
                     compiler,
                     module,
@@ -362,7 +362,7 @@ impl PhiStmt {
         builder.ins().brif(value.value, loop_body, &[], end, &[]);
         builder.switch_to_block(loop_body);
         context.symbols.new_scope();
-        for stmt in block.statements.clone() {
+        for stmt in &block.statements {
             stmt.compile_stmt(
                 compiler,
                 module,
@@ -412,7 +412,7 @@ impl PhiStmt {
         builder.ins().brif(value.value, loop_body, &[], end, &[]);
         builder.switch_to_block(loop_body);
         context.symbols.new_scope();
-        for stmt in block.statements.clone() {
+        for stmt in &block.statements {
             stmt.compile_stmt(
                 compiler,
                 module,
@@ -484,7 +484,7 @@ impl PhiStmt {
                 .brif(condition, then_block, &[], next_block, &[]);
             builder.switch_to_block(then_block);
             context.symbols.new_scope();
-            for stmt in block.statements.clone() {
+            for stmt in &block.statements {
                 stmt.compile_stmt(
                     compiler,
                     module,
@@ -641,7 +641,7 @@ impl PhiStmt {
             }
             PhiStmt::Then(block) => {
                 context.symbols.new_scope();
-                for stmt in block.statements.clone() {
+                for stmt in &block.statements{
                     stmt.compile_stmt(
                         compiler,
                         module,
