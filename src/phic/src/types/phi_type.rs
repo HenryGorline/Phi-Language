@@ -126,35 +126,7 @@ impl PhiType {
             }
         }
     }
-    pub fn as_(
-        &self,
-        compiler: &mut PhiCompiler,
-        symbols: &mut PhiSymbolTable,
-        builder: &mut FunctionBuilder,
-        value: PhiValue,
-    ) -> Result<PhiValue, PhiError> {
-        match self {
-            PhiType::Unknown => {
-                let slot = builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    value.type_decl.clone().size(compiler)?,
-                    1,
-                ));
-                builder.ins().stack_store(value.value, slot, 0);
-                let addr = builder.ins().stack_addr(I64, slot, 0);
-                Ok(PhiValue::new(addr, self.clone()))
-            }
-            _ => match value.type_decl.clone() {
-                PhiType::Unknown => {
-                    let ptr = builder.ins().load(self.to_raw()?, MemFlags::new(), value.value, 0);
-                    Ok(PhiValue::new(ptr, self.clone()))
-                },
-                _ => self
-                    .is_type(compiler, symbols, builder, value.type_decl.clone())
-                    .map(|_| value),
-            },
-        }
-    }
+
     pub fn is_heap(&self) -> bool {
         match &self {
             PhiType::Ptr(_) => true,

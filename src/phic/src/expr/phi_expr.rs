@@ -99,10 +99,10 @@ pub fn compile_call(
                 PhiArg::Expr(expr) => {
                     let default_value =
                         expr.compile_expr(compiler, module, context, builder)?;
-                    let value = param
+                    param
                         .type_
-                        .as_(compiler, &mut context.symbols, builder, default_value)?;
-                    arguments.push(value.value);
+                        .is_type(compiler, &mut context.symbols, builder, default_value.type_decl)?;
+                    arguments.push(default_value.value);
                 }
                 PhiArg::Var(name) =>{
                     match param.type_.clone() {
@@ -128,11 +128,10 @@ pub fn compile_call(
                 context,
                 builder,
             )?;
-            let actual_value =
-                param
+            param
                     .type_
-                    .as_(compiler, &mut context.symbols, builder, default_value)?;
-            arguments.push(actual_value.value);
+                    .is_type(compiler, &mut context.symbols, builder, default_value.type_decl)?;
+            arguments.push(default_value.value);
         }
         else {
             return Err(PhiError::new(
