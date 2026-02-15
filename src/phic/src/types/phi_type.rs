@@ -9,7 +9,6 @@ use crate::{compiler::phi_compiler::PhiCompiler, expr::phi_value::PhiValue};
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiType {
     Void,
-    Unknown,
     Bool,
     Char,
     Float32,
@@ -22,7 +21,7 @@ pub enum PhiType {
 
     Ref(Box<PhiType>),
     Ptr(Box<PhiType>),
-    Array(Box<PhiType>),
+    Slice(Box<PhiType>),
     Class(String),
     Enum(String),
 }
@@ -30,7 +29,6 @@ impl PhiType {
     pub fn size(&self, compiler: &PhiCompiler) -> Result<u32, PhiError> {
         match self {
             PhiType::Void => Ok(0),
-            PhiType::Unknown => Ok(8),
             PhiType::Bool => Ok(1),
             PhiType::Char => Ok(1),
             PhiType::Float32 => Ok(4),
@@ -42,7 +40,7 @@ impl PhiType {
             PhiType::Str => Ok(8),
             PhiType::Ref(_) => Ok(8),
             PhiType::Ptr(_) => Ok(8),
-            PhiType::Array(_) => Ok(8),
+            PhiType::Slice(_) => Ok(8),
             PhiType::Class(name) => {
                 let class = compiler.get_class(name.clone())?;
                 Ok(class.size(compiler)?)
@@ -57,7 +55,6 @@ impl PhiType {
         match &self {
             PhiType::Void => Ok(I8),
 
-            PhiType::Unknown => Ok(I64),
             PhiType::Bool => Ok(I8),
             PhiType::Char => Ok(I8),
             PhiType::Float32 => Ok(F32),
@@ -69,7 +66,7 @@ impl PhiType {
             PhiType::Str => Ok(I64),
             PhiType::Ref(_) => Ok(I64),
             PhiType::Ptr(_) => Ok(I64),
-            PhiType::Array(_) => Ok(I64),
+            PhiType::Slice(_) => Ok(I64),
             PhiType::Class(_) => Ok(I64),
             PhiType::Enum(_) => Ok(I64),
         }
@@ -77,8 +74,6 @@ impl PhiType {
     pub fn to_string(&self) -> String {
         let type_kind = match &self {
             PhiType::Void => String::from("void"),
-
-            PhiType::Unknown => String::from("unknown"),
 
             PhiType::Bool => String::from("bool"),
 
@@ -95,7 +90,7 @@ impl PhiType {
             PhiType::Str => String::from("str"),
             PhiType::Ref(pointer) => format!("ref {}", pointer.to_string()),
             PhiType::Ptr(pointer) => format!("&{}", pointer.to_string()),
-            PhiType::Array(type_) => format!("[]{}", type_.to_string()),
+            PhiType::Slice(type_) => format!("[]{}", type_.to_string()),
             PhiType::Class(name) => format!("class {}", name),
             PhiType::Enum(name) => format!("enum {}", name),
         };

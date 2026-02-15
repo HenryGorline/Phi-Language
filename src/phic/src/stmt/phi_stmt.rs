@@ -20,8 +20,8 @@ pub enum PhiStmt {
     ConstDecl(String, PhiExpr),
 
     Assign(String, PhiExpr),
-    Delete(String),
-    IndexAssign(String, PhiExpr, PhiExpr),
+    PtrAssign(String, PhiExpr),
+    Delete(PhiExpr),
     PropertyAssign(String, String, PhiExpr),
     Eval(PhiExpr),
     Return(Option<PhiExpr>),
@@ -168,58 +168,51 @@ impl PhiStmt {
             }
         }
     }
-    pub fn compile_delete(&self,compiler: &mut PhiCompiler,module: &mut JITModule,context: &mut PhiFuncContext,builder: &mut FunctionBuilder,name: &str) -> Result<(), PhiError> {
-        let var = context.symbols.remove_var(name)?;
-        match var.type_decl{
-            PhiType::Ptr(_) =>{
-                let value = builder.ins().stack_load(I64, var.slot, 0);
-                call_phi_release(compiler, module, builder, value);
-            }
-            _ => {}
-        }
-        Ok(())
-
-    }
-    pub fn compile_index_assign(
+    pub fn compile_ptr_assign(
         &self,
         compiler: &mut PhiCompiler,
         module: &mut JITModule,
         context: &mut PhiFuncContext,
         builder: &mut FunctionBuilder,
         name: &str,
-        index: &PhiExpr,
         expr: &PhiExpr,
     ) -> Result<(), PhiError> {
-        let set_value =
+        let expr_value =
             expr.compile_expr(compiler, module, context, builder)?;
         let var = context.symbols.get_var(name)?.clone();
-        if !var.mutable {
+        if !var.mutable{
             return Err(PhiError::new(
-                format!("Variable '{}' is immutable; cannot be modified", name),
+                format!("Variable '{}' is immutable; cannot be reassigned", name),
                 PhiErrorType::InvalidOperation,
             ));
+        
         }
-        let index = index.compile_expr(compiler, module, context,builder)?;
-        match var.type_decl {
-            PhiType::Array(type_) => {
-                let array = builder.ins().stack_load(I64, var.slot, 0);
-                let ptr = builder.ins().load(I64, MemFlags::new(), array, 0);
-                let size = builder.ins().load(I64, MemFlags::new(), array, 8);
-                call_phi_bounds(compiler, module, builder, index.value, size);
-                let offset = builder
-                    .ins()
-                    .imul_imm(index.value, type_.size(compiler)? as i64);
-                let addr = builder.ins().iadd(ptr, offset);
+        match var.type_decl.clone() {
+            PhiType::Ptr(ptr_data) => {
+                ptr_data
+                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
+                let ptr = builder.ins().stack_load(I64, var.slot, 0);
                 builder
                     .ins()
-                    .store(MemFlags::new(), set_value.value, addr, 0);
+                    .store(MemFlags::new(), expr_value.value, ptr, 0);
                 Ok(())
             }
             _ => Err(PhiError::new(
-                format!("Cannot index non-array or string variable '{}'", name),
+                format!("Variable '{}' is not a pointer; cannot assign through pointer", name),
                 PhiErrorType::InvalidOperation,
             )),
         }
+    }
+    pub fn compile_delete(&self,compiler: &mut PhiCompiler,module: &mut JITModule,context: &mut PhiFuncContext,builder: &mut FunctionBuilder,name: &PhiExpr) -> Result<(), PhiError> {
+        let value = name.compile_expr(compiler, module, context, builder)?;
+        match value.type_decl{
+            PhiType::Ptr(_) =>{
+                call_phi_release(compiler, module, builder, value.value);
+            }
+            _ => {}
+        }
+        Ok(())
+
     }
 
     pub fn compile_property_assign(
@@ -630,19 +623,11 @@ impl PhiStmt {
             PhiStmt::Assign(name, expr) => {
                 self.compile_assign(compiler, module, context, builder, name, expr)?;
             }
-            PhiStmt::Delete(name) => {
-                self.compile_delete(compiler, module, context, builder, name)?;
+            PhiStmt::PtrAssign(name, expr) => {
+                self.compile_ptr_assign(compiler, module, context, builder, name, expr)?;
             }
-            PhiStmt::IndexAssign(name, index, expr) => {
-                self.compile_index_assign(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                    name,
-                    index,
-                    expr,
-                )?;
+            PhiStmt::Delete(expr) => {
+                self.compile_delete(compiler, module, context, builder, expr)?;
             }
             PhiStmt::PropertyAssign(root, property, expr) => {
                 self.compile_property_assign(

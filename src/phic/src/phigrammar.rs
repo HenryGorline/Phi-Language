@@ -11,7 +11,6 @@ use crate::stmt::phi_block::PhiBlock;
 use crate::stmt::phi_stmt::{PhiMatchCase, PhiStmt};
 use crate::sym::phi_parameter::PhiParameter;
 use crate::types::phi_type::PhiType;
-use indexmap::map;
 use nom::IResult;
 use nom::branch::alt;
 use nom::bytes::complete::{escaped, is_not, tag};
@@ -205,6 +204,11 @@ pub fn parse_type(input: &str) -> IResult<&str, PhiType> {
         map(tuple((tag("&"), parse_type)), |(_, ty)| {
             PhiType::Ptr(Box::new(ty))
         }),
+        map(tuple((tag("[]"), parse_type)), |(_, ty)| {
+            PhiType::Slice(Box::new(ty))
+        }),
+        map(tuple((tag("class"), multispace1, parse_identifier)), |(_, _, name)| PhiType::Class(name)),
+        map(tuple((tag("enum"), multispace1, parse_identifier)), |(_, _, name)| PhiType::Enum(name)),
         map(tag("bool"), |_| PhiType::Bool),
         map(tag("char"), |_| PhiType::Char),
         map(tag("float32"), |_| PhiType::Float32),
@@ -214,7 +218,7 @@ pub fn parse_type(input: &str) -> IResult<&str, PhiType> {
         map(tag("int32"), |_| PhiType::Int32),
         map(tag("int64"), |_| PhiType::Int64),
         map(tag("string"), |_| PhiType::Str),
-        map(parse_identifier, |name| PhiType::Class(name)),
+
     ))(input)
 }
 pub fn parse_block(input: &str) -> IResult<&str, PhiBlock> {
@@ -248,8 +252,8 @@ pub fn parse_symbol_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
         parse_var_stmt,
         parse_delete_stmt,
         parse_const_stmt,
-        parse_index_assign_stmt,
         parse_property_assign_stmt,
+        parse_ptr_assign_stmt,
         parse_assign_stmt,
     ))(input)
 }
@@ -258,11 +262,27 @@ pub fn parse_delete_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
         tuple((
             tag("delete"),
             multispace1,
-            parse_identifier,
+            parse_expr,
             multispace0,
             tag(";"),
         )),
-        |(_, _, name, _, _)| vec![PhiStmt::Delete(name)],
+        |(_, _, expr, _, _)| vec![PhiStmt::Delete(expr)],
+    )(input)
+}
+pub fn parse_ptr_assign_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
+    map(
+        tuple((
+            tag("*"),
+            parse_identifier,
+            multispace0,
+            tag("="),
+            multispace0,
+            parse_expr,
+            multispace0,
+            tag(";"),
+
+        )),
+        |(_, name, _, _, _, expr, _, _)| vec![PhiStmt::PtrAssign(name, expr)],
     )(input)
 }
 pub fn parse_throw_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
@@ -356,26 +376,6 @@ pub fn parse_property_assign_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
         )),
         |(qualifier, _, name, _, _, _, expr, _, _)| {
             vec![PhiStmt::PropertyAssign(qualifier, name, expr)]
-        },
-    )(input)
-}
-pub fn parse_index_assign_stmt(input: &str) -> IResult<&str, Vec<PhiStmt>> {
-    map(
-        tuple((
-            parse_identifier,
-            multispace0,
-            tag("["),
-            parse_expr,
-            tag("]"),
-            multispace0,
-            tag("="),
-            multispace0,
-            parse_expr,
-            multispace0,
-            tag(";"),
-        )),
-        |(names, _, _, expr1, _, _, _, _, expr2, _, _)| {
-            vec![PhiStmt::IndexAssign(names, expr1, expr2)]
         },
     )(input)
 }
@@ -938,8 +938,7 @@ pub fn parse_shr_expr(input: &str) -> IResult<&str, PhiExpr> {
 pub fn parse_primary_expr(input: &str) -> IResult<&str, PhiExpr> {
     alt((
         map(parse_parentheses, |e| e),
-        map(parse_array_empty, |e| e),
-        map(parse_array, |e| e),
+        map(parse_slice, |e| e),
         map(parse_literal, |e| e),
         map(parse_enum_initialize, |e| e),
         map(parse_class_initialize, |e| e),
@@ -1000,26 +999,19 @@ pub fn parse_parentheses(input: &str) -> IResult<&str, PhiExpr> {
         tuple((multispace0, tag(")"))),
     )(input)
 }
-pub fn parse_array(input: &str) -> IResult<&str, PhiExpr> {
+pub fn parse_slice(input: &str) -> IResult<&str, PhiExpr> {
     map(
         tuple((
-            tag("[]"),
-            parse_type,
-            tag("{"),
+            tag("["),
             multispace0,
             opt(parse_expressions),
             multispace0,
-            tag("}"),
+            tag("]"),
         )),
-        |(_, type_, _, _, elements, _, _)| PhiExpr::Array(type_, elements.unwrap_or(vec![])),
+        |( _, _, elements, _, _)| PhiExpr::Slice(elements.unwrap_or(vec![])),
     )(input)
 }
-pub fn parse_array_empty(input: &str) -> IResult<&str, PhiExpr> {
-    map(
-        tuple((tag("["), parse_expr, tag("]"), parse_type)),
-        |(_, elements, _, type_)| PhiExpr::ArrayEmpty(type_, Box::new(elements)),
-    )(input)
-}
+
 pub fn parse_type_args(input: &str) -> IResult<&str, Vec<PhiType>> {
     map(
         tuple((
@@ -1048,9 +1040,26 @@ pub fn parse_bool_literal(input: &str) -> IResult<&str, PhiExpr> {
     ))(input)
 }
 pub fn parse_char_literal(input: &str) -> IResult<&str, PhiExpr> {
-    map(tuple((tag("'"), anychar, tag("'"))), |(_, c, _)| {
-        PhiExpr::Char(c)
-    })(input)
+    alt((
+        map(
+            tuple((tag("'"), tag("\\"), anychar, tag("'"))),
+            |(_, _, escaped_char, _)| {
+                let c = match escaped_char {
+                    'n' => '\n',
+                    't' => '\t',
+                    'r' => '\r',
+                    '\\' => '\\',
+                    '\'' => '\'',
+                    '0' => '\0',
+                    _ => escaped_char,
+                };
+                PhiExpr::Char(c)
+            },
+        ),
+        map(tuple((tag("'"), anychar, tag("'"))), |(_, c, _)| {
+            PhiExpr::Char(c)
+        }),
+    ))(input)
 }
 pub fn parse_float_literal(input: &str) -> IResult<&str, PhiExpr> {
     map(
@@ -1083,7 +1092,14 @@ pub fn parse_string_literal(input: &str) -> IResult<&str, PhiExpr> {
             ),
             tag("\""),
         ),
-        |s: &str| PhiExpr::String(s.to_string()),
+        |s: &str| {
+            let mut char_exprs = vec![];
+            for c in s.chars() {
+                char_exprs.push(PhiExpr::Char(c));
+            }
+            char_exprs.push(PhiExpr::Char('\0'));
+            PhiExpr::Initialize("String".to_string(), vec![PhiExpr::Slice(char_exprs)])
+        },
     )(input)
 }
 pub fn parse_qualifier(input: &str) -> IResult<&str, PhiExpr> {
@@ -1091,13 +1107,6 @@ pub fn parse_qualifier(input: &str) -> IResult<&str, PhiExpr> {
         map(
             tuple((parse_identifier, tag("."), parse_identifier)),
             |(obj, _, fields)| PhiExpr::PropertyQualifier(obj, fields),
-        ),
-        map(tuple((parse_identifier, tag("..."))), |(obj, _)| {
-            PhiExpr::LenQualifier(obj)
-        }),
-        map(
-            tuple((parse_identifier, tag("["), parse_expr, tag("]"))),
-            |(obj, _, field, _)| PhiExpr::IndexQualifier(obj, Box::new(field)),
         ),
         map(
             tuple((tag("ref"), multispace1, parse_identifier)),
