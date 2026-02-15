@@ -12,9 +12,6 @@ impl PhiClass {
     pub fn new(name: String, properties: Vec<PhiParameter>, implementation: PhiImpl) -> Self {
         PhiClass { name, properties, implementation }
     }
-    pub fn setup(&self, compiler: &mut PhiCompiler, module: &mut JITModule) -> Result<(), PhiError> {
-        self.implementation.setup(compiler, module, self.name.clone())
-    }
     pub fn size(&self, compiler: &PhiCompiler) -> Result<u32, PhiError> {
         let mut size = 0;
         for property in &self.properties {

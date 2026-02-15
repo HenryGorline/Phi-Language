@@ -19,9 +19,6 @@ impl PhiEnum {
             implementation,
         }
     }
-    pub fn setup(&self, compiler: &mut PhiCompiler, module: &mut JITModule) -> Result<(), PhiError> {
-        self.implementation.setup(compiler, module, self.name.clone())
-    }
     pub fn size(&self, compiler: &PhiCompiler) -> Result<u32, PhiError> {
         let mut size = 0;
         for variant in &self.variants {

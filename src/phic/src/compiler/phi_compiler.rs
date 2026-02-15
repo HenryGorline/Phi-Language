@@ -202,7 +202,7 @@ impl PhiCompiler {
             ));
         }
         module.classes.insert(class.name.clone(), class.clone());
-        class.setup(self,jit)?;
+        class.implementation.setup(self,jit,class.name.clone())?;
         Ok(())
     }
     pub fn define_enum(&mut self, jit: &mut JITModule, enum_: &PhiEnum) -> Result<(), PhiError> {
@@ -217,7 +217,7 @@ impl PhiCompiler {
             ));
         }
         module.enums.insert(enum_.name.clone(), enum_.clone());
-        enum_.setup(self,jit)?;
+        enum_.implementation.setup(self,jit,enum_.name.clone())?;
         Ok(())
     }
     pub fn define_trait(&mut self,trait_: &PhiTrait) -> Result<(), PhiError> {
