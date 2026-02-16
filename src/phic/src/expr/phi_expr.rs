@@ -13,6 +13,7 @@ use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::types::{I8, I16, I32, I64};
 use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind};
 use cranelift_jit::JITModule;
+use indexmap::IndexMap;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiExpr {
@@ -36,7 +37,7 @@ pub enum PhiExpr {
     OffsetQualifier(String, Box<PhiExpr>),
     Span(Vec<PhiExpr>),
     Call(String, Vec<PhiArg>),
-    Initialize(String, Vec<PhiExpr>),
+    Initialize(String,Vec<PhiType>, Vec<PhiExpr>),
     EnumInitialize(String, String, Vec<PhiExpr>),
     Construct(String, Vec<PhiExpr>),
     CallVirtual(String, String, Vec<PhiArg>),
@@ -149,6 +150,15 @@ pub fn compile_call(
 }
 
 impl PhiExpr {
+    pub fn pass_types(&mut self, compiler: &PhiCompiler, type_map: IndexMap<String,PhiType>) -> Result<(), PhiError> {
+        match self {
+            PhiExpr::NewUninit(type_decl) => {
+                compiler.pass_types(type_decl, type_map)?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
     pub fn compile_string(
         &self,
         compiler: &mut PhiCompiler,
@@ -391,8 +401,13 @@ impl PhiExpr {
                     ));
                 }
             }
-            PhiExpr::Initialize(name, args) => {
-                let class = compiler.get_class(name.to_string())?;
+            PhiExpr::Initialize(name,types, args) => {
+                let class_name = if types.len() > 0 {
+                    format!("{}<{}>", name, types.iter().map(|t| t.to_string()).collect::<Vec<_>>().join("_"))
+                } else {
+                    name.to_string()
+                };
+                let class = compiler.get_class(class_name)?;
                 let size = class.size(compiler)?;
                 let size_value = builder.ins().iconst(I64, size as i64);
                 let ptr = call_phi_alloc(compiler, module, builder, size_value);

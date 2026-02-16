@@ -130,6 +130,13 @@ impl PhiCompiler {
                     for param in method.parameters.iter_mut() {
                         self.pass_types(&mut param.type_, type_map.clone())?;
                     }
+                    method.block.pass_types(self, type_map.clone())?;
+                }
+                for constructor in new_class.implementation.constructors.iter_mut() {
+                    for param in constructor.parameters.iter_mut() {
+                        self.pass_types(&mut param.type_, type_map.clone())?;
+                    }
+                    constructor.block.pass_types(self, type_map.clone())?;
                 }
                 println!("{:?}",new_class);
                 self.define_class(module, &new_class)?;
@@ -144,13 +151,7 @@ impl PhiCompiler {
     pub fn pass_types(&self,type_mut: &mut PhiType,type_map: IndexMap<String,PhiType>) -> Result<(), PhiError> {
         match type_mut {
             PhiType::Ref(inner) | PhiType::Ptr(inner)| PhiType::Span(inner) => self.pass_types(inner, type_map),
-            PhiType::Class(name) => {
-                if let Some(replacement) = type_map.get(name) {
-                    *type_mut = replacement.clone();
-                }
-                Ok(())
-            },
-            PhiType::Enum(name) => {
+            PhiType::Generic(name) => {
                 if let Some(replacement) = type_map.get(name) {
                     *type_mut = replacement.clone();
                 }

@@ -13,6 +13,7 @@ use cranelift::prelude::{
     Value,
 };
 use cranelift_jit::JITModule;
+use indexmap::IndexMap;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiStmt {
@@ -92,6 +93,53 @@ impl PhiMatchCase {
     }
 }
 impl PhiStmt {
+    pub fn pass_types(&mut self, compiler: &PhiCompiler, type_map: IndexMap<String,PhiType>) -> Result<(), PhiError> { 
+        match self {
+            PhiStmt::VarDecl(_, expr) | PhiStmt::ConstDecl(_, expr) | PhiStmt::Eval(expr) => {
+                expr.pass_types(compiler,type_map.clone())?;
+            }
+            PhiStmt::Assign(_, expr)
+            | PhiStmt::PtrAssign(_, expr)
+            | PhiStmt::Delete(expr)
+            | PhiStmt::PropertyAssign(_, _, expr)
+            | PhiStmt::Return(Some(expr))
+            | PhiStmt::Throw(expr) => {
+                expr.pass_types(compiler, type_map.clone())?;
+            }
+            PhiStmt::If(init, branches, else_block) => {
+                for stmt in init {
+                    stmt.pass_types(compiler, type_map.clone())?;
+                }
+                for (cond, block) in branches {
+                    cond.pass_types(compiler, type_map.clone())?;
+                    block.pass_types(compiler, type_map.clone())?;
+                }
+                if let Some(else_block) = else_block {
+                    else_block.pass_types(compiler, type_map.clone())?;
+                }
+            }
+            PhiStmt::For(expr, block) => {
+                expr.pass_types(compiler, type_map.clone())?;
+                block.pass_types(compiler, type_map.clone())?;
+            }
+            PhiStmt::ForIndex(expr, update, block) => {
+                expr.pass_types(compiler, type_map.clone())?;
+                update.pass_types(compiler, type_map.clone())?;
+                block.pass_types(compiler, type_map.clone())?;
+            }
+            PhiStmt::Match(expr, cases) => {
+                expr.pass_types(compiler, type_map.clone())?;
+                for (case_exprs, option, block) in cases {
+                    if let Some(option) = option {
+                        option.pass_types(compiler, type_map.clone())?;
+                    }
+                    block.pass_types(compiler, type_map.clone())?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
     pub fn compile_var(
         &self,
         compiler: &mut PhiCompiler,

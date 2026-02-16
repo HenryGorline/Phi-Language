@@ -992,13 +992,14 @@ pub fn parse_class_initialize(input: &str) -> IResult<&str, PhiExpr> {
     map(
         tuple((
             parse_identifier,
+            opt(parse_type_args),
             tag("{"),
             multispace0,
             parse_expressions,
             multispace0,
             tag("}"),
         )),
-        |(name, _, _, expr, _, _)| PhiExpr::Initialize(name, expr),
+        |(name, type_args, _, _, expr, _, _)| PhiExpr::Initialize(name, type_args.unwrap_or(vec![]), expr),
     )(input)
 }
 pub fn parse_enum_initialize(input: &str) -> IResult<&str, PhiExpr> {
@@ -1139,7 +1140,7 @@ pub fn parse_string_literal(input: &str) -> IResult<&str, PhiExpr> {
                 char_exprs.push(PhiExpr::Char(c));
             }
             char_exprs.push(PhiExpr::Char('\0'));
-            PhiExpr::Initialize("String".to_string(), vec![PhiExpr::Span(char_exprs)])
+            PhiExpr::Initialize("String".to_string(),vec![], vec![PhiExpr::Span(char_exprs)])
         },
     )(input)
 }

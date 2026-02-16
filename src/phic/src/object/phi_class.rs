@@ -1,4 +1,3 @@
-use cranelift_jit::JITModule;
 
 use crate::{compiler::phi_compiler::PhiCompiler, error::phi_error::{PhiError, PhiErrorType}, object::phi_component::PhiComponent, sym::phi_parameter::PhiParameter};
 use crate::object::phi_impl::{ PhiImpl};

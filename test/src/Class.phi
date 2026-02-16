@@ -1,8 +1,8 @@
-module StdC {
-    class Slice<type T>([&]T data, int64 length){
+module Mem {
+    func Exists<T>(&T ptr) bool {
 
     }
-    func Main() int64 {
-        return 0;
+    func Read<T>(&T ptr) T {
+        return *ptr;
     }
 }
