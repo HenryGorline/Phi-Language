@@ -1,6 +1,8 @@
 module StdC {
+    class Slice<type T>([&]T data, int64 length){
+
+    }
     func Main() int64 {
-        var string = [1,2];
-        return string;
+        return 0;
     }
 }

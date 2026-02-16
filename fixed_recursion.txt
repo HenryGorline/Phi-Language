@@ -1,0 +1,54 @@
+pub fn register_type(&mut self, type_decl: PhiType, module: &mut JITModule) -> Result<(), PhiError> { 
+    let type_name = type_decl.to_string();
+    if self.type_registry.contains_key(&type_name) {
+        return Err(PhiError::new(
+            format!("Type '{}' is already registered", type_name),
+            PhiErrorType::InvalidDeclaration,
+        ));
+    }
+    self.type_registry.insert(type_name, type_decl);
+    'outer: for class in self.modules.last().unwrap().clone().classes.values() {
+        // Skip if this is already a generic instantiation (contains < >)
+        if class.name.contains('<') && class.name.contains('>') {
+            continue;
+        }
+        
+        let type_params = class.components.iter().filter_map(|comp| match &comp {
+            PhiComponent::Type(type_decl) => Some(type_decl.clone()),
+            _ => None,
+
+        }).collect::<Vec<_>>();
+        if type_params.is_empty() {
+            continue;
+        }
+        
+        for combination in generate_type_combinations(&self.type_registry.values().cloned().collect::<Vec<_>>(), type_params.len()) {
+            let mut type_map = IndexMap::new();
+            for (i, param) in type_params.iter().enumerate() {
+                type_map.insert(param.clone(), combination[i].clone());
+            }
+            let type_names: Vec<String> = combination.iter().map(|t| t.to_string()).collect();
+            let new_class_name = format!("{}<{}>", class.name, type_names.join(","));
+            
+            // Skip if this instantiation already exists
+            if self.modules.last().unwrap().classes.contains_key(&new_class_name) {
+                continue;
+            }
+            
+            let mut new_class = class.clone();
+            new_class.name = new_class_name;
+            for property in new_class.properties.iter_mut() {
+                self.pass_types(&mut property.type_, type_map.clone())?;
+            }
+            for method in new_class.implementation.funcs.iter_mut() {
+                self.pass_types(&mut method.return_type, type_map.clone())?;
+                for param in method.parameters.iter_mut() {
+                    self.pass_types(&mut param.type_, type_map.clone())?;
+                }
+            }
+            println!("{:?}",new_class);
+            self.define_class(module, &new_class)?;
+        }
+    }
+    Ok(())
+}

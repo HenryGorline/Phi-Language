@@ -1,7 +1,7 @@
 use crate::compiler::phi_compiler::PhiCompiler;
 use crate::compiler::phi_runtime::{
-    call_phi_alloc, call_phi_concat_string,
-    call_phi_write_bool, call_phi_write_char, call_phi_write_float, call_phi_write_int,
+    call_phi_alloc, call_phi_concat_string, call_phi_write_bool, call_phi_write_char,
+    call_phi_write_float, call_phi_write_int,
 };
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::expr::phi_arg::PhiArg;
@@ -33,8 +33,8 @@ pub enum PhiExpr {
     RefQualifier(String),
     PtrQualifier(String),
     DeRefQualifier(String),
-
-    Slice(Vec<PhiExpr>),
+    OffsetQualifier(String, Box<PhiExpr>),
+    Span(Vec<PhiExpr>),
     Call(String, Vec<PhiArg>),
     Initialize(String, Vec<PhiExpr>),
     EnumInitialize(String, String, Vec<PhiExpr>),
@@ -315,7 +315,28 @@ impl PhiExpr {
                     )),
                 }
             }
-            PhiExpr::Slice(exprs) => {
+            PhiExpr::OffsetQualifier(name, offset) => {
+                let offset_value = offset.compile_expr(compiler, module, context, builder)?;
+                let var = context.symbols.get_var(name)?;
+                match var.type_decl.clone() {
+                    PhiType::Span(ref_type) => {
+                        let ssa = builder.ins().stack_load(I64, var.slot, 0);
+                        let element_size = builder.ins().iconst(I64, ref_type.size(compiler)? as i64);
+                        let byte_offset = builder.ins().imul(offset_value.value, element_size);
+                        let offset_ptr = builder.ins().iadd(ssa, byte_offset);
+                        let load =
+                            builder
+                                .ins()
+                                .load(ref_type.to_raw()?, MemFlags::new(), offset_ptr, 0);
+                        Ok(PhiValue::new(load, *ref_type))
+                    }
+                    _ => Err(PhiError::new(
+                        format!("Cannot apply offset to non-span variable '{}'", name),
+                        PhiErrorType::InvalidOperation,
+                    )),
+                }
+            }
+            PhiExpr::Span(exprs) => {
                 let mut values = vec![];
                 for expr in exprs {
                     let value = expr.compile_expr(compiler, module, context, builder)?;
@@ -323,7 +344,7 @@ impl PhiExpr {
                 }
                 if values.get(0).is_none() {
                     return Err(PhiError::new(
-                        "Cannot create empty slice".to_string(),
+                        "Cannot create empty span".to_string(),
                         PhiErrorType::InvalidArgument,
                     ));
                 }
@@ -331,7 +352,7 @@ impl PhiExpr {
                 for value in &values {
                     if value.type_decl != type_ {
                         return Err(PhiError::new(
-                            "All elements of a slice must have the same type".to_string(),
+                            "All elements of a span must have the same type".to_string(),
                             PhiErrorType::InvalidArgument,
                         ));
                     }
@@ -343,15 +364,15 @@ impl PhiExpr {
                 let mut offset = builder.ins().iconst(I64, 0);
                 for value in &values {
                     let offset_ptr = builder.ins().iadd(ptr, offset);
-                    let size =builder.ins().iconst(I64, value.type_decl.size(compiler)? as i64);
+                    let size = builder
+                        .ins()
+                        .iconst(I64, value.type_decl.size(compiler)? as i64);
                     builder
                         .ins()
                         .store(MemFlags::new(), value.value, offset_ptr, 0);
-                    offset = builder
-                        .ins()
-                        .iadd(offset, size);
+                    offset = builder.ins().iadd(offset, size);
                 }
-                Ok(PhiValue::new(ptr, PhiType::Slice(Box::new(type_))))
+                Ok(PhiValue::new(ptr, PhiType::Span(Box::new(type_))))
             }
             PhiExpr::Call(string, args) => {
                 if compiler

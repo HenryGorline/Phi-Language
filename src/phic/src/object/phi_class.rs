@@ -1,16 +1,18 @@
 use cranelift_jit::JITModule;
-use crate::{compiler::phi_compiler::PhiCompiler, error::phi_error::{PhiError, PhiErrorType}, sym::phi_parameter::PhiParameter};
+
+use crate::{compiler::phi_compiler::PhiCompiler, error::phi_error::{PhiError, PhiErrorType}, object::phi_component::PhiComponent, sym::phi_parameter::PhiParameter};
 use crate::object::phi_impl::{ PhiImpl};
 
 #[derive(Clone,Debug)]
 pub struct PhiClass{
     pub name: String,
+    pub components: Vec<PhiComponent>,
     pub properties: Vec<PhiParameter>,
     pub implementation: PhiImpl
 }
 impl PhiClass {
-    pub fn new(name: String, properties: Vec<PhiParameter>, implementation: PhiImpl) -> Self {
-        PhiClass { name, properties, implementation }
+    pub fn new(name: String, components: Vec<PhiComponent>,properties: Vec<PhiParameter>, implementation: PhiImpl) -> Self {
+        PhiClass { name, components, properties, implementation }
     }
     pub fn size(&self, compiler: &PhiCompiler) -> Result<u32, PhiError> {
         let mut size = 0;

@@ -1,8 +1,9 @@
 use crate::compiler::phi_compiler::PhiCompiler;
-use crate::compiler::phi_runtime::{call_phi_bounds, call_phi_release, call_phi_throw};
+use crate::compiler::phi_runtime::{call_phi_release, call_phi_throw};
 use crate::error::phi_error::{PhiError, PhiErrorType};
-use crate::expr::phi_expr::{PhiExpr};
+use crate::expr::phi_expr::PhiExpr;
 use crate::expr::phi_value::PhiValue;
+use crate::func::phi_context::PhiFuncContext;
 use crate::stmt::phi_block::PhiBlock;
 use crate::sym::phi_var::PhiVar;
 use crate::types::phi_type::PhiType;
@@ -12,7 +13,6 @@ use cranelift::prelude::{
     Value,
 };
 use cranelift_jit::JITModule;
-use crate::func::phi_context::PhiFuncContext;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiStmt {
@@ -21,12 +21,13 @@ pub enum PhiStmt {
 
     Assign(String, PhiExpr),
     PtrAssign(String, PhiExpr),
+    OffsetAssign(String, PhiExpr, PhiExpr),
     Delete(PhiExpr),
     PropertyAssign(String, String, PhiExpr),
     Eval(PhiExpr),
     Return(Option<PhiExpr>),
     Then(PhiBlock),
-    If(Vec<PhiStmt>,Vec<(PhiExpr, PhiBlock)>, Option<PhiBlock>),
+    If(Vec<PhiStmt>, Vec<(PhiExpr, PhiBlock)>, Option<PhiBlock>),
     For(PhiExpr, PhiBlock),
     ForIndex(PhiExpr, Box<PhiStmt>, PhiBlock),
     Match(PhiExpr, Vec<(Vec<PhiMatchCase>, Option<PhiExpr>, PhiBlock)>),
@@ -39,7 +40,7 @@ pub enum PhiStmt {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiMatchCase {
     Expression(PhiExpr),
-    EnumMatch(String, String,Vec<String>),
+    EnumMatch(String, String, Vec<String>),
 }
 impl PhiMatchCase {
     pub fn compile(
@@ -52,13 +53,13 @@ impl PhiMatchCase {
     ) -> Result<Value, PhiError> {
         match self {
             PhiMatchCase::Expression(match_expr) => {
-                let match_value = match_expr.compile_expr(
+                let match_value = match_expr.compile_expr(compiler, module, context, builder)?;
+                value.type_decl.is_type(
                     compiler,
-                    module,
-                    context,
+                    &mut context.symbols,
                     builder,
+                    match_value.type_decl,
                 )?;
-                value.type_decl.is_type(compiler, &mut context.symbols, builder, match_value.type_decl)?;
                 Ok(builder
                     .ins()
                     .icmp(IntCC::Equal, value.value, match_value.value))
@@ -68,17 +69,21 @@ impl PhiMatchCase {
                 let variant = enum_.variant(variant_name)?;
                 let tag = builder.ins().load(I8, MemFlags::new(), value.value, 0);
                 let mut current_offset = 1; // Start after the tag byte
-                for (index,param) in variant.0.parameters.iter().enumerate() {
+                for (index, param) in variant.0.parameters.iter().enumerate() {
                     let offset_value = builder.ins().iconst(I64, current_offset);
                     let addr = builder.ins().iadd(value.value, offset_value);
-                    let field_value = builder.ins().load(param.to_raw()?, MemFlags::new(), addr, 0);
+                    let field_value = builder
+                        .ins()
+                        .load(param.to_raw()?, MemFlags::new(), addr, 0);
                     let slot = builder.create_sized_stack_slot(StackSlotData::new(
                         StackSlotKind::ExplicitSlot,
                         param.size(compiler)?,
                         1,
                     ));
                     builder.ins().stack_store(field_value, slot, 0);
-                    context.symbols.insert_var(&field_names[index], PhiVar::new(param.clone(), slot, true));
+                    context
+                        .symbols
+                        .insert_var(&field_names[index], PhiVar::new(param.clone(), slot, true));
                     current_offset += param.size(compiler)? as i64;
                 }
                 Ok(builder.ins().icmp_imm(IntCC::Equal, tag, variant.1 as i64))
@@ -103,7 +108,9 @@ impl PhiStmt {
             1,
         ));
         builder.ins().stack_store(expr_value.value, slot, 0);
-        context.symbols.insert_var(name, PhiVar::new(expr_value.type_decl, slot, true));
+        context
+            .symbols
+            .insert_var(name, PhiVar::new(expr_value.type_decl, slot, true));
         Ok(())
     }
     pub fn compile_const(
@@ -122,7 +129,9 @@ impl PhiStmt {
             1,
         ));
         builder.ins().stack_store(expr_value.value, slot, 0);
-        context.symbols.insert_var(name, PhiVar::new(expr_value.type_decl, slot, false));
+        context
+            .symbols
+            .insert_var(name, PhiVar::new(expr_value.type_decl, slot, false));
         Ok(())
     }
     pub fn compile_assign(
@@ -134,20 +143,22 @@ impl PhiStmt {
         name: &str,
         expr: &PhiExpr,
     ) -> Result<(), PhiError> {
-        let expr_value =
-            expr.compile_expr(compiler, module, context, builder)?;
+        let expr_value = expr.compile_expr(compiler, module, context, builder)?;
         let var = context.symbols.get_var(name)?.clone();
-        if !var.mutable{
+        if !var.mutable {
             return Err(PhiError::new(
                 format!("Variable '{}' is immutable; cannot be reassigned", name),
                 PhiErrorType::InvalidOperation,
             ));
-        
         }
         match var.type_decl.clone() {
             PhiType::Ref(ptr_data) => {
-                ptr_data
-                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
+                ptr_data.is_type(
+                    compiler,
+                    &mut context.symbols,
+                    builder,
+                    expr_value.type_decl,
+                )?;
                 let ptr = builder.ins().stack_load(I64, var.slot, 0);
                 builder
                     .ins()
@@ -161,8 +172,12 @@ impl PhiStmt {
                         PhiErrorType::InvalidOperation,
                     ));
                 }
-                var.type_decl
-                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
+                var.type_decl.is_type(
+                    compiler,
+                    &mut context.symbols,
+                    builder,
+                    expr_value.type_decl,
+                )?;
                 builder.ins().stack_store(expr_value.value, var.slot, 0);
                 Ok(())
             }
@@ -177,20 +192,22 @@ impl PhiStmt {
         name: &str,
         expr: &PhiExpr,
     ) -> Result<(), PhiError> {
-        let expr_value =
-            expr.compile_expr(compiler, module, context, builder)?;
+        let expr_value = expr.compile_expr(compiler, module, context, builder)?;
         let var = context.symbols.get_var(name)?.clone();
-        if !var.mutable{
+        if !var.mutable {
             return Err(PhiError::new(
                 format!("Variable '{}' is immutable; cannot be reassigned", name),
                 PhiErrorType::InvalidOperation,
             ));
-        
         }
         match var.type_decl.clone() {
             PhiType::Ptr(ptr_data) => {
-                ptr_data
-                    .is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
+                ptr_data.is_type(
+                    compiler,
+                    &mut context.symbols,
+                    builder,
+                    expr_value.type_decl,
+                )?;
                 let ptr = builder.ins().stack_load(I64, var.slot, 0);
                 builder
                     .ins()
@@ -198,21 +215,72 @@ impl PhiStmt {
                 Ok(())
             }
             _ => Err(PhiError::new(
-                format!("Variable '{}' is not a pointer; cannot assign through pointer", name),
+                format!(
+                    "Variable '{}' is not a pointer; cannot assign through pointer",
+                    name
+                ),
                 PhiErrorType::InvalidOperation,
             )),
         }
     }
-    pub fn compile_delete(&self,compiler: &mut PhiCompiler,module: &mut JITModule,context: &mut PhiFuncContext,builder: &mut FunctionBuilder,name: &PhiExpr) -> Result<(), PhiError> {
+    pub fn compile_offset_assign(
+        &self,
+        compiler: &mut PhiCompiler,
+        module: &mut JITModule,
+        context: &mut PhiFuncContext,
+        builder: &mut FunctionBuilder,
+        name: &str,
+        offset: &PhiExpr,
+        expr: &PhiExpr,
+    ) -> Result<(), PhiError> {
+        let expr_value = expr.compile_expr(compiler, module, context, builder)?;
+        let offset_value = offset.compile_expr(compiler, module, context, builder)?;
+        let var = context.symbols.get_var(name)?.clone();
+        if !var.mutable {
+            return Err(PhiError::new(
+                format!("Variable '{}' is immutable; cannot be reassigned", name),
+                PhiErrorType::InvalidOperation,
+            ));
+        }
+        match var.type_decl.clone() {
+            PhiType::Span(ref_type) => {
+                ref_type.is_type(
+                    compiler,
+                    &mut context.symbols,
+                    builder,
+                    expr_value.type_decl,
+                )?;
+                let ssa = builder.ins().stack_load(I64, var.slot, 0);
+                let element_size = builder.ins().iconst(I64, ref_type.size(compiler)? as i64);
+                let byte_offset = builder.ins().imul(offset_value.value, element_size);
+                let offset_ptr = builder.ins().iadd(ssa, byte_offset);
+                builder
+                    .ins()
+                    .store(MemFlags::new(), expr_value.value, offset_ptr, 0);
+                Ok(())
+            }
+            _ => Err(PhiError::new(
+                format!("Variable '{}' is not a span; cannot assign through offset", name),
+                PhiErrorType::InvalidOperation,
+            )),
+        }
+    }
+    pub fn compile_delete(
+        &self,
+        compiler: &mut PhiCompiler,
+        module: &mut JITModule,
+        context: &mut PhiFuncContext,
+        builder: &mut FunctionBuilder,
+        name: &PhiExpr,
+    ) -> Result<(), PhiError> {
         let value = name.compile_expr(compiler, module, context, builder)?;
-        match value.type_decl{
-            PhiType::Ptr(_) =>{
+        match value.type_decl {
+            PhiType::Ptr(_) => {
                 call_phi_release(compiler, module, builder, value.value);
             }
             _ => {}
         }
         Ok(())
-
     }
 
     pub fn compile_property_assign(
@@ -225,8 +293,7 @@ impl PhiStmt {
         property: &str,
         expr: &PhiExpr,
     ) -> Result<(), PhiError> {
-        let set_value =
-            expr.compile_expr(compiler, module, context, builder)?;
+        let set_value = expr.compile_expr(compiler, module, context, builder)?;
         let var = context.symbols.get_var(root)?.clone();
         if !var.mutable {
             return Err(PhiError::new(
@@ -237,8 +304,13 @@ impl PhiStmt {
         match var.type_decl {
             PhiType::Class(class_name) => {
                 let class = compiler.get_class(class_name)?;
-                let field = class.offset(compiler,property)?;
-                field.0.type_.is_type(compiler, &mut context.symbols, builder, set_value.type_decl.clone())?;
+                let field = class.offset(compiler, property)?;
+                field.0.type_.is_type(
+                    compiler,
+                    &mut context.symbols,
+                    builder,
+                    set_value.type_decl.clone(),
+                )?;
                 let object = builder.ins().stack_load(I64, var.slot, 0);
                 let addr = builder.ins().iadd_imm(object, field.1 as i64);
                 builder
@@ -262,9 +334,13 @@ impl PhiStmt {
         expr: Option<PhiExpr>,
     ) -> Result<(), PhiError> {
         if let Some(expr) = expr {
-            let expr_value =
-                expr.compile_expr(compiler, module, context, builder)?;
-            context.return_type.is_type(compiler, &mut context.symbols, builder, expr_value.type_decl)?;
+            let expr_value = expr.compile_expr(compiler, module, context, builder)?;
+            context.return_type.is_type(
+                compiler,
+                &mut context.symbols,
+                builder,
+                expr_value.type_decl,
+            )?;
             builder.ins().return_(&[expr_value.value]);
         } else {
             if context.return_type != PhiType::Void {
@@ -297,10 +373,16 @@ impl PhiStmt {
         for (i, (expr, block)) in branches.iter().enumerate() {
             context.symbols.new_scope();
             for stmt in &init {
-                stmt.compile_stmt(compiler, module, context, builder, break_block, continue_block)?;
+                stmt.compile_stmt(
+                    compiler,
+                    module,
+                    context,
+                    builder,
+                    break_block,
+                    continue_block,
+                )?;
             }
-            let value =
-                expr.compile_expr(compiler, module, context, builder)?;
+            let value = expr.compile_expr(compiler, module, context, builder)?;
             if value.type_decl != PhiType::Bool {
                 return Err(PhiError::new(
                     format!(
@@ -336,7 +418,7 @@ impl PhiStmt {
         }
         if let Some(else_block) = else_block {
             context.symbols.new_scope();
-            for stmt in &else_block.statements{
+            for stmt in &else_block.statements {
                 stmt.compile_stmt(
                     compiler,
                     module,
@@ -477,18 +559,11 @@ impl PhiStmt {
             let next_block = builder.create_block();
             let mut condition = builder.ins().iconst(I8, 0);
             for match_case in cases {
-                let case = match_case.compile(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                    value.clone(),
-                )?;
+                let case = match_case.compile(compiler, module, context, builder, value.clone())?;
                 condition = builder.ins().bor(condition, case);
             }
             if let Some(option) = option {
-                let option_value =
-                    option.compile_expr(compiler, module, context, builder)?;
+                let option_value = option.compile_expr(compiler, module, context, builder)?;
                 if option_value.type_decl != PhiType::Bool {
                     return Err(PhiError::new(
                         format!(
@@ -506,14 +581,7 @@ impl PhiStmt {
             builder.switch_to_block(then_block);
             context.symbols.new_scope();
             for stmt in &block.statements {
-                stmt.compile_stmt(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                    Some(end),
-                    None,
-                )?;
+                stmt.compile_stmt(compiler, module, context, builder, Some(end), None)?;
             }
             context.symbols.end_scope(compiler, module, builder)?;
             if !block.is_terminated() {
@@ -534,8 +602,7 @@ impl PhiStmt {
         builder: &mut FunctionBuilder,
         expr: PhiExpr,
     ) -> Result<(), PhiError> {
-        let expr_value =
-            expr.compile_expr(compiler, module,context, builder)?;
+        let expr_value = expr.compile_expr(compiler, module, context, builder)?;
         if expr_value.type_decl != PhiType::Str {
             return Err(PhiError::new(
                 format!(
@@ -558,8 +625,7 @@ impl PhiStmt {
         cond: PhiExpr,
         expr: PhiExpr,
     ) -> Result<(), PhiError> {
-        let cond_value =
-            cond.compile_expr(compiler, module, context, builder)?;
+        let cond_value = cond.compile_expr(compiler, module, context, builder)?;
         if cond_value.type_decl != PhiType::Bool {
             return Err(PhiError::new(
                 format!(
@@ -569,8 +635,7 @@ impl PhiStmt {
                 PhiErrorType::InvalidOperation,
             ));
         }
-        let expr_value =
-            expr.compile_expr(compiler, module, context, builder)?;
+        let expr_value = expr.compile_expr(compiler, module, context, builder)?;
         if expr_value.type_decl != PhiType::Str {
             return Err(PhiError::new(
                 format!(
@@ -600,24 +665,10 @@ impl PhiStmt {
     ) -> Result<(), PhiError> {
         match self {
             PhiStmt::VarDecl(name, expr) => {
-                self.compile_var(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                    name,
-                    expr.clone(),
-                )?;
+                self.compile_var(compiler, module, context, builder, name, expr.clone())?;
             }
             PhiStmt::ConstDecl(name, expr) => {
-                self.compile_const(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                    name,
-                    expr.clone(),
-                )?;
+                self.compile_const(compiler, module, context, builder, name, expr.clone())?;
             }
 
             PhiStmt::Assign(name, expr) => {
@@ -626,35 +677,26 @@ impl PhiStmt {
             PhiStmt::PtrAssign(name, expr) => {
                 self.compile_ptr_assign(compiler, module, context, builder, name, expr)?;
             }
+            PhiStmt::OffsetAssign(name, offset, expr) => {
+                self.compile_offset_assign(compiler, module, context, builder, name, offset, expr)?;
+            }
             PhiStmt::Delete(expr) => {
                 self.compile_delete(compiler, module, context, builder, expr)?;
             }
             PhiStmt::PropertyAssign(root, property, expr) => {
                 self.compile_property_assign(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                    root,
-                    property,
-                    expr,
+                    compiler, module, context, builder, root, property, expr,
                 )?;
             }
             PhiStmt::Eval(expr) => {
                 expr.compile_expr(compiler, module, context, builder)?;
             }
             PhiStmt::Return(exprs) => {
-                self.compile_return(
-                    compiler,
-                    module,
-                    context,
-                    builder,
-                    exprs.clone(),
-                )?;
+                self.compile_return(compiler, module, context, builder, exprs.clone())?;
             }
             PhiStmt::Then(block) => {
                 context.symbols.new_scope();
-                for stmt in &block.statements{
+                for stmt in &block.statements {
                     stmt.compile_stmt(
                         compiler,
                         module,
@@ -666,7 +708,7 @@ impl PhiStmt {
                 }
                 context.symbols.end_scope(compiler, module, builder)?;
             }
-            PhiStmt::If(init,branches, else_) => {
+            PhiStmt::If(init, branches, else_) => {
                 self.compile_if(
                     compiler,
                     module,
@@ -722,13 +764,9 @@ impl PhiStmt {
                     builder.ins().jump(block, &[]);
                 }
             }
-            PhiStmt::Throw(expr) => self.compile_throw(
-                compiler,
-                module,
-                context,
-                builder,
-                expr.clone(),
-            )?,
+            PhiStmt::Throw(expr) => {
+                self.compile_throw(compiler, module, context, builder, expr.clone())?
+            }
             PhiStmt::ThrowIf(cond, expr) => self.compile_throw_if(
                 compiler,
                 module,
