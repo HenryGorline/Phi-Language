@@ -1,5 +1,5 @@
 use std::{
-    alloc::{alloc, dealloc, Layout},
+    alloc::{Layout, alloc, alloc_zeroed, dealloc},
     collections::HashMap,
     ptr::NonNull,
 };
@@ -17,7 +17,7 @@ impl PhiHeap {
         }
     }
     pub fn alloc_layout(&mut self, layout: Layout) -> NonNull<u8> {
-        let ptr = unsafe { alloc(layout) };
+        let ptr = unsafe { alloc_zeroed(layout) };
         if ptr.is_null() {
             println!("Failed to allocate memory");
             std::alloc::handle_alloc_error(layout);

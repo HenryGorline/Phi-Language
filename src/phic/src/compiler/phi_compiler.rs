@@ -1,9 +1,7 @@
-
-use crate::error::phi_error::{PhiError, PhiErrorType};
-use crate::func;
-use crate::func::phi_func::{PhiFunc};
-use crate::mem::phi_heap::PhiHeap;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
+use crate::error::phi_error::{PhiError, PhiErrorType};
+use crate::func::phi_func::PhiFunc;
+use crate::mem::phi_heap::PhiHeap;
 use crate::object::phi_class::PhiClass;
 use crate::object::phi_component::PhiComponent;
 use crate::object::phi_enum::PhiEnum;
@@ -11,7 +9,7 @@ use crate::object::phi_trait::PhiTrait;
 use crate::stmt::phi_stmt::PhiStmt;
 use crate::sym::phi_symbol_table::PhiSymbolTable;
 use crate::sym::phi_var::PhiVar;
-use crate::types::phi_type::{PhiType};
+use crate::types::phi_type::PhiType;
 
 use cranelift::frontend::{FunctionBuilder, FunctionBuilderContext};
 use cranelift::prelude::{
@@ -20,7 +18,6 @@ use cranelift::prelude::{
 use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
-use crate::compiler::phi_intrinsic::Intrinsic;
 
 use crate::compiler::phi_runtime::{phi_alloc, phi_reference, phi_release};
 use crate::func::phi_context::{PhiContextType, PhiFuncContext};
@@ -29,7 +26,7 @@ pub struct PhiCompiler {
     pub heap: PhiHeap,
     pub modules: Vec<PhiModule>,
 
-    pub type_registry: IndexMap<String,PhiType>,
+    pub type_registry: IndexMap<String, PhiType>,
 }
 pub fn generate_type_combinations(types: &[PhiType], count: usize) -> Vec<Vec<PhiType>> {
     if count == 0 {
@@ -54,22 +51,19 @@ impl PhiCompiler {
         PhiCompiler {
             heap: PhiHeap::new(),
             modules: Vec::new(),
-            type_registry: IndexMap::from(
-                [
-                    (String::from("bool"), PhiType::Bool),
-                    (String::from("char"), PhiType::Char),
-                    (String::from("float32"), PhiType::Float32),
-                    (String::from("float64"), PhiType::Float64),
-                    (String::from("int8"), PhiType::Int8),
-                    (String::from("int16"), PhiType::Int16),
-                    (String::from("int32"), PhiType::Int32),
-                    (String::from("int64"), PhiType::Int64),
-
-                ]
-            ),
+            type_registry: IndexMap::from([
+                (String::from("bool"), PhiType::Bool),
+                (String::from("char"), PhiType::Char),
+                (String::from("float32"), PhiType::Float32),
+                (String::from("float64"), PhiType::Float64),
+                (String::from("int8"), PhiType::Int8),
+                (String::from("int16"), PhiType::Int16),
+                (String::from("int32"), PhiType::Int32),
+                (String::from("int64"), PhiType::Int64),
+            ]),
         }
     }
-    pub fn builder_of(&mut self) -> JITModule{
+    pub fn builder_of(&mut self) -> JITModule {
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
@@ -79,14 +73,68 @@ impl PhiCompiler {
         let isa = isa_builder
             .finish(settings::Flags::new(flag_builder))
             .unwrap();
-        let mut builder = JITBuilder::with_isa(isa,default_libcall_names());
-        builder.symbol("phi_alloc",phi_alloc as *const u8);
-        builder.symbol("phi_reference",phi_reference as *const u8);
-        builder.symbol("phi_release",phi_release as *const u8);
+        let mut builder = JITBuilder::with_isa(isa, default_libcall_names());
+        builder.symbol("phi_alloc", phi_alloc as *const u8);
+        builder.symbol("phi_reference", phi_reference as *const u8);
+        builder.symbol("phi_release", phi_release as *const u8);
 
         JITModule::new(builder)
     }
-    pub fn register_type(&mut self, type_decl: PhiType, module: &mut JITModule) -> Result<(), PhiError> { 
+    pub fn pass_function_components(&mut self, module: &mut JITModule) -> Result<(), PhiError> {
+        'outer0: for func in self.modules.last().unwrap().clone().functions.values() {
+            let type_params = func
+                .components
+                .iter()
+                .filter_map(|comp| match &comp {
+                    PhiComponent::Type(type_decl) => Some(type_decl.clone()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+
+            for combination in generate_type_combinations(
+                &self.type_registry.values().cloned().collect::<Vec<_>>(),
+                type_params.len(),
+            ) {
+                if func.name.contains("<") {
+                    continue;
+                }
+                let mut type_map = IndexMap::new();
+                for (i, param) in type_params.iter().enumerate() {
+                    type_map.insert(param.clone(), combination[i].clone());
+                }
+                let type_names: Vec<String> = combination.iter().map(|t| t.to_string()).collect();
+                let new_func_name = format!("{}<{}>", func.name, type_names.join(","));
+
+                let mut new_func = func.clone();
+                new_func.name = new_func_name;
+                if type_params.is_empty() {
+                    continue;
+                }
+                if self
+                    .modules
+                    .last()
+                    .unwrap()
+                    .functions
+                    .contains_key(&new_func.name)
+                {
+                    continue 'outer0;
+                }
+                self.pass_types(&mut new_func.return_type, type_map.clone())?;
+                for param in new_func.parameters.iter_mut() {
+                    self.pass_types(&mut param.type_, type_map.clone())?;
+                }
+                new_func.block.pass_types(self, type_map.clone())?;
+                println!("{:?}", new_func);
+                self.declare_function(module, &mut new_func, PhiContextType::Global)?;
+            }
+        }
+        Ok(())
+    }
+    pub fn register_type(
+        &mut self,
+        type_decl: PhiType,
+        module: &mut JITModule,
+    ) -> Result<(), PhiError> {
         let type_name = type_decl.to_string();
         if self.type_registry.contains_key(&type_name) {
             return Err(PhiError::new(
@@ -95,15 +143,21 @@ impl PhiCompiler {
             ));
         }
         self.type_registry.insert(type_name, type_decl);
+
         'outer: for class in self.modules.last().unwrap().clone().classes.values() {
-            let type_params = class.components.iter().filter_map(|comp| match &comp {
-                PhiComponent::Type(type_decl) => Some(type_decl.clone()),
-                _ => None,
+            let type_params = class
+                .components
+                .iter()
+                .filter_map(|comp| match &comp {
+                    PhiComponent::Type(type_decl) => Some(type_decl.clone()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
 
-            }).collect::<Vec<_>>();
-
-            
-            for combination in generate_type_combinations(&self.type_registry.values().cloned().collect::<Vec<_>>(), type_params.len()) {
+            for combination in generate_type_combinations(
+                &self.type_registry.values().cloned().collect::<Vec<_>>(),
+                type_params.len(),
+            ) {
                 if class.name.contains("<") {
                     continue;
                 }
@@ -119,7 +173,13 @@ impl PhiCompiler {
                 if type_params.is_empty() {
                     continue;
                 }
-                if self.modules.last().unwrap().classes.contains_key(&new_class.name) {
+                if self
+                    .modules
+                    .last()
+                    .unwrap()
+                    .classes
+                    .contains_key(&new_class.name)
+                {
                     continue 'outer;
                 }
                 for property in new_class.properties.iter_mut() {
@@ -138,25 +198,28 @@ impl PhiCompiler {
                     }
                     constructor.block.pass_types(self, type_map.clone())?;
                 }
-                println!("{:?}",new_class);
+                println!("{:?}", new_class);
                 self.define_class(module, &new_class)?;
-
-
             }
         }
         Ok(())
     }
 
-
-    pub fn pass_types(&self,type_mut: &mut PhiType,type_map: IndexMap<String,PhiType>) -> Result<(), PhiError> {
+    pub fn pass_types(
+        &self,
+        type_mut: &mut PhiType,
+        type_map: IndexMap<String, PhiType>,
+    ) -> Result<(), PhiError> {
         match type_mut {
-            PhiType::Ref(inner) | PhiType::Ptr(inner)| PhiType::Span(inner) => self.pass_types(inner, type_map),
+            PhiType::Ref(inner) | PhiType::Ptr(inner) | PhiType::Span(inner) => {
+                self.pass_types(inner, type_map)
+            }
             PhiType::Generic(name) => {
                 if let Some(replacement) = type_map.get(name) {
                     *type_mut = replacement.clone();
                 }
                 Ok(())
-            },
+            }
             _ => Ok(()),
         }
     }
@@ -216,7 +279,12 @@ impl PhiCompiler {
             ))
             .cloned()
     }
-    pub fn declare_function(&mut self, module: &mut JITModule,func: &mut PhiFunc,context:PhiContextType) -> Result<(), PhiError> {
+    pub fn declare_function(
+        &mut self,
+        module: &mut JITModule,
+        func: &mut PhiFunc,
+        context: PhiContextType,
+    ) -> Result<(), PhiError> {
         let mut ctx = module.make_context();
         let mut function_ctx: FunctionBuilderContext = FunctionBuilderContext::new();
         let mut sig = Signature::new(module.isa().default_call_conv());
@@ -238,16 +306,16 @@ impl PhiCompiler {
         builder.switch_to_block(entry_block);
         let block_params: Vec<cranelift::prelude::Value> =
             builder.block_params(entry_block).to_vec();
-        let mut context = PhiFuncContext::new(context,func.return_type.clone(),symbol_table);
+        let mut context = PhiFuncContext::new(context, func.return_type.clone(), symbol_table);
         for (param, value) in func.parameters.iter().zip(block_params.iter()) {
             if let Some(default) = &param.default {
-                let value = default.compile_expr(
+                let value = default.compile_expr(self, module, &mut context, &mut builder)?;
+                param.type_.is_type(
                     self,
-                    module,
-                    &mut context,
+                    &mut context.symbols,
                     &mut builder,
+                    value.type_decl.clone(),
                 )?;
-                param.type_.is_type(self, &mut context.symbols, &mut builder, value.type_decl.clone())?;
             }
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
@@ -260,32 +328,21 @@ impl PhiCompiler {
                 PhiVar::new(param.type_.clone(), slot, param.mutable),
             );
         }
-        if !func.block.is_terminated(){
+        if !func.block.is_terminated() {
             if func.return_type == PhiType::Void {
                 func.block.statements.push(PhiStmt::Return(None));
-            } 
-            else{
+            } else {
                 return Err(PhiError::new(
-                    format!(
-                        "Function '{}' is missing a return statement",
-                        func.name
-                    ),
+                    format!("Function '{}' is missing a return statement", func.name),
                     PhiErrorType::InvalidDeclaration,
                 ));
             }
         }
         for stmt in func.block.statements.iter() {
-            stmt.compile_stmt(
-                self,
-                module,
-                &mut context,
-                &mut builder,
-                None,
-                None,
-            )?;
+            stmt.compile_stmt(self, module, &mut context, &mut builder, None, None)?;
         }
         func.id = Some(func_id);
-        println!("{:?}",ctx.func);
+        println!("{:?}", ctx.func);
         module.define_function(func_id, &mut ctx).unwrap();
         self.modules
             .last_mut()
@@ -296,19 +353,22 @@ impl PhiCompiler {
         Ok(())
     }
 
-    pub fn define_class(&mut self, jit: &mut JITModule,class: &PhiClass) -> Result<(), PhiError> {
+    pub fn define_class(&mut self, jit: &mut JITModule, class: &PhiClass) -> Result<(), PhiError> {
         let module = self.modules.last_mut().ok_or(PhiError::new(
             "No module loaded".to_string(),
             PhiErrorType::InvalidDeclaration,
         ))?;
         if module.classes.contains_key(&class.name) {
             return Err(PhiError::new(
-                format!("Class '{}' already defined in module '{}'", class.name, module.name),
+                format!(
+                    "Class '{}' already defined in module '{}'",
+                    class.name, module.name
+                ),
                 PhiErrorType::InvalidDeclaration,
             ));
         }
         module.classes.insert(class.name.clone(), class.clone());
-        class.implementation.setup(self,jit,class.name.clone())?;
+        class.implementation.setup(self, jit, class.name.clone())?;
         self.register_type(PhiType::Class(class.name.clone()), jit)?;
         Ok(())
     }
@@ -319,50 +379,60 @@ impl PhiCompiler {
         ))?;
         if module.enums.contains_key(&enum_.name) {
             return Err(PhiError::new(
-                format!("Enum '{}' already defined in module '{}'", enum_.name, module.name),
+                format!(
+                    "Enum '{}' already defined in module '{}'",
+                    enum_.name, module.name
+                ),
                 PhiErrorType::InvalidDeclaration,
             ));
         }
         module.enums.insert(enum_.name.clone(), enum_.clone());
-        enum_.implementation.setup(self,jit,enum_.name.clone())?;
+        enum_.implementation.setup(self, jit, enum_.name.clone())?;
         Ok(())
     }
-    pub fn define_trait(&mut self,trait_: &PhiTrait) -> Result<(), PhiError> {
+    pub fn define_trait(&mut self, trait_: &PhiTrait) -> Result<(), PhiError> {
         let module = self.modules.last_mut().ok_or(PhiError::new(
             "No module loaded".to_string(),
             PhiErrorType::InvalidDeclaration,
         ))?;
         if module.traits.contains_key(&trait_.name) {
             return Err(PhiError::new(
-                format!("Trait '{}' already defined in module '{}'", trait_.name, module.name),
+                format!(
+                    "Trait '{}' already defined in module '{}'",
+                    trait_.name, module.name
+                ),
                 PhiErrorType::InvalidDeclaration,
             ));
         }
         module.traits.insert(trait_.name.clone(), trait_.clone());
         Ok(())
     }
-    pub fn compile(&mut self, name:String,mut decls:Vec<PhiDecl>) -> Result<(&PhiModule,JITModule), PhiError> {
+    pub fn compile(
+        &mut self,
+        name: String,
+        mut decls: Vec<PhiDecl>,
+    ) -> Result<(&PhiModule, JITModule), PhiError> {
         let module = PhiModule::new(name);
         self.modules.push(module);
         let mut object_module = self.builder_of();
-        for decl in decls.iter_mut(){
-            match decl{
-                PhiDecl::Func(func) =>{
-                    self.declare_function(&mut object_module, func,PhiContextType::Global)?;
+        for decl in decls.iter_mut() {
+            match decl {
+                PhiDecl::Func(func) => {
+                    self.declare_function(&mut object_module, func, PhiContextType::Global)?;
                 }
-                PhiDecl::Class(class) =>{
+                PhiDecl::Class(class) => {
                     self.define_class(&mut object_module, class)?;
                 }
-                PhiDecl::Enum(enum_) =>{
+                PhiDecl::Enum(enum_) => {
                     self.define_enum(&mut object_module, enum_)?;
                 }
-                PhiDecl::Trait(trait_) =>{
+                PhiDecl::Trait(trait_) => {
                     self.define_trait(trait_)?;
                 }
-
             }
+            self.pass_function_components(&mut object_module)?;
         }
         object_module.finalize_definitions().unwrap();
-        Ok((self.modules.last().unwrap(),object_module))
+        Ok((self.modules.last().unwrap(), object_module))
     }
 }

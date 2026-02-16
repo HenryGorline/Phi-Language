@@ -1,10 +1,11 @@
-use cranelift::prelude::{
-    FunctionBuilder,  Type, types::{F64, I8, I64}
-};
-use cranelift::prelude::types::{F32, I16, I32};
+use crate::compiler::phi_compiler::PhiCompiler;
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::sym::phi_symbol_table::PhiSymbolTable;
-use crate::{compiler::phi_compiler::PhiCompiler};
+use cranelift::prelude::types::{F32, I16, I32};
+use cranelift::prelude::{
+    FunctionBuilder, Type,
+    types::{F64, I8, I64},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiType {
@@ -49,8 +50,8 @@ impl PhiType {
             PhiType::Enum(name) => {
                 let enum_ = compiler.get_enum(name.clone())?;
                 Ok(enum_.size(compiler)?)
-            },
-            PhiType::Generic(_) => Ok(0)
+            }
+            PhiType::Generic(_) => Ok(0),
         }
     }
     pub fn to_raw(&self) -> Result<Type, PhiError> {
@@ -71,7 +72,7 @@ impl PhiType {
             PhiType::Span(_) => Ok(I64),
             PhiType::Class(_) => Ok(I64),
             PhiType::Enum(_) => Ok(I64),
-            PhiType::Generic(_) => Ok(I64)
+            PhiType::Generic(_) => Ok(I64),
         }
     }
     pub fn to_string(&self) -> String {
@@ -109,6 +110,7 @@ impl PhiType {
         other: PhiType,
     ) -> Result<(), PhiError> {
         match &self {
+            PhiType::Generic(_) => Ok(()),
             _ => {
                 if *self == other {
                     Ok(())

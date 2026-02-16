@@ -61,6 +61,7 @@ pub fn parse_function(input: &str) -> IResult<&str, PhiFunc> {
             tag("func"),
             multispace1,
             parse_identifier,
+            opt(parse_components),
             tag("("),
             parse_parameters,
             tag(")"),
@@ -69,9 +70,10 @@ pub fn parse_function(input: &str) -> IResult<&str, PhiFunc> {
             multispace0,
             parse_block,
         )),
-        |(_, _, name, _, params, _, _, return_type, _, block)| {
+        |(_, _, name,components, _, params, _, _, return_type, _, block)| {
             PhiFunc::new(
                 name,
+                components.unwrap_or(vec![]),
                 params,
                 return_type.unwrap_or(PhiType::Void),
                 block,
@@ -645,10 +647,20 @@ pub fn parse_unary_expr(input: &str) -> IResult<&str, PhiExpr> {
             |(_, _, type_)| PhiExpr::NewInit(Box::new(type_)),
         ),
         map(
+            tuple((parse_int, multispace0, tag("as"), multispace0, parse_type)),
+            |(value, _, _, _, type_)| PhiExpr::As(type_, value),
+        ),
+        map(
             tuple((tag("@"), multispace0, parse_primary_expr)),
             |(_, _, expr)| PhiExpr::Write(Box::new(expr)),
         ),
     ))(input)
+}
+pub fn parse_int(input: &str) -> IResult<&str, i64> {
+    map(
+        digit1,
+        |digit_str: &str| digit_str.parse::<i64>().unwrap(),
+    )(input)
 }
 pub fn parse_ternary_expr(input: &str) -> IResult<&str, PhiExpr> {
     alt((parse_comparison_range_expr, parse_select_expr))(input)
@@ -1020,18 +1032,19 @@ pub fn parse_enum_initialize(input: &str) -> IResult<&str, PhiExpr> {
     )(input)
 }
 pub fn parse_construct(input: &str) -> IResult<&str, PhiExpr> {
-    map(
-        tuple((
+        map(
+            tuple((
             tag("new"),
             multispace1,
             parse_identifier,
+            opt(parse_type_args),
             tag("("),
             multispace0,
             parse_expressions,
             multispace0,
             tag(")"),
         )),
-        |(_, _, identifier, _, _, expr, _, _)| PhiExpr::Construct(identifier, expr),
+        |(_, _, identifier, type_args, _, _, expr, _, _)| PhiExpr::Construct(identifier, type_args.unwrap_or(vec![]), expr),
     )(input)
 }
 pub fn parse_parentheses(input: &str) -> IResult<&str, PhiExpr> {
@@ -1174,13 +1187,14 @@ pub fn parse_direct_call(input: &str) -> IResult<&str, PhiExpr> {
     map(
         tuple((
             parse_identifier,
+            opt(parse_type_args),
             tag("("),
             multispace0,
             parse_arguments,
             multispace0,
             tag(")"),
         )),
-        |(name, _, _, args, _, _)| PhiExpr::Call(name, args),
+        |(name,types, _, _, args, _, _)| PhiExpr::Call(name, types.unwrap_or(vec![]), args),
     )(input)
 }
 pub fn parse_obj_call(input: &str) -> IResult<&str, PhiExpr> {
