@@ -350,7 +350,8 @@ impl PhiStmt {
             ));
         }
         match var.type_decl {
-            PhiType::Class(class_name) => {
+            PhiType::Class(class_name, vec) => {
+                let class_name = if vec.is_empty() { class_name.clone() } else { format!("{}<{}>", class_name.clone(), vec.iter().map(|arg| arg.to_string()).collect::<Vec<String>>().join(",")) };
                 let class = compiler.get_class(class_name)?;
                 let field = class.offset(compiler, property)?;
                 field.0.type_.is_type(

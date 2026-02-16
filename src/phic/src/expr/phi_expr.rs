@@ -10,9 +10,11 @@ use crate::func::phi_context::{PhiFuncContext, get_function_reference};
 use crate::sym::phi_var::PhiVar;
 use crate::types::phi_type::PhiType;
 use cranelift::frontend::FunctionBuilder;
+use cranelift::prelude::isa::CallConv;
 use cranelift::prelude::types::{F32, F64, I8, I16, I32, I64};
-use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind};
+use cranelift::prelude::{AbiParam, FloatCC, InstBuilder, IntCC, MemFlags, Signature, StackSlotData, StackSlotKind};
 use cranelift_jit::JITModule;
+use cranelift_module::{Linkage, Module};
 use indexmap::IndexMap;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -27,9 +29,10 @@ pub enum PhiExpr {
     Int64(i64),
     String(String),
 
-    As(PhiType,i64),
-    NewUninit(PhiType),
-    NewInit(Box<PhiExpr>),
+    As(PhiType, i64),
+    New(PhiType),
+    NewWrite(Box<PhiExpr>),
+    NewSized(PhiType, Box<PhiExpr>),
     Write(Box<PhiExpr>),
     Qualifier(String),
     RefQualifier(String),
@@ -38,9 +41,9 @@ pub enum PhiExpr {
     OffsetQualifier(String, Box<PhiExpr>),
     Span(Vec<PhiExpr>),
     Call(String, Vec<PhiType>, Vec<PhiArg>),
-    Initialize(String,Vec<PhiType>, Vec<PhiExpr>),
+    Initialize(String, Vec<PhiType>, Vec<PhiExpr>),
     EnumInitialize(String, String, Vec<PhiExpr>),
-    Construct(String,Vec<PhiType>, Vec<PhiExpr>),
+    Construct(String, Vec<PhiType>, Vec<PhiExpr>),
     CallVirtual(String, String, Vec<PhiArg>),
     PropertyQualifier(String, String),
     Add(Box<PhiExpr>, Box<PhiExpr>),
@@ -65,6 +68,7 @@ pub enum PhiExpr {
     Shl(Box<PhiExpr>, Box<PhiExpr>),
     Shr(Box<PhiExpr>, Box<PhiExpr>),
     Not(Box<PhiExpr>),
+    Neg(Box<PhiExpr>),
 
     Select(Box<PhiExpr>, Box<PhiExpr>, Box<PhiExpr>),
 }
@@ -149,16 +153,108 @@ pub fn compile_call(
         Ok(PhiValue::new(builder.ins().iconst(I64, 0), PhiType::Void))
     }
 }
+pub fn compile_intrinsic_call(
+    compiler: &mut PhiCompiler,
+    module: &mut JITModule,
+    context: &mut PhiFuncContext,
+    builder: &mut FunctionBuilder,
+    string: String,
+    args: Vec<PhiArg>,
+) -> Result<PhiValue, PhiError> {
+    let func = compiler.intrinsics.get(&string).unwrap().clone();
+    let mut arguments = Vec::new();
+    let mut signature = Signature::new(CallConv::WindowsFastcall);
+    signature.returns.push(AbiParam::new(func.return_type.clone().to_raw()?));
+    if func.parameters.len() < args.len() {
+        return Err(PhiError::new(
+            format!(
+                "Function '{}' takes {} arguments, but {} arguments were provided",
+                string,
+                func.parameters.len(),
+                args.len()
+            ),
+            PhiErrorType::InvalidArgument,
+        ));
+    }
+    for (i, param) in func.parameters.iter().enumerate() {
+        if let Some(arg) = args.get(i) {
+            match arg {
+                PhiArg::Expr(expr) => {
+                    let default_value = expr.compile_expr(compiler, module, context, builder)?;
+                    param.is_type(
+                        compiler,
+                        &mut context.symbols,
+                        builder,
+                        default_value.type_decl,
+                    )?;
+                    arguments.push(default_value.value);
+                    signature.params.push(AbiParam::new(param.to_raw()?));
+                }
+                PhiArg::Var(name) => match param.clone() {
+                    PhiType::Ref(ptr_type) => {
+                        let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                            StackSlotKind::ExplicitSlot,
+                            ptr_type.size(compiler)?,
+                            1,
+                        ));
+                        let addr = builder.ins().stack_addr(I64, slot, 0);
+                        context
+                            .symbols
+                            .insert_var(&name, PhiVar::new(*ptr_type, slot, true));
+                        arguments.push(addr);
+                    }
+                    _ => {}
+                },
+            }
+        } else {
+            return Err(PhiError::new(
+                format!(
+                    "Function '{}' takes {} arguments, but {} arguments were provided",
+                    string,
+                    func.parameters.len(),
+                    args.len()
+                ),
+                PhiErrorType::InvalidArgument,
+            ));
+        }
+    }
+    let func_id = module.declare_function(&func.name, Linkage::Import, &signature).unwrap();
+    let func_ref = module.declare_func_in_func(func_id, builder.func);
+    let call = builder.ins().call(func_ref, &arguments);
+    let ssa = builder.inst_results(call);
 
+    if ssa.len() > 0 {
+        Ok(PhiValue::new(ssa[0], func.return_type))
+    } else {
+        Ok(PhiValue::new(builder.ins().iconst(I64, 0), PhiType::Void))
+    }
+}
 impl PhiExpr {
-    pub fn pass_types(&mut self, compiler: &PhiCompiler, type_map: IndexMap<String,PhiType>) -> Result<(), PhiError> {
+    pub fn pass_types(
+        &mut self,
+        compiler: &PhiCompiler,
+        type_map: IndexMap<String, PhiType>,
+    ) -> Result<(), PhiError> {
         match self {
-            
-            PhiExpr::NewUninit(type_decl) => {
+            PhiExpr::New(type_decl) => {
                 compiler.pass_types(type_decl, type_map)?;
+            }
+            PhiExpr::NewSized(type_decl, size_expr) => {
+                compiler.pass_types(type_decl, type_map.clone())?;
+                size_expr.pass_types(compiler, type_map)?;
             }
             PhiExpr::As(type_decl, _) => {
                 compiler.pass_types(type_decl, type_map)?;
+            }
+            PhiExpr::Call(_, types, args) => {
+                for type_decl in types {
+                    compiler.pass_types(type_decl, type_map.clone())?;
+                }
+            }
+            PhiExpr::Initialize(_, types, args) => {
+                for type_decl in types {
+                    compiler.pass_types(type_decl, type_map.clone())?;
+                }
             }
             PhiExpr::Add(left, right) => {
                 left.pass_types(compiler, type_map.clone())?;
@@ -305,31 +401,28 @@ impl PhiExpr {
             PhiExpr::String(string) => {
                 self.compile_string(compiler, module, context, builder, string)
             }
-            PhiExpr::As(type_, value) => {
-                match type_{
-                    PhiType::Float32 => {
-                        let ssa = builder.ins().iconst(I64, *value);
-                        let float = builder.ins().fcvt_from_sint(F32, ssa);
-                        Ok(PhiValue::new(float, PhiType::Float32))
-                    }
-                    PhiType::Float64 => {
-                        let ssa = builder.ins().iconst(I64, *value);
-                        let float = builder.ins().fcvt_from_sint(F64, ssa);
-                        Ok(PhiValue::new(float, PhiType::Float64))
-                    }
-                    _ =>{
-                        let ssa = builder.ins().iconst(type_.to_raw()?, *value);
-                        Ok(PhiValue::new(ssa, type_.clone()))
-                    }
-
+            PhiExpr::As(type_, value) => match type_ {
+                PhiType::Float32 => {
+                    let ssa = builder.ins().iconst(I64, *value);
+                    let float = builder.ins().fcvt_from_sint(F32, ssa);
+                    Ok(PhiValue::new(float, PhiType::Float32))
                 }
-            }
-            PhiExpr::NewUninit(type_) => {
+                PhiType::Float64 => {
+                    let ssa = builder.ins().iconst(I64, *value);
+                    let float = builder.ins().fcvt_from_sint(F64, ssa);
+                    Ok(PhiValue::new(float, PhiType::Float64))
+                }
+                _ => {
+                    let ssa = builder.ins().iconst(type_.to_raw()?, *value);
+                    Ok(PhiValue::new(ssa, type_.clone()))
+                }
+            },
+            PhiExpr::New(type_) => {
                 let size = builder.ins().iconst(I64, type_.size(compiler)? as i64);
                 let ptr = call_phi_alloc(compiler, module, builder, size);
                 Ok(PhiValue::new(ptr, PhiType::Ptr(Box::new(type_.clone()))))
             }
-            PhiExpr::NewInit(type_) => {
+            PhiExpr::NewWrite(type_) => {
                 let value = type_.compile_expr(compiler, module, context, builder)?;
                 let size = builder
                     .ins()
@@ -339,6 +432,16 @@ impl PhiExpr {
                 Ok(PhiValue::new(
                     ptr,
                     PhiType::Ptr(Box::new(value.type_decl.clone())),
+                ))
+            }
+            PhiExpr::NewSized(type_, size_expr) => {
+                let size_value = size_expr.compile_expr(compiler, module, context, builder)?;
+                let element_size = type_.size(compiler)? as i64;
+                let total_size = builder.ins().imul_imm(size_value.value, element_size);
+                let ptr = call_phi_alloc(compiler, module, builder, total_size);
+                Ok(PhiValue::new(
+                    ptr,
+                    PhiType::Span(Box::new(type_.clone())),
                 ))
             }
             PhiExpr::Write(expr) => {
@@ -398,7 +501,8 @@ impl PhiExpr {
                 match var.type_decl.clone() {
                     PhiType::Span(ref_type) => {
                         let ssa = builder.ins().stack_load(I64, var.slot, 0);
-                        let element_size = builder.ins().iconst(I64, ref_type.size(compiler)? as i64);
+                        let element_size =
+                            builder.ins().iconst(I64, ref_type.size(compiler)? as i64);
                         let byte_offset = builder.ins().imul(offset_value.value, element_size);
                         let offset_ptr = builder.ins().iadd(ssa, byte_offset);
                         let load =
@@ -452,30 +556,50 @@ impl PhiExpr {
                 Ok(PhiValue::new(ptr, PhiType::Span(Box::new(type_))))
             }
             PhiExpr::Call(string, types, args) => {
-                let string = if types.len() > 0 {
-                    format!("{}<{}>", string, types.iter().map(|t| t.to_string()).collect::<Vec<_>>().join("_"))
+                if compiler.intrinsics.contains_key(string) {
+                    compile_intrinsic_call(compiler, module, context, builder, string.clone(), args.clone())
                 } else {
-                    string.to_string()
-                };
-                if compiler
-                    .modules
-                    .last()
-                    .unwrap()
-                    .functions
-                    .contains_key(&string)
-                {
-                    let func = compiler.get_function(string.to_string())?;
-                    compile_call(compiler, module, context, builder, func.name, args.clone())
-                } else {
-                    return Err(PhiError::new(
-                        format!("Function '{}' not found", string),
-                        PhiErrorType::InvalidIdentifier,
-                    ));
+                    let string = if types.len() > 0 {
+                        format!(
+                            "{}<{}>",
+                            string,
+                            types
+                                .iter()
+                                .map(|t| t.to_string())
+                                .collect::<Vec<_>>()
+                                .join("_")
+                        )
+                    } else {
+                        string.to_string()
+                    };
+                    if compiler
+                        .modules
+                        .last()
+                        .unwrap()
+                        .functions
+                        .contains_key(&string)
+                    {
+                        let func = compiler.get_function(string.to_string())?;
+                        compile_call(compiler, module, context, builder, func.name, args.clone())
+                    } else {
+                        return Err(PhiError::new(
+                            format!("Function '{}' not found", string),
+                            PhiErrorType::InvalidIdentifier,
+                        ));
+                    }
                 }
             }
-            PhiExpr::Initialize(name,types, args) => {
+            PhiExpr::Initialize(name, types, args) => {
                 let class_name = if types.len() > 0 {
-                    format!("{}<{}>", name, types.iter().map(|t| t.to_string()).collect::<Vec<_>>().join("_"))
+                    format!(
+                        "{}<{}>",
+                        name,
+                        types
+                            .iter()
+                            .map(|t| t.to_string())
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
                 } else {
                     name.to_string()
                 };
@@ -494,7 +618,7 @@ impl PhiExpr {
                         .ins()
                         .iadd_imm(offset, value.type_decl.size(compiler)? as i64);
                 }
-                Ok(PhiValue::new(ptr, PhiType::Class(name.to_string())))
+                Ok(PhiValue::new(ptr, PhiType::Class(name.to_string(), types.to_vec())))
             }
             PhiExpr::EnumInitialize(enum_name, variant_name, args) => {
                 let enum_ = compiler.get_enum(enum_name.to_string())?;
@@ -515,7 +639,7 @@ impl PhiExpr {
                 }
                 Ok(PhiValue::new(ptr, PhiType::Enum(enum_name.to_string())))
             }
-            PhiExpr::Construct(name, types,args) => {
+            PhiExpr::Construct(name, types, args) => {
                 let mut arguments = vec![];
                 for arg in args {
                     arguments.push(
@@ -525,7 +649,15 @@ impl PhiExpr {
                     );
                 }
                 let class_name = if types.len() > 0 {
-                    format!("{}<{}>", name, types.iter().map(|t| t.to_string()).collect::<Vec<_>>().join("_"))
+                    format!(
+                        "{}<{}>",
+                        name,
+                        types
+                            .iter()
+                            .map(|t| t.to_string())
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
                 } else {
                     name.to_string()
                 };
@@ -543,7 +675,20 @@ impl PhiExpr {
             PhiExpr::CallVirtual(name, method, args) => {
                 let object_value = context.symbols.get_var(name)?;
                 match object_value.type_decl.clone() {
-                    PhiType::Class(class_name) => {
+                    PhiType::Class(class_name, vec) => {
+                        let class_name = if vec.is_empty() {
+                            class_name.clone()
+                        } else {
+                            format!(
+                                "{}<{}>",
+                                class_name,
+                                vec.iter()
+                                    .map(|t| t.to_string())
+                                    .collect::<Vec<_>>()
+                                    .join("_")
+                            )
+                        };
+                        
                         let method_name = format!("{}.{}", class_name, method);
                         let method = compiler.get_function(method_name.clone())?;
                         let mut new_args = vec![PhiArg::Expr(PhiExpr::Qualifier(name.clone()))];
@@ -570,7 +715,19 @@ impl PhiExpr {
             PhiExpr::PropertyQualifier(object, property) => {
                 let object_value = context.symbols.get_var(object)?;
                 match object_value.type_decl.clone() {
-                    PhiType::Class(class_name) => {
+                    PhiType::Class(class_name, vec) => {
+                        let class_name = if vec.is_empty() {
+                            class_name.clone()
+                        } else {
+                            format!(
+                                "{}<{}>",
+                                class_name,
+                                vec.iter()
+                                    .map(|t| t.to_string())
+                                    .collect::<Vec<_>>()
+                                    .join(",")
+                            )
+                        };
                         let class = compiler.get_class(class_name)?;
                         let field = class.offset(compiler, property)?;
                         let ptr = builder.ins().stack_load(I64, object_value.slot, 0);
@@ -926,11 +1083,9 @@ impl PhiExpr {
                             .ins()
                             .fcmp(FloatCC::Equal, left_value.value, right_value.value)
                     }
-                    _ => {
-                        builder
-                            .ins()
-                            .icmp(IntCC::Equal, left_value.value, right_value.value)
-                    }
+                    _ => builder
+                        .ins()
+                        .icmp(IntCC::Equal, left_value.value, right_value.value),
                 };
                 Ok(PhiValue::new(ssa, PhiType::Bool))
             }
@@ -949,11 +1104,9 @@ impl PhiExpr {
                             .ins()
                             .fcmp(FloatCC::NotEqual, left_value.value, right_value.value)
                     }
-                    _ => {
-                        builder
-                            .ins()
-                            .icmp(IntCC::NotEqual, left_value.value, right_value.value)
-                    }
+                    _ => builder
+                        .ins()
+                        .icmp(IntCC::NotEqual, left_value.value, right_value.value),
                 };
                 Ok(PhiValue::new(ssa, PhiType::Bool))
             }
@@ -1021,6 +1174,23 @@ impl PhiExpr {
                 let value = expr.compile_expr(compiler, module, context, builder)?;
                 let ssa = builder.ins().bnot(value.value);
                 Ok(PhiValue::new(ssa, value.type_decl.clone()))
+            }
+            PhiExpr::Neg(expr) => {
+                let value = expr.compile_expr(compiler, module, context, builder)?;
+                match value.type_decl {
+                    PhiType::Int8 | PhiType::Int16 | PhiType::Int32 | PhiType::Int64 => {
+                        let ssa = builder.ins().ineg(value.value);
+                        Ok(PhiValue::new(ssa, value.type_decl.clone()))
+                    }
+                    PhiType::Float32 | PhiType::Float64 => {
+                        let ssa = builder.ins().fneg(value.value);
+                        Ok(PhiValue::new(ssa, value.type_decl.clone()))
+                    }
+                    _ => Err(PhiError::new(
+                        "Invalid type for not".to_string(),
+                        PhiErrorType::InvalidOperation,
+                    )),
+                }
             }
             PhiExpr::Select(cond, left, right) => {
                 let value = cond.compile_expr(compiler, module, context, builder)?;

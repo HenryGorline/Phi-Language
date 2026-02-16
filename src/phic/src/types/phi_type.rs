@@ -23,7 +23,7 @@ pub enum PhiType {
     Ref(Box<PhiType>),
     Ptr(Box<PhiType>),
     Span(Box<PhiType>),
-    Class(String),
+    Class(String,Vec<PhiType>),
     Enum(String),
     Generic(String),
 }
@@ -43,8 +43,9 @@ impl PhiType {
             PhiType::Ref(_) => Ok(8),
             PhiType::Ptr(_) => Ok(8),
             PhiType::Span(_) => Ok(8),
-            PhiType::Class(name) => {
-                let class = compiler.get_class(name.clone())?;
+            PhiType::Class(name,vec) => {
+                let class_name = if vec.is_empty() { name.clone() } else { format!("{}<{}>", name.clone(), vec.iter().map(|arg| arg.to_string()).collect::<Vec<String>>().join(",")) };
+                let class = compiler.get_class(class_name)?;
                 Ok(class.size(compiler)?)
             }
             PhiType::Enum(name) => {
@@ -70,7 +71,7 @@ impl PhiType {
             PhiType::Ref(_) => Ok(I64),
             PhiType::Ptr(_) => Ok(I64),
             PhiType::Span(_) => Ok(I64),
-            PhiType::Class(_) => Ok(I64),
+            PhiType::Class(_,_) => Ok(I64),
             PhiType::Enum(_) => Ok(I64),
             PhiType::Generic(_) => Ok(I64),
         }
@@ -95,7 +96,18 @@ impl PhiType {
             PhiType::Ref(pointer) => format!("ref {}", pointer.to_string()),
             PhiType::Ptr(pointer) => format!("&{}", pointer.to_string()),
             PhiType::Span(type_) => format!("[&]{}", type_.to_string()),
-            PhiType::Class(name) => format!("class {}", name),
+            PhiType::Class(name, args) => {
+                if args.is_empty() {
+                    format!("class {}", name)
+                } else {
+                    let args_str = args
+                        .iter()
+                        .map(|arg| arg.to_string())
+                        .collect::<Vec<String>>()
+                        .join(", ");
+                    format!("class {}<{}>", name, args_str)
+                }
+            }
             PhiType::Enum(name) => format!("enum {}", name),
             PhiType::Generic(name) => format!("{}", name),
         };

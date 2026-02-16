@@ -33,7 +33,7 @@ impl PhiImpl {
             block.statements.push(PhiStmt::VarDecl(String::from("this"),PhiExpr::Initialize(name.clone(),vec![],vec![])));
             block.statements.extend(constructor.block.statements.clone());
             block.statements.push(PhiStmt::Return(Some(PhiExpr::Qualifier(String::from("this")))));
-            let mut func = PhiFunc::new(format!("{}.New_{}",name.clone(),constructor.parameters.iter().map(|param|param.type_.to_string()).collect::<Vec<_>>().join("_")),vec![],constructor.parameters.clone(),PhiType::Class(name.clone()),block,PhiFuncType::Default);
+            let mut func = PhiFunc::new(format!("{}.New_{}",name.clone(),constructor.parameters.iter().map(|param|param.type_.to_string()).collect::<Vec<_>>().join(",")),vec![],constructor.parameters.clone(),PhiType::Class(name.clone(), vec![]),block,PhiFuncType::Default);
             compiler.declare_function(module,&mut func,PhiContextType::Global)?;
         }
         for func in &self.funcs {
@@ -41,7 +41,7 @@ impl PhiImpl {
             let mut parameters = vec![];
             parameters.push(PhiParameter::new(
                 String::from("this"),
-                PhiType::Class(name.clone()),
+                PhiType::Class(name.clone(), vec![]),
                 true,
                 None,
             ));

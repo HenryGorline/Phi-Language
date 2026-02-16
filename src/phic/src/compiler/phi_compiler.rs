@@ -1,3 +1,4 @@
+use crate::compiler::phi_intrinsic::PhiIntrinsic;
 use crate::compiler::phi_module::{PhiDecl, PhiModule};
 use crate::error::phi_error::{PhiError, PhiErrorType};
 use crate::func::phi_func::PhiFunc;
@@ -19,7 +20,7 @@ use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 
-use crate::compiler::phi_runtime::{phi_alloc, phi_reference, phi_release};
+use crate::compiler::phi_runtime::{phi_alloc, phi_print, phi_reference, phi_release};
 use crate::func::phi_context::{PhiContextType, PhiFuncContext};
 
 pub struct PhiCompiler {
@@ -27,6 +28,7 @@ pub struct PhiCompiler {
     pub modules: Vec<PhiModule>,
 
     pub type_registry: IndexMap<String, PhiType>,
+    pub intrinsics: IndexMap<String, PhiIntrinsic>,
 }
 pub fn generate_type_combinations(types: &[PhiType], count: usize) -> Vec<Vec<PhiType>> {
     if count == 0 {
@@ -61,7 +63,12 @@ impl PhiCompiler {
                 (String::from("int32"), PhiType::Int32),
                 (String::from("int64"), PhiType::Int64),
             ]),
+            intrinsics: IndexMap::new(),
         }
+    }
+    pub fn register_intrinsic(&mut self, builder: &mut JITBuilder, intrinsic: PhiIntrinsic) {
+        builder.symbol(&intrinsic.name, intrinsic.ptr);
+        self.intrinsics.insert(intrinsic.name.clone(), intrinsic);
     }
     pub fn builder_of(&mut self) -> JITModule {
         let mut flag_builder = settings::builder();
@@ -77,7 +84,12 @@ impl PhiCompiler {
         builder.symbol("phi_alloc", phi_alloc as *const u8);
         builder.symbol("phi_reference", phi_reference as *const u8);
         builder.symbol("phi_release", phi_release as *const u8);
-
+        self.register_intrinsic(&mut builder, PhiIntrinsic::new(
+            "Print".to_string(),
+            vec![PhiType::Char],
+            PhiType::Void,
+            phi_print as *const u8,
+        ));
         JITModule::new(builder)
     }
     pub fn pass_function_components(&mut self, module: &mut JITModule) -> Result<(), PhiError> {
@@ -217,6 +229,12 @@ impl PhiCompiler {
             PhiType::Generic(name) => {
                 if let Some(replacement) = type_map.get(name) {
                     *type_mut = replacement.clone();
+                }
+                Ok(())
+            }
+            PhiType::Class(_, vec) => {
+                for arg in vec.iter_mut() {
+                    self.pass_types(arg, type_map.clone())?;
                 }
                 Ok(())
             }
@@ -369,7 +387,7 @@ impl PhiCompiler {
         }
         module.classes.insert(class.name.clone(), class.clone());
         class.implementation.setup(self, jit, class.name.clone())?;
-        self.register_type(PhiType::Class(class.name.clone()), jit)?;
+        self.register_type(PhiType::Class(class.name.clone(),vec![]), jit)?;
         Ok(())
     }
     pub fn define_enum(&mut self, jit: &mut JITModule, enum_: &PhiEnum) -> Result<(), PhiError> {

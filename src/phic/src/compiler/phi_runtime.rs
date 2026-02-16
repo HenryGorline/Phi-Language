@@ -85,7 +85,11 @@ pub extern "C" fn phi_throw(msg: *mut i64) {
         std::process::exit(1);
     }
 }
+#[unsafe(no_mangle)]
+pub extern "C" fn phi_print(char: i8) {
+    print!("{}", char as u8 as char);
 
+}
 #[unsafe(no_mangle)]
 pub extern "C" fn phi_write_bool(heap:*mut PhiHeap,value:bool) -> *mut i64 {
     unsafe {

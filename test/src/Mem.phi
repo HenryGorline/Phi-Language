@@ -1,0 +1,46 @@
+module Std.Mem{
+    func Alloc<type T>(int64 length) [&]T {
+        return &new [T;length];
+    }
+    func Realloc<type T>([&]T ptr, int64 length) [&]T {
+        var newPtr = &new [T;length];
+        delete ptr;
+        return newPtr;
+    }
+    class Slice<type T>([&]T ptr, int64 length){
+        new([&]T ptr){
+            this.ptr = ptr;
+            var length = 0;
+            for(ptr[length] != (0 as T)){
+                length = length + 1;
+            }
+            this.length = length;
+        }
+        new(int64 length){
+            this.ptr = &new [T;length];
+            this.length = length;
+        }
+        func Get(int64 index) T {
+            var ptr = this.ptr;
+            return ptr[index];
+        }
+        func Set(int64 index, T value){
+            var ptr = this.ptr;
+            ptr[index] = value;
+        }
+        func Copy(class Slice<T> dest){
+            var i = 0;
+            for(i < this.length){
+                var ptr = this.ptr;
+                var destPtr = this.ptr;
+                destPtr[i] = ptr[i];
+                i = i + 1;
+            }
+        }
+    }
+    func Main() int64 {
+        var slice = new Slice<int64>(1);
+        slice.Set(0,20);
+        return slice.Get(0);
+    }
+}

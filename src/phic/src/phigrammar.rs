@@ -31,7 +31,7 @@ pub fn parse_module(code: &str) -> IResult<&str, (String, Vec<PhiDecl>)> {
         tuple((
             tag("module"),
             multispace1,
-            parse_identifier,
+            parse_module_identifier,
             multispace0,
             tag("{"),
             multispace0,
@@ -41,6 +41,9 @@ pub fn parse_module(code: &str) -> IResult<&str, (String, Vec<PhiDecl>)> {
         )),
         |(_, _, name, _, _, _, decls, _, _)| (name, decls),
     )(code)
+}
+pub fn parse_module_identifier(code: &str) -> IResult<&str, String> { 
+    separated_list1(tuple((multispace0, tag("."), multispace0)), parse_identifier)(code).map(|(next_input, identifiers)| (next_input, identifiers.join(".")))
 }
 pub fn parse_module_decl(code: &str) -> IResult<&str, PhiDecl> {
     alt((
@@ -211,7 +214,7 @@ pub fn parse_type(input: &str) -> IResult<&str, PhiType> {
         map(tuple((tag("[&]"), parse_type)), |(_, ty)| {
             PhiType::Span(Box::new(ty))
         }),
-        map(tuple((tag("class"), multispace1, parse_identifier)), |(_, _, name)| PhiType::Class(name)),
+        map(tuple((tag("class"), multispace1, parse_identifier,opt(parse_type_args))), |(_, _, name, args)| PhiType::Class(name, args.unwrap_or(vec![]))),
         map(tuple((tag("enum"), multispace1, parse_identifier)), |(_, _, name)| PhiType::Enum(name)),
         map(tag("bool"), |_| PhiType::Bool),
         map(tag("char"), |_| PhiType::Char),
@@ -640,11 +643,19 @@ pub fn parse_unary_expr(input: &str) -> IResult<&str, PhiExpr> {
     alt((
         map(
             tuple((tag("&new"), multispace1, parse_type)),
-            |(_, _, type_)| PhiExpr::NewUninit(type_),
+            |(_, _, type_)| PhiExpr::New(type_),
         ),
         map(
             tuple((tag("&new"), multispace1, parse_primary_expr)),
-            |(_, _, type_)| PhiExpr::NewInit(Box::new(type_)),
+            |(_, _, type_)| PhiExpr::NewWrite(Box::new(type_)),
+        ),
+        map(
+            tuple((tag("&new"), multispace1, tag("["),parse_type,tag(";"),parse_expr,tag("]"))),
+            |(_, _, _, type_, _, expr, _)| PhiExpr::NewSized(type_, Box::new(expr)),
+        ),
+        map(
+            tuple((tag("-"), multispace0, parse_primary_expr)),
+            |(_, _, expr)| PhiExpr::Neg(Box::new(expr)),
         ),
         map(
             tuple((parse_int, multispace0, tag("as"), multispace0, parse_type)),
