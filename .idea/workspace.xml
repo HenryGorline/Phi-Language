@@ -8,6 +8,9 @@
       <package file="$PROJECT_DIR$/src/phic">
         <feature name="default" enabled="true" />
       </package>
+      <package file="$PROJECT_DIR$/src/phic-ir">
+        <feature name="default" enabled="true" />
+      </package>
       <package file="$PROJECT_DIR$/src/phip">
         <feature name="default" enabled="true" />
       </package>
@@ -18,16 +21,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_value.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_intrinsic.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_intrinsic.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_runtime.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/object/phi_impl.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/stmt/phi_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/types/phi_type.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/test/src/Class.phi" beforeDir="false" afterPath="$PROJECT_DIR$/test/src/Mem.phi" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -139,9 +143,9 @@
       <command value="cargo build --package phiruntime" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run phip">
-    <configuration name="Run phic" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="run --package phic --bin phic" />
+  <component name="RunManager" selected="Cargo.Run phic-ir">
+    <configuration name="Run phic-ir" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package phic-ir --bin phic-ir" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -228,12 +232,19 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
+    <list>
+      <item itemvalue="Cargo.build" />
+      <item itemvalue="Cargo.Run phic-ir" />
+      <item itemvalue="Cargo.Run phip" />
+      <item itemvalue="Cargo.Run ule-vm-default" />
+      <item itemvalue="Cargo.Tests in 'phiruntime'" />
+    </list>
     <recent_temporary>
       <list>
+        <item itemvalue="Cargo.Run phic-ir" />
         <item itemvalue="Cargo.Run phip" />
         <item itemvalue="Cargo.build" />
         <item itemvalue="Cargo.Tests in 'phiruntime'" />
-        <item itemvalue="Cargo.Run phic" />
         <item itemvalue="Cargo.Run ule-vm-default" />
       </list>
     </recent_temporary>
@@ -314,6 +325,7 @@
       <workItem from="1771208521767" duration="4789000" />
       <workItem from="1771217304768" duration="2190000" />
       <workItem from="1771271216168" duration="3977000" />
+      <workItem from="1771362031970" duration="4003000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -467,13 +479,8 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs</url>
-          <line>383</line>
+          <line>248</line>
           <option name="timeStamp" value="6" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/phic/src/expr/phi_expr.rs</url>
-          <line>903</line>
-          <option name="timeStamp" value="7" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

@@ -1,5 +1,5 @@
 use std::{
-    alloc::{Layout, alloc, alloc_zeroed, dealloc},
+    alloc::{Layout, alloc_zeroed, dealloc},
     collections::HashMap,
     ptr::NonNull,
 };
