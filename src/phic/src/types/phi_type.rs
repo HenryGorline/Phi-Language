@@ -122,6 +122,47 @@ impl PhiType {
         other: PhiType,
     ) -> Result<(), PhiError> {
         match &self {
+            PhiType::Class(name,types) => {
+                match other.clone(){
+                    PhiType::Class(other_name,other_types) => {
+                        let self_format = if types.is_empty() {
+                            name.clone()
+                        } else {
+                            format!("{}<{}>", name, types.iter().map(|t| t.to_string()).collect::<Vec<String>>().join(", "))
+                        };
+                        let other_format = if other_types.is_empty() {
+                            other_name.clone()
+                        } else {
+                            format!("{}<{}>", other_name, other_types.iter().map(|t| t.to_string()).collect::<Vec<String>>().join(", "))
+                        };
+
+                        if self_format != other_name && other_format != name.clone() {
+                            Err(PhiError::new(
+                                format!(
+                                    "Type {} is not assignable to type {}",
+                                    self_format,
+                                    other.to_string()
+                                ),
+                                PhiErrorType::InvalidOperation,
+                            ))
+                        }
+                        else {
+                            Ok(())
+                        }
+
+                    }
+                    _ => {
+                        Err(PhiError::new(
+                            format!(
+                                "Type {} is not assignable to type {}",
+                                self.to_string(),
+                                other.to_string()
+                            ),
+                            PhiErrorType::InvalidOperation,
+                        ))
+                    }
+                }
+            }
             PhiType::Generic(_) => Ok(()),
             _ => {
                 if *self == other {

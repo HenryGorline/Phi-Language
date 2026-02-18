@@ -28,19 +28,36 @@ module Std.Mem{
             var ptr = this.ptr;
             ptr[index] = value;
         }
-        func Copy(class Slice<T> dest){
+    }
+    class String(class Slice<char> chars){
+        new([&]char chars){
+            this.chars = new Slice<char>(chars);
+        }
+        func At(int64 index) char {
+            var chars = this.chars;
+            return chars.Get(index);
+        }
+        func Append(class String string) class String {
+            var srcChars = this.chars;
+            var destChars = string.chars;
+            var length = srcChars.length + destChars.length;
+            var span = &new [char;length];
+
             var i = 0;
-            for(i < this.length){
-                var ptr = this.ptr;
-                var destPtr = this.ptr;
-                destPtr[i] = ptr[i];
-                i = i + 1;
+            var j = 0;
+            for(i < srcChars.length; i = i + 1;){
+                span[i] = srcChars.Get(i);
             }
+            for(j < destChars.length; j = j + 1;){
+                span[srcChars.length + j] = destChars.Get(j);
+            }
+            return new String(span);
         }
     }
-    func Main() int64 {
-        var slice = new Slice<int64>(1);
-        slice.Set(0,20);
-        return slice.Get(0);
+    func Main() char {
+        var string1 = new String(&['h','i']);
+        var string2 = new String(&['t']);
+        var string3 = string1.Append(string2);
+        return string3.At(2);
     }
 }
