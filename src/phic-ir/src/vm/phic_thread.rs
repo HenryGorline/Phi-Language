@@ -11,10 +11,12 @@ use crate::{
     types::phic_type::PhiCType,
     vm::{phic_segment::PhiCSegment},
 };
-use crate::mem::phic_stack_slot::PhiCStackSlot;
+use crate::vm::mem::phic_slot::{PhiCSlot};
+use crate::types::phic_value::PhiCValue;
 
 pub struct PhiCThread<'a> {
-    pub slots: HashMap<PhiCIdentifier<'a>, PhiCStackSlot>,
+    pub stack: Vec<PhiCValue>,
+    pub slots: HashMap<PhiCIdentifier<'a>, PhiCSlot>,
     pub labels: HashMap<PhiCIdentifier<'a>, Block>,
     pub type_decl: &'a [PhiCType],
 
@@ -30,6 +32,7 @@ impl<'a> PhiCThread<'a> {
         segment: PhiCSegment<'a>,
     ) -> PhiCThread<'a> {
         PhiCThread {
+            stack: Vec::new(),
             slots: HashMap::new(),
             labels: HashMap::new(),
             segment,
