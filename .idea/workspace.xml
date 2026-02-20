@@ -18,20 +18,28 @@
         <feature name="default" enabled="true" />
       </package>
     </cargoProject>
+    <cargoProject FILE="$PROJECT_DIR$/src/phic-ir/src/func/Cargo.toml" />
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/mod.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_value.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/mem/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/mem/phic_stack_slot.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func_call.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/compiler/phi_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/mem/phi_heap.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/phigrammar.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -78,6 +86,7 @@
   </component>
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
+    &quot;Cargo.Run phic-ir.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.Run phic.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.Run phip.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.Run rml.executor&quot;: &quot;Run&quot;,
@@ -115,11 +124,11 @@
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\src" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-ir\src\vm" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\ule-mem\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language\src\phip" />
     </key>
   </component>
   <component name="RunAnythingCache">
@@ -326,6 +335,10 @@
       <workItem from="1771217304768" duration="2190000" />
       <workItem from="1771271216168" duration="3977000" />
       <workItem from="1771362031970" duration="4003000" />
+      <workItem from="1771442538890" duration="796000" />
+      <workItem from="1771449666062" duration="8692000" />
+      <workItem from="1771535237306" duration="1345000" />
+      <workItem from="1771538747504" duration="7502000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

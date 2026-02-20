@@ -1,3 +1,5 @@
+use cranelift::prelude::{Type, types::{F32, F64, I8, I16, I32, I64}};
+
 #[derive(Clone,Copy,Debug,PartialEq)]
 pub enum PhiCType{
     Bool,
@@ -10,7 +12,19 @@ pub enum PhiCType{
     Int64
 }
 impl PhiCType{
-    pub fn size(&self) -> u32 {
+    pub fn raw(&self) -> Type{
+        match self {
+            PhiCType::Bool => I8,
+            PhiCType::Char => I16,
+            PhiCType::Float32 => F32,
+            PhiCType::Float64 => F64,
+            PhiCType::Int8 => I8,
+            PhiCType::Int16 => I16,
+            PhiCType::Int32 => I32,
+            PhiCType::Int64 => I64
+        }
+    }
+    pub fn size(&self) -> usize{
         match self {
             PhiCType::Bool => 1,
             PhiCType::Char => 1,

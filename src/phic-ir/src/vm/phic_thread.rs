@@ -1,73 +1,67 @@
-use cranelift::prelude::{FunctionBuilder, InstBuilder, types::{I8, I16, I32, I64}};
+use std::collections::HashMap;
 
-use crate::{types::{phic_type::PhiCType, phic_value::PhiCValue}, vm::phic_instruction::PhiCInstruction};
+use cranelift::prelude::{Block, FunctionBuilder};
+use cranelift_jit::JITModule;
+use cranelift_module::Module;
 
-pub struct PhiCThread<'a>{
-    pub stack: Vec<PhiCValue>,
-    pub instructions: Vec<PhiCInstruction>,
-    
+use crate::vm::ir::phic_func_call::{PhiCIRFuncCall};
+use crate::vm::phic_vm::PhiCVM;
+use crate::vm::phic_vm_error::PhiCVMError;
+use crate::{
+    types::phic_type::PhiCType,
+    vm::{phic_segment::PhiCSegment},
+};
+use crate::mem::phic_stack_slot::PhiCStackSlot;
+
+pub struct PhiCThread<'a> {
+    pub slots: HashMap<&'a str, PhiCStackSlot>,
+    pub labels: HashMap<&'a str, Block>,
+    pub type_decl: &'a [PhiCType],
+
+    pub func_refs: HashMap<&'a str, PhiCIRFuncCall<'a>>,
     pub builder: FunctionBuilder<'a>,
-    pub pc: usize
+    pub segment: PhiCSegment<'a>,
+    pub pc: usize,
 }
-impl <'a> PhiCThread<'a> {
-    pub fn new(builder: FunctionBuilder<'a>) -> PhiCThread<'a> {
+impl<'a> PhiCThread<'a> {
+    pub fn new(
+        type_decl: &'a [PhiCType],
+        builder: FunctionBuilder<'a>,
+        segment: PhiCSegment<'a>,
+    ) -> PhiCThread<'a> {
         PhiCThread {
-            stack: Vec::new(),
-            instructions: Vec::new(),
+            slots: HashMap::new(),
+            labels: HashMap::new(),
+            segment,
+            type_decl,
+            func_refs: HashMap::new(),
             builder,
-            pc: 0
+            pc: 0,
         }
     }
-    pub fn compile(&mut self) { 
-        while self.pc < self.instructions.len() {
-            let instruction = self.instructions[self.pc].clone();
-            match instruction {
-                PhiCInstruction::LoadBool(b) => {
-                    let value = self.builder.ins().iconst(I8, b as i64);
-                    self.stack.push(PhiCValue::new(PhiCType::Bool, value));
-                }
-                PhiCInstruction::LoadChar(c) => {
-                    let value = self.builder.ins().iconst(I16, c as i64);
-                    self.stack.push(PhiCValue::new(PhiCType::Char, value));
-                }
-                PhiCInstruction::LoadFloat32(f) => {
-                    let value = self.builder.ins().f32const(f);
-                    self.stack.push(PhiCValue::new(PhiCType::Float32, value));
-                }
-                PhiCInstruction::LoadFloat64(f) => {
-                    let value = self.builder.ins().f64const(f);
-                    self.stack.push(PhiCValue::new(PhiCType::Float64, value));
-                }
-                PhiCInstruction::LoadInt8(i) => {
-                    let value = self.builder.ins().iconst(I8, i as i64);
-                    self.stack.push(PhiCValue::new(PhiCType::Int8, value));
-                }
-                PhiCInstruction::LoadInt16(i) => {
-                    let value = self.builder.ins().iconst(I16, i as i64);
-                    self.stack.push(PhiCValue::new(PhiCType::Int16, value));
-                }
-                PhiCInstruction::LoadInt32(i) => {
-                    let value = self.builder.ins().iconst(I32, i as i64);
-                    self.stack.push(PhiCValue::new(PhiCType::Int32, value));
-                }
-                PhiCInstruction::LoadInt64(i) => {
-                    let value = self.builder.ins().iconst(I64, i as i64);
-                    self.stack.push(PhiCValue::new(PhiCType::Int64, value));
-                }
-                PhiCInstruction::Drop => {
-                    if self.stack.last().is_some() {
-                        self.stack.pop();
-                    }
-                }
-                PhiCInstruction::Ret => {
-                    if let Some(value) = self.stack.pop() {
-                        self.builder.ins().return_(&[value.value]);
-                    } else {
-                        self.builder.ins().return_(&[]);
-                    }
-                }
-            }
+    pub fn get_func_call(
+        &mut self,
+        vm: &PhiCVM<'a>,
+        module: &mut JITModule,
+        name:&'a str,
+    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
+        if let Some(cached_reference) = self.func_refs.get(name) {
+            Ok(*cached_reference)
+        } else {
+            let id = vm.function_ids.get(name).ok_or(PhiCVMError::InvalidIdentifier)?;
+            let return_types = vm.functions.get(name).unwrap().return_types;
+            let reference = module.declare_func_in_func(*id, self.builder.func);
+            let call = PhiCIRFuncCall::new(reference,return_types);
+            self.func_refs.insert(name, call);
+            Ok(call)
+        }
+    }
+    pub fn compile(&mut self,vm:&PhiCVM<'a>, module: &mut JITModule) -> Result<(), PhiCVMError> {
+        while self.pc < self.segment.instructions.len() {
+            let instruction = self.segment.instructions[self.pc].clone();
+            instruction.execute(vm,module,self)?;
             self.pc += 1;
         }
+        Ok(())
     }
 }

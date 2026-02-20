@@ -61,7 +61,7 @@ pub fn parse_types(input: &str) -> IResult<&str, Vec<PhiType>> {
 pub fn parse_function(input: &str) -> IResult<&str, PhiFunc> {
     map(
         tuple((
-            tag("func"),
+            tag("ir"),
             multispace1,
             parse_identifier,
             opt(parse_components),
