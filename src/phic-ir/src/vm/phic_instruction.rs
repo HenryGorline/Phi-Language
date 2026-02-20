@@ -1,6 +1,7 @@
 use crate::mem::phic_stack_slot::PhiCStackSlot;
 use crate::types::phic_type::PhiCType;
 use crate::types::phic_value::PhiCValue;
+use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_thread::PhiCThread;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
@@ -10,39 +11,40 @@ use cranelift_jit::JITModule;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PhiCInstruction<'a> {
-    Slot(&'a str, usize),
+    Slot(PhiCIdentifier<'a>, usize),
 
-    LoadBool(&'a str, bool),
-    LoadChar(&'a str, char),
-    LoadFloat32(&'a str, f32),
-    LoadFloat64(&'a str, f64),
-    LoadInt8(&'a str, i64),
-    LoadInt16(&'a str, i64),
-    LoadInt32(&'a str, i64),
-    LoadInt64(&'a str, i64),
+    PushBool(PhiCIdentifier<'a>, bool),
+    PushChar(PhiCIdentifier<'a>, char),
+    PushFloat32(PhiCIdentifier<'a>, f32),
+    PushFloat64(PhiCIdentifier<'a>, f64),
+    PushInt8(PhiCIdentifier<'a>, i64),
+    PushInt16(PhiCIdentifier<'a>, i64),
+    PushInt32(PhiCIdentifier<'a>, i64),
+    PushInt64(PhiCIdentifier<'a>, i64),
 
-    Pop(&'a str, &'a str),
-    Count(&'a str, &'a str),
-    Copy(&'a str, &'a str),
-    Swap(&'a str, &'a str),
-    Get(&'a str, i64, &'a str),
-    Set(&'a str, i64, &'a str),
-    Drop(&'a str),
+    Pop(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Count(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Copy(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Swap(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Load(PhiCIdentifier<'a>, i64, PhiCIdentifier<'a>),
+    Store(PhiCIdentifier<'a>, i64, PhiCIdentifier<'a>),
+    Addr(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Drop(PhiCIdentifier<'a>),
 
-    Return(&'a str),
-    Label(&'a str),
-    Jump(&'a str),
-    Branch(&'a str, &'a str, &'a str),
+    Return(PhiCIdentifier<'a>),
+    Label(PhiCIdentifier<'a>),
+    Jump(PhiCIdentifier<'a>),
+    Branch(PhiCIdentifier<'a>, PhiCIdentifier<'a>, PhiCIdentifier<'a>),
     Exit,
-    Call(&'a str, &'a str, &'a str),
+    Call(PhiCIdentifier<'a>, PhiCIdentifier<'a>, PhiCIdentifier<'a>),
 
-    Add(&'a str, &'a str),
-    Sub(&'a str, &'a str),
-    Mul(&'a str, &'a str),
-    Div(&'a str, &'a str),
-    Rem(&'a str, &'a str),
-    Min(&'a str, &'a str),
-    Max(&'a str, &'a str),
+    Add(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Sub(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Mul(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Div(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Rem(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Min(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+    Max(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
 
     
 }
@@ -58,26 +60,26 @@ impl<'a> PhiCInstruction<'a> {
                 let register = PhiCStackSlot::new(*size, thread)?;
                 thread.slots.insert(*name, register);
             }
-            PhiCInstruction::LoadBool(name, b) => {
+            PhiCInstruction::PushBool(name, b) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().iconst(I8, *b as i64);
                 register.push(&mut thread.builder, PhiCValue::new(PhiCType::Bool, value))?;
             }
-            PhiCInstruction::LoadChar(name, c) => {
+            PhiCInstruction::PushChar(name, c) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().iconst(I16, *c as i64);
                 register.push(&mut thread.builder, PhiCValue::new(PhiCType::Char, value))?;
             }
-            PhiCInstruction::LoadFloat32(name, f) => {
+            PhiCInstruction::PushFloat32(name, f) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().f32const(*f);
                 register.push(
@@ -85,10 +87,10 @@ impl<'a> PhiCInstruction<'a> {
                     PhiCValue::new(PhiCType::Float32, value),
                 )?;
             }
-            PhiCInstruction::LoadFloat64(name, f) => {
+            PhiCInstruction::PushFloat64(name, f) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().f64const(*f);
                 register.push(
@@ -96,34 +98,34 @@ impl<'a> PhiCInstruction<'a> {
                     PhiCValue::new(PhiCType::Float64, value),
                 )?;
             }
-            PhiCInstruction::LoadInt8(name, i) => {
+            PhiCInstruction::PushInt8(name, i) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().iconst(I8, *i);
                 register.push(&mut thread.builder, PhiCValue::new(PhiCType::Int8, value))?;
             }
-            PhiCInstruction::LoadInt16(name, i) => {
+            PhiCInstruction::PushInt16(name, i) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().iconst(I16, *i);
                 register.push(&mut thread.builder, PhiCValue::new(PhiCType::Int16, value))?;
             }
-            PhiCInstruction::LoadInt32(name, i) => {
+            PhiCInstruction::PushInt32(name, i) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().iconst(I32, *i);
                 register.push(&mut thread.builder, PhiCValue::new(PhiCType::Int32, value))?;
             }
-            PhiCInstruction::LoadInt64(name, i) => {
+            PhiCInstruction::PushInt64(name, i) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = thread.builder.ins().iconst(I64, *i);
                 register.push(&mut thread.builder, PhiCValue::new(PhiCType::Int64, value))?;
@@ -131,31 +133,31 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Pop(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 to.push(&mut thread.builder, value)?;
             }
 
             PhiCInstruction::Count(from, to) => {
-                let from = thread.slots.get(*from).unwrap();
+                let from = thread.slots.get(from).unwrap();
                 let value = thread.builder.ins().iconst(I64, from.types.len() as i64);
-                let to = thread.slots.get_mut(*to).unwrap();
+                let to = thread.slots.get_mut(to).unwrap();
                 to.push(&mut thread.builder, PhiCValue::new(PhiCType::Int64, value))?;
             }
             PhiCInstruction::Copy(from, to) => {
                 let from = thread
                     .slots
-                    .get(*from)
+                    .get(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?
                     .clone();
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let mut offset = 0;
                 for type_decl in from.types.clone() {
@@ -173,19 +175,19 @@ impl<'a> PhiCInstruction<'a> {
                 }
                 let temp_reg = thread
                     .slots
-                    .remove(*from)
+                    .remove(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let to_reg = thread
                     .slots
-                    .remove(*to)
+                    .remove(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 thread.slots.insert(*from, to_reg);
                 thread.slots.insert(*to, temp_reg);
             }
-            PhiCInstruction::Get(from, index, to) => {
+            PhiCInstruction::Load(from, index, to) => {
                 let from = thread
                     .slots
-                    .get(*from)
+                    .get(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?
                     .clone();
                 let type_decl = from.types[*index as usize];
@@ -196,19 +198,19 @@ impl<'a> PhiCInstruction<'a> {
                     .stack_load(type_decl.raw(), from.slot, offset);
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 to.push(&mut thread.builder, PhiCValue::new(type_decl, value))?;
             }
-            PhiCInstruction::Set(from, index, to) => {
+            PhiCInstruction::Store(from, index, to) => {
                 let from = thread
                     .slots
-                    .get(*from)
+                    .get(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?
                     .clone();
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let type_decl = from.types[*index as usize];
                 let offset = type_decl.size() as i32 * *index as i32;
@@ -218,33 +220,49 @@ impl<'a> PhiCInstruction<'a> {
                     .ins()
                     .stack_store(value.value, from.slot, offset);
             }
+            PhiCInstruction::Addr(from, to) => {
+                let from = thread
+                    .slots
+                    .get(from)
+                    .ok_or(PhiCVMError::InvalidIdentifier)?
+                    .clone();
+                let to = thread
+                    .slots
+                    .get_mut(to)
+                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                let addr = thread
+                    .builder
+                    .ins()
+                    .stack_addr(I64, from.slot, 0);
+                to.push(&mut thread.builder, PhiCValue::new(PhiCType::Ptr, addr))?;
+            }
             PhiCInstruction::Drop(name) => {
-                let register = thread.slots.get_mut(*name).unwrap();
+                let register = thread.slots.get_mut(name).unwrap();
                 register.pop(&mut thread.builder)?;
             }
             PhiCInstruction::Return(name) => {
                 let register = thread
                     .slots
-                    .get_mut(*name)
+                    .get_mut(name)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = register.pop(&mut thread.builder)?;
                 thread.builder.ins().return_(&[value.value]);
             }
             PhiCInstruction::Label(name) => {
                 let block = thread.builder.create_block();
-                thread.labels.insert(name, block);
+                thread.labels.insert(*name, block);
                 thread.builder.switch_to_block(block);
             }
             PhiCInstruction::Jump(name) => {
-                let block = thread.labels.get(*name).unwrap();
+                let block = thread.labels.get(name).unwrap();
                 thread.builder.ins().jump(*block, &[]);
             }
             PhiCInstruction::Branch(reg, then, else_) => {
-                let then_block = thread.labels.get(*then).unwrap();
-                let else_block = thread.labels.get(*else_).unwrap();
+                let then_block = thread.labels.get(then).unwrap();
+                let else_block = thread.labels.get(else_).unwrap();
                 let register = thread
                     .slots
-                    .get_mut(*reg)
+                    .get_mut(reg)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let value = register.pop(&mut thread.builder)?;
                 thread
@@ -256,15 +274,15 @@ impl<'a> PhiCInstruction<'a> {
                 thread.builder.ins().trap(TrapCode::unwrap_user(1));
             }
             PhiCInstruction::Call(name, from, to) => {
-                let reference = thread.get_func_call(vm, module, name)?;
+                let reference = thread.get_func_call(vm, module, *name)?;
                 let from = thread
                     .slots
-                    .get(*from)
+                    .get(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?
                     .clone();
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let mut values = vec![];
                 let mut offset = 0;
@@ -285,13 +303,13 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Add(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let right = from.pop(&mut thread.builder)?;
                 let left = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 match (left.type_decl, right.type_decl) {
                     (
@@ -314,13 +332,13 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Sub(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let right = from.pop(&mut thread.builder)?;
                 let left = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 match (left.type_decl, right.type_decl) {
                     (
@@ -343,13 +361,13 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Mul(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let right = from.pop(&mut thread.builder)?;
                 let left = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 match (left.type_decl, right.type_decl) {
                     (
@@ -372,13 +390,13 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Div(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let right = from.pop(&mut thread.builder)?;
                 let left = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 match (left.type_decl, right.type_decl) {
                     (
@@ -401,13 +419,13 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Rem(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let right = from.pop(&mut thread.builder)?;
                 let left = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 match (left.type_decl, right.type_decl) {
                     (
@@ -423,13 +441,13 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Min(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let right = from.pop(&mut thread.builder)?;
                 let left = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 match (left.type_decl, right.type_decl) {
                     (
@@ -452,13 +470,13 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Max(from, to) => {
                 let from = thread
                     .slots
-                    .get_mut(*from)
+                    .get_mut(from)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let right = from.pop(&mut thread.builder)?;
                 let left = from.pop(&mut thread.builder)?;
                 let to = thread
                     .slots
-                    .get_mut(*to)
+                    .get_mut(to)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 match (left.type_decl, right.type_decl) {
                     (

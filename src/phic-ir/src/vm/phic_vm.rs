@@ -1,6 +1,7 @@
 use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::ir::phic_func::PhiCIRFunc;
+use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_thread::PhiCThread;
 use std::collections::HashMap;
 use cranelift::codegen::settings;
@@ -24,8 +25,8 @@ pub fn initialize_phi_module() -> JITModule{
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCVM<'a> {
-    pub functions: HashMap<&'a str, PhiCIRFunc<'a>>,
-    pub function_ids: HashMap<&'a str, FuncId>
+    pub functions: HashMap<PhiCIdentifier<'a>, PhiCIRFunc<'a>>,
+    pub function_ids: HashMap<PhiCIdentifier<'a>, FuncId>
 }
 impl<'a> PhiCVM<'a> {
     pub fn new() -> Self {
@@ -35,7 +36,7 @@ impl<'a> PhiCVM<'a> {
             
         }
     }
-    pub fn define_function(&mut self, module:&mut JITModule,name:&'a str,params:&'a [PhiCType],return_types:&'a [PhiCType],segment:PhiCSegment<'a>){
+    pub fn define_function(&mut self, module:&mut JITModule,name:PhiCIdentifier<'a>,params:&'a [PhiCType],return_types:&'a [PhiCType],segment:PhiCSegment<'a>){
         let func = PhiCIRFunc::new(name,params,return_types,segment);
         
         let mut ctx = module.make_context();
@@ -51,7 +52,7 @@ impl<'a> PhiCVM<'a> {
 
         let mut function_builder = FunctionBuilder::new(&mut ctx.func, &mut function_ctx);
 
-        let id = module.declare_function(name, Linkage::Export, &signature).unwrap();
+        let id = module.declare_function(&name.to_string(), Linkage::Export, &signature).unwrap();
         
         let entry_block = function_builder.create_block();
         function_builder.append_block_params_for_function_params(entry_block);

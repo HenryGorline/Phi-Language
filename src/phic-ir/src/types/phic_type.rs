@@ -9,7 +9,9 @@ pub enum PhiCType{
     Int8,
     Int16,
     Int32,
-    Int64
+    Int64,
+
+    Ptr,
 }
 impl PhiCType{
     pub fn raw(&self) -> Type{
@@ -21,7 +23,8 @@ impl PhiCType{
             PhiCType::Int8 => I8,
             PhiCType::Int16 => I16,
             PhiCType::Int32 => I32,
-            PhiCType::Int64 => I64
+            PhiCType::Int64 => I64,
+            PhiCType::Ptr => I64
         }
     }
     pub fn size(&self) -> usize{
@@ -33,7 +36,8 @@ impl PhiCType{
             PhiCType::Int8 => 1,
             PhiCType::Int16 => 2,
             PhiCType::Int32 => 4,
-            PhiCType::Int64 => 8
+            PhiCType::Int64 => 8,
+            PhiCType::Ptr => 8
         }
     }
     pub fn to_string(&self) -> String {
@@ -45,7 +49,8 @@ impl PhiCType{
             PhiCType::Int8 => String::from("int8"),
             PhiCType::Int16 => String::from("int16"),
             PhiCType::Int32 => String::from("int32"),
-            PhiCType::Int64 => String::from("int64")
+            PhiCType::Int64 => String::from("int64"),
+            PhiCType::Ptr => String::from("ptr")
         }
     }
 }

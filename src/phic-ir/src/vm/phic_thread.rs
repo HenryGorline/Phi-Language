@@ -1,10 +1,10 @@
 use std::collections::HashMap;
-
-use cranelift::prelude::{Block, FunctionBuilder};
+use cranelift::frontend::FunctionBuilder;
+use cranelift::prelude::Block;
 use cranelift_jit::JITModule;
 use cranelift_module::Module;
-
 use crate::vm::ir::phic_func_call::{PhiCIRFuncCall};
+use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
@@ -14,11 +14,11 @@ use crate::{
 use crate::mem::phic_stack_slot::PhiCStackSlot;
 
 pub struct PhiCThread<'a> {
-    pub slots: HashMap<&'a str, PhiCStackSlot>,
-    pub labels: HashMap<&'a str, Block>,
+    pub slots: HashMap<PhiCIdentifier<'a>, PhiCStackSlot>,
+    pub labels: HashMap<PhiCIdentifier<'a>, Block>,
     pub type_decl: &'a [PhiCType],
 
-    pub func_refs: HashMap<&'a str, PhiCIRFuncCall<'a>>,
+    pub func_refs: HashMap<PhiCIdentifier<'a>, PhiCIRFuncCall<'a>>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
     pub pc: usize,
@@ -43,13 +43,13 @@ impl<'a> PhiCThread<'a> {
         &mut self,
         vm: &PhiCVM<'a>,
         module: &mut JITModule,
-        name:&'a str,
+        name: PhiCIdentifier<'a>,
     ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
-        if let Some(cached_reference) = self.func_refs.get(name) {
+        if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(*cached_reference)
         } else {
-            let id = vm.function_ids.get(name).ok_or(PhiCVMError::InvalidIdentifier)?;
-            let return_types = vm.functions.get(name).unwrap().return_types;
+            let id = vm.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier)?;
+            let return_types = vm.functions.get(&name).unwrap().return_types;
             let reference = module.declare_func_in_func(*id, self.builder.func);
             let call = PhiCIRFuncCall::new(reference,return_types);
             self.func_refs.insert(name, call);
