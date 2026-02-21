@@ -43,7 +43,7 @@ impl PhiCSlot {
     }
     pub fn values(&self,builder: &mut FunctionBuilder) -> Vec<PhiCValue> {
         let mut values = Vec::new();
-        for i in 0..self.size {
+        for i in 0..self.types.len() {
             let offset = self.types[i as usize].size() * i;
             let load = builder.ins().stack_load(I64, self.slot, offset as i32);
             values.push(PhiCValue::new(self.types[i as usize], load));

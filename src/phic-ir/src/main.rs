@@ -6,16 +6,17 @@ use phic_ir::{types::phic_type::PhiCType, vm::{ir::phic_identifier::PhiCIdentifi
 pub fn main() {
     let mut module = initialize_phi_module();
     let mut vm = PhiCVM::new();
-    let segment = PhiCSegment::new(&[
+    let ins = &[
 
         PhiCInstruction::LoadInt64(1),
-        PhiCInstruction::Slot(PhiCIdentifier::from_string("x"),8),
-        PhiCInstruction::Mov(PhiCMemType::Stack,PhiCMemType::Slot(PhiCIdentifier::from_string("x"))),
-        PhiCInstruction::Return(PhiCMemType::Slot(PhiCIdentifier::from_string("x"))),
-    ]);
-    vm.define_function(&mut module,PhiCIdentifier::from_string("A"),&[],&[PhiCType::Int64,PhiCType::Int64],segment);
+        PhiCInstruction::Slot(PhiCIdentifier::new("x"),8),
+        PhiCInstruction::Mov(PhiCMemType::Stack,PhiCMemType::Slot(PhiCIdentifier::new("x"))),
+        PhiCInstruction::Return(PhiCMemType::Slot(PhiCIdentifier::new("x"))),
+    ];
+    let segment = PhiCSegment::new(ins);
+    vm.define_function(&mut module,PhiCIdentifier::new("A"),&[],&[PhiCType::Int64],segment);
     module.finalize_definitions().unwrap();
-    let func = module.get_finalized_function(vm.function_ids.get(&PhiCIdentifier::from_string("A")).unwrap().clone());
+    let func = module.get_finalized_function(vm.function_ids.get(&PhiCIdentifier::new("A")).unwrap().clone());
     let transmute : fn() -> i32 = unsafe{transmute(func)};
     println!("{}",transmute());
 }

@@ -37,7 +37,7 @@ impl<'a> PhiCVM<'a> {
         }
     }
     pub fn define_function(&mut self, module:&mut JITModule,identifier:PhiCIdentifier<'a>,params:&'a [PhiCType],return_types:&'a [PhiCType],segment:PhiCSegment<'a>){
-        let func = PhiCIRFunc::new(identifier,params,return_types,segment);
+        let func = PhiCIRFunc::new(identifier,params,return_types,segment.clone());
         
         let mut ctx = module.make_context();
         let mut function_ctx = FunctionBuilderContext::new();
@@ -52,7 +52,7 @@ impl<'a> PhiCVM<'a> {
 
         let mut function_builder = FunctionBuilder::new(&mut ctx.func, &mut function_ctx);
 
-        let id = module.declare_function(&identifier.to_string(), Linkage::Export, &signature).unwrap();
+        let id = module.declare_function(&identifier.string, Linkage::Export, &signature).unwrap();
         
         let entry_block = function_builder.create_block();
         function_builder.append_block_params_for_function_params(entry_block);
