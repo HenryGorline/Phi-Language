@@ -8,9 +8,9 @@ use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
-    types::phic_type_def::PhiCTypeDef,
     vm::{phic_segment::PhiCSegment},
 };
+use crate::types::phic_type_decl::PhiCTypeDecl;
 use crate::vm::mem::phic_slot::{PhiCSlot};
 use crate::vm::mem::phic_register::PhiCRegister;
 
@@ -18,7 +18,7 @@ pub struct PhiCThread<'a> {
     pub registers: HashMap<PhiCIdentifier<'a>, PhiCRegister>,
     pub slots: HashMap<PhiCIdentifier<'a>, PhiCSlot>,
     pub labels: HashMap<PhiCIdentifier<'a>, Block>,
-    pub type_decl:Vec<PhiCTypeDef<'a>>,
+    pub type_decl:Vec<PhiCTypeDecl>,
 
     pub func_refs: HashMap<PhiCIdentifier<'a>, PhiCIRFuncCall>,
     pub builder: FunctionBuilder<'a>,
@@ -27,7 +27,7 @@ pub struct PhiCThread<'a> {
 }
 impl<'a> PhiCThread<'a> {
     pub fn new(
-        type_decl: Vec<PhiCTypeDef<'a>>,
+        type_decl: Vec<PhiCTypeDecl>,
         builder: FunctionBuilder<'a>,
         segment: PhiCSegment<'a>,
     ) -> PhiCThread<'a> {

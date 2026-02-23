@@ -21,28 +21,20 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_decl.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_def.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_layout.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_heap.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_register.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_decl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_decl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_def.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_layout.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_layout.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_value.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_value.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func_call.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func_call.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_identifier.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_identifier.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_mem_type.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_register.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_register.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_slot.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_slot.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mod.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -339,6 +331,7 @@
       <workItem from="1771804752294" duration="2001000" />
       <workItem from="1771806782314" duration="1109000" />
       <workItem from="1771815226299" duration="1643000" />
+      <workItem from="1771875594134" duration="1691000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

@@ -1,10 +1,7 @@
 use cranelift_jit::{JITBuilder, JITModule};
 
-use crate::types::phic_type_def::PhiCTypeDef;
-use crate::types::phic_type_layout::{PhiCTypeLayout};
 use crate::vm::ir::phic_func::PhiCIRFunc;
 use crate::vm::ir::phic_identifier::PhiCIdentifier;
-use crate::vm::mem::phic_heap::PhiCHeap;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc};
 use crate::vm::phic_segment::PhiCSegment;
 use crate::vm::phic_thread::PhiCThread;
@@ -14,7 +11,6 @@ use cranelift::prelude::{
 };
 use cranelift_module::{FuncId, Linkage, Module, default_libcall_names};
 use std::collections::HashMap;
-use cranelift::prelude::types::{F32, F64, I16, I32, I64, I8};
 use crate::types::phic_type_decl::PhiCTypeDecl;
 
 pub fn initialize_phi_module() -> JITModule {
@@ -36,35 +32,22 @@ pub fn initialize_phi_module() -> JITModule {
 pub struct PhiCVM<'a> {
     pub functions: HashMap<PhiCIdentifier<'a>, PhiCIRFunc<'a>>,
     pub function_ids: HashMap<PhiCIdentifier<'a>, FuncId>,
-
-    pub types: HashMap<PhiCIdentifier<'a>, PhiCTypeDecl<'a>>,
 }
 impl<'a> PhiCVM<'a> {
     pub fn new() -> Self {
-        let mut vm = PhiCVM {
+        let vm = PhiCVM {
             functions: HashMap::new(),
-            function_ids: HashMap::new(),
-            types: HashMap::new(),
+            function_ids: HashMap::new()
         };
-        vm.declare_type(PhiCIdentifier::new("bool"),PhiCTypeLayout::Value(I8));
-        vm.declare_type(PhiCIdentifier::new("char"),PhiCTypeLayout::Value(I16));
-        vm.declare_type(PhiCIdentifier::new("float32"),PhiCTypeLayout::Value(F32));
-        vm.declare_type(PhiCIdentifier::new("float64"),PhiCTypeLayout::Value(F64));
-        vm.declare_type(PhiCIdentifier::new("int8"),PhiCTypeLayout::Value(I8));
-        vm.declare_type(PhiCIdentifier::new("int16"),PhiCTypeLayout::Value(I16));
-        vm.declare_type(PhiCIdentifier::new("int32"),PhiCTypeLayout::Value(I32));
-        vm.declare_type(PhiCIdentifier::new("int64"),PhiCTypeLayout::Value(I64));
         vm
     }
-    pub fn declare_type(&mut self, identifier: PhiCIdentifier<'a>, layout: PhiCTypeLayout) {
-        
-    }
+
     pub fn declare_function(
         &mut self,
         module: &mut JITModule,
         identifier: PhiCIdentifier<'a>,
-        params: Vec<PhiCTypeDef>,
-        return_types: Vec<PhiCTypeDef>,
+        params: Vec<PhiCTypeDecl>,
+        return_types: Vec<PhiCTypeDecl>,
         segment: PhiCSegment<'a>,
     ) {
         let func = PhiCIRFunc::new(identifier, params, return_types, segment.clone());
@@ -76,7 +59,7 @@ impl<'a> PhiCVM<'a> {
             signature.params.push(AbiParam::new(param.layout().raw()));
         }
         for ret in func.return_types.iter() {
-            signature.returns.push(AbiParam::new(ret.layout.raw()));
+            signature.returns.push(AbiParam::new(ret.layout().raw()));
         }
         ctx.func.signature = signature.clone();
 

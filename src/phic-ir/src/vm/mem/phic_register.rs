@@ -4,7 +4,7 @@ use crate::{types::phic_value::PhiCValue, vm::phic_vm_error::PhiCVMError};
 pub struct PhiCRegister {
     pub values: Vec<PhiCValue>,
 }
-impl PhiCRegister {
+impl PhiCRegister{
     pub fn new() -> PhiCRegister {
         PhiCRegister { values: Vec::new() }
     }

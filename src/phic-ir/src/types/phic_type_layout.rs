@@ -3,7 +3,7 @@ use cranelift::prelude::{Type, types::I64};
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCTypeLayout {
     Value(Type),
-    Ref
+    Ref,
 }
 impl PhiCTypeLayout{
     pub fn raw(&self) -> Type{
