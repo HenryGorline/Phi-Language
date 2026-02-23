@@ -1,4 +1,3 @@
-use std::marker::PhantomData;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PhiCIdentifier<'a> {

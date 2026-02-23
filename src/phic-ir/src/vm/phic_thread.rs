@@ -8,31 +8,31 @@ use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
-    types::phic_type::PhiCType,
+    types::phic_type_def::PhiCTypeDef,
     vm::{phic_segment::PhiCSegment},
 };
 use crate::vm::mem::phic_slot::{PhiCSlot};
-use crate::types::phic_value::PhiCValue;
+use crate::vm::mem::phic_register::PhiCRegister;
 
 pub struct PhiCThread<'a> {
-    pub stack: Vec<PhiCValue>,
+    pub registers: HashMap<PhiCIdentifier<'a>, PhiCRegister>,
     pub slots: HashMap<PhiCIdentifier<'a>, PhiCSlot>,
     pub labels: HashMap<PhiCIdentifier<'a>, Block>,
-    pub type_decl: &'a [PhiCType],
+    pub type_decl:Vec<PhiCTypeDef<'a>>,
 
-    pub func_refs: HashMap<PhiCIdentifier<'a>, PhiCIRFuncCall<'a>>,
+    pub func_refs: HashMap<PhiCIdentifier<'a>, PhiCIRFuncCall>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
     pub pc: usize,
 }
 impl<'a> PhiCThread<'a> {
     pub fn new(
-        type_decl: &'a [PhiCType],
+        type_decl: Vec<PhiCTypeDef<'a>>,
         builder: FunctionBuilder<'a>,
         segment: PhiCSegment<'a>,
     ) -> PhiCThread<'a> {
         PhiCThread {
-            stack: Vec::new(),
+            registers: HashMap::new(),
             slots: HashMap::new(),
             labels: HashMap::new(),
             segment,
@@ -47,15 +47,15 @@ impl<'a> PhiCThread<'a> {
         vm: &PhiCVM<'a>,
         module: &mut JITModule,
         name: PhiCIdentifier<'a>,
-    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
+    ) -> Result<PhiCIRFuncCall, PhiCVMError> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
-            Ok(*cached_reference)
+            Ok(cached_reference.clone())
         } else {
             let id = vm.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier)?;
-            let return_types = vm.functions.get(&name).unwrap().return_types;
+            let return_types = vm.functions.get(&name).unwrap().return_types.clone();
             let reference = module.declare_func_in_func(*id, self.builder.func);
             let call = PhiCIRFuncCall::new(reference,return_types);
-            self.func_refs.insert(name, call);
+            self.func_refs.insert(name, call.clone());
             Ok(call)
         }
     }

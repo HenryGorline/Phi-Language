@@ -1,8 +1,7 @@
 #[derive(Clone,Copy,Debug,PartialEq)]
 pub enum PhiCVMError {
-    InvalidAlloc,
-    InvalidInstruction,
+    AllocError,
     InvalidIdentifier,
-    Overflow,
+    TypeError,
     Underflow,
 }

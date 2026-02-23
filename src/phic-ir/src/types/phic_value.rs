@@ -1,13 +1,13 @@
 use cranelift::prelude::Value;
-use crate::types::phic_type::PhiCType;
+use crate::types::phic_type_def::PhiCTypeDef;
 
-#[derive(Clone,Copy,Debug,PartialEq)]
-pub struct PhiCValue{
-    pub type_decl: PhiCType,
+#[derive(Clone,Debug,PartialEq)]
+pub struct PhiCValue<'a>{
+    pub type_decl: PhiCTypeDef<'a>,
     pub value: Value
 }
-impl PhiCValue {
-    pub fn new(type_decl: PhiCType, value: Value) -> PhiCValue {
+impl <'a>PhiCValue<'a> {
+    pub fn new(type_decl: PhiCTypeDef<'a>, value: Value) -> PhiCValue<'a> {
         PhiCValue {
             type_decl,
             value
