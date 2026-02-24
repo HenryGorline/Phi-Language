@@ -7,12 +7,13 @@ use crate::vm::phic_thread::PhiCThread;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use cranelift::prelude::types::{I8, I16, I32, I64};
-use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags};
+use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, Value};
 use cranelift_jit::JITModule;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCInstruction<'a> {
     Reg(PhiCIdentifier<'a>),
+    Push(PhiCIdentifier<'a>,PhiCTypeDecl,Value),
     PushBool(PhiCIdentifier<'a>, bool),
     PushChar(PhiCIdentifier<'a>, char),
     PushFloat32(PhiCIdentifier<'a>, f32),
@@ -68,7 +69,13 @@ impl<'a> PhiCInstruction<'a> {
                 let register = PhiCRegister::new();
                 thread.registers.insert(name.clone(), register.clone());
             }
-
+            PhiCInstruction::Push(name,type_decl,value) => {
+                let register = thread
+                    .registers
+                    .get_mut(name)
+                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                register.push(PhiCValue::new(type_decl.clone(), *value));
+            }
             PhiCInstruction::PushBool(name, b) => {
                 let register = thread
                     .registers

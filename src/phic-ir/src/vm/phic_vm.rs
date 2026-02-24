@@ -13,7 +13,9 @@ use cranelift::prelude::{
 };
 use cranelift_module::{FuncId, Linkage, Module, default_libcall_names};
 use std::collections::HashMap;
+use indexmap::IndexMap;
 use crate::types::phic_type_decl::PhiCTypeDecl;
+use crate::vm::phic_instruction::PhiCInstruction;
 
 pub fn initialize_phi_module() -> JITModule {
     let mut flag_builder = settings::builder();
@@ -51,17 +53,17 @@ impl<'a> PhiCVM<'a>{
         &mut self,
         module: &mut JITModule,
         identifier: PhiCIdentifier<'a>,
-        params: Vec<PhiCTypeDecl>,
+        params: IndexMap<PhiCIdentifier<'a>,PhiCTypeDecl>,
         return_types: Vec<PhiCTypeDecl>,
         segment: PhiCSegment<'a>
     ) {
-        let new_segment = PhiCSegment::new(vec![]);
+        let mut new_segment = PhiCSegment::new(vec![PhiCInstruction::Reg(PhiCIdentifier::new("abx"))]);
 
         let mut ctx = module.make_context();
         let mut function_ctx = FunctionBuilderContext::new();
         let mut signature = Signature::new(module.isa().default_call_conv());
         for param in params.iter() {
-            signature.params.push(AbiParam::new(param.layout().raw()));
+            signature.params.push(AbiParam::new(param.1.layout().raw()));
         }
         for ret in return_types.iter() {
             signature.returns.push(AbiParam::new(ret.layout().raw()));
@@ -77,11 +79,15 @@ impl<'a> PhiCVM<'a>{
         let entry_block = function_builder.create_block();
         function_builder.append_block_params_for_function_params(entry_block);
         let values = function_builder.block_params(entry_block).to_vec();
-
+        for (param,value) in params.iter().zip(values.iter()) {
+            new_segment.insert(PhiCInstruction::Push(PhiCIdentifier::new("abx"),param.1.clone(),*value));
+            new_segment.insert(PhiCInstruction::Var(param.0.clone(),PhiCIdentifier::new("abx")));
+        }
+        new_segment.instructions.extend(segment.instructions);
         function_builder.switch_to_block(entry_block);
 
-        let func = PhiCIRFunc::new(identifier, params, return_types, segment.clone());
-        let mut thread = PhiCThread::new(func.return_types.clone(), function_builder, segment);
+        let func = PhiCIRFunc::new(identifier, params, return_types, new_segment.clone());
+        let mut thread = PhiCThread::new(func.return_types.clone(), function_builder, new_segment);
         let result = thread.compile(self, module);
         if result.is_err() {
             println!("{:?}",result.unwrap_err());

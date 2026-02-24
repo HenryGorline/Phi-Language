@@ -11,4 +11,7 @@ impl<'a> PhiCSegment<'a> {
     pub fn new(instructions: Vec<PhiCInstruction<'a>>) -> Self {
         PhiCSegment { instructions }
     }
+    pub fn insert(&mut self,instruction:PhiCInstruction<'a>) {
+        self.instructions.push(instruction);
+    }
 }

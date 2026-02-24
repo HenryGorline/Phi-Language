@@ -13,7 +13,4 @@ impl<'a> PhiCCompiler<'a>{
             vm: PhiCVM::new()
         }
     }
-    pub fn declare_function(&mut self,name:&'a str,params: HashMap<&'a str,PhiCTypeDecl>,return_types:Vec<PhiCTypeDecl>,block:PhiCBlock<'a>){
-
-    }
 }

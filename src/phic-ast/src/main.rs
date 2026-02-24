@@ -10,7 +10,7 @@ fn main() {
         PhiCStmt::Assign("x",PhiCExpr::Int32(2)),
         PhiCStmt::Return(PhiCExpr::Qualifier("x")),
     ];
-    let mut segment = PhiCSegment::registered();
+    let mut segment = PhiCSegment::N();
     for statement in statements {
         statement.compile(&mut segment).unwrap();
     }
