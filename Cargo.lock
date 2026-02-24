@@ -347,6 +347,7 @@ dependencies = [
  "cranelift-jit",
  "cranelift-module",
  "cranelift-native",
+ "indexmap",
 ]
 
 [[package]]

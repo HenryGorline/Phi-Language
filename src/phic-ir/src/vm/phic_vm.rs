@@ -55,15 +55,15 @@ impl<'a> PhiCVM<'a>{
         return_types: Vec<PhiCTypeDecl>,
         segment: PhiCSegment<'a>
     ) {
-        let func = PhiCIRFunc::new(identifier, params, return_types, segment.clone());
+        let new_segment = PhiCSegment::new(vec![]);
 
         let mut ctx = module.make_context();
         let mut function_ctx = FunctionBuilderContext::new();
         let mut signature = Signature::new(module.isa().default_call_conv());
-        for param in func.parameters.iter() {
+        for param in params.iter() {
             signature.params.push(AbiParam::new(param.layout().raw()));
         }
-        for ret in func.return_types.iter() {
+        for ret in return_types.iter() {
             signature.returns.push(AbiParam::new(ret.layout().raw()));
         }
         ctx.func.signature = signature.clone();
@@ -76,8 +76,11 @@ impl<'a> PhiCVM<'a>{
 
         let entry_block = function_builder.create_block();
         function_builder.append_block_params_for_function_params(entry_block);
+        let values = function_builder.block_params(entry_block).to_vec();
+
         function_builder.switch_to_block(entry_block);
 
+        let func = PhiCIRFunc::new(identifier, params, return_types, segment.clone());
         let mut thread = PhiCThread::new(func.return_types.clone(), function_builder, segment);
         let result = thread.compile(self, module);
         if result.is_err() {

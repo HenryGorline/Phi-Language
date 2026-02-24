@@ -21,30 +21,18 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_expr.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_stmt.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/lib.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/main.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_block.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/compiler/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/compiler/phic_compiler.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_decl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_decl.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_identifier.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_identifier.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ast/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/ast/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/lib.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/arena.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/block.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/block_data.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/handle.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/memory_error.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/recycle/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/tagged_block.rs" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -120,6 +108,7 @@
     "nodejs_package_manager_path": "npm",
     "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
     "org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon": "",
+    "org.rust.disableDetachedFileInspectionC:/Users/steve/Documents/GitHub/Phi-Language/src/phic-ast/src/compiler/phic_compiler.rs": "true",
     "settings.editor.selected.configurable": "language.rust.cargo.check",
     "vue.rearranger.settings.migration": "true"
   }
@@ -363,6 +352,7 @@
       <workItem from="1771815226299" duration="1643000" />
       <workItem from="1771875594134" duration="5690000" />
       <workItem from="1771911977289" duration="2221000" />
+      <workItem from="1771948122103" duration="1574000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
