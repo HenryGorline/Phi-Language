@@ -5,7 +5,6 @@ edition = "2024"
 
 [dependencies]
 indexmap = "2.1"
-ule-mem = {path = "../ule-mem"}
 cranelift = "0.128.3"
 cranelift-module = "0.128.3"
 cranelift-native = "0.128.3"

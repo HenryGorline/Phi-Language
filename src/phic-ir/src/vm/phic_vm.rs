@@ -1,3 +1,4 @@
+use cranelift::prelude::types::{F32, F64, I8, I16, I32, I64};
 use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::ir::phic_func::PhiCIRFunc;
@@ -5,6 +6,7 @@ use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc};
 use crate::vm::phic_segment::PhiCSegment;
 use crate::vm::phic_thread::PhiCThread;
+use crate::vm::phic_vm_error::PhiCVMError;
 use cranelift::codegen::settings;
 use cranelift::prelude::{
     AbiParam, Configurable, FunctionBuilder, FunctionBuilderContext, Signature,
@@ -32,12 +34,15 @@ pub fn initialize_phi_module() -> JITModule {
 pub struct PhiCVM<'a> {
     pub functions: HashMap<PhiCIdentifier<'a>, PhiCIRFunc<'a>>,
     pub function_ids: HashMap<PhiCIdentifier<'a>, FuncId>,
+
+    pub types: HashMap<PhiCIdentifier<'a>, PhiCTypeDecl>,
 }
-impl<'a> PhiCVM<'a> {
+impl<'a> PhiCVM<'a>{
     pub fn new() -> Self {
         let vm = PhiCVM {
             functions: HashMap::new(),
-            function_ids: HashMap::new()
+            function_ids: HashMap::new(),
+            types: HashMap::new(),
         };
         vm
     }
@@ -48,7 +53,7 @@ impl<'a> PhiCVM<'a> {
         identifier: PhiCIdentifier<'a>,
         params: Vec<PhiCTypeDecl>,
         return_types: Vec<PhiCTypeDecl>,
-        segment: PhiCSegment<'a>,
+        segment: PhiCSegment<'a>
     ) {
         let func = PhiCIRFunc::new(identifier, params, return_types, segment.clone());
 
@@ -76,13 +81,18 @@ impl<'a> PhiCVM<'a> {
         let mut thread = PhiCThread::new(func.return_types.clone(), function_builder, segment);
         let result = thread.compile(self, module);
         if result.is_err() {
+            println!("{:?}",result.unwrap_err());
             return;
         }
+        println!("{:?}",ctx.func.display().to_string());
 
         module.define_function(id, &mut ctx).unwrap();
         module.clear_context(&mut ctx);
 
         self.functions.insert(identifier, func);
         self.function_ids.insert(identifier, id);
+    }
+    pub fn get_type(&self, name:&str) -> Result<PhiCTypeDecl, PhiCVMError> {
+        self.types.get(&PhiCIdentifier::new(name)).cloned().ok_or(PhiCVMError::InvalidIdentifier)
     }
 }

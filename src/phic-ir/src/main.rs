@@ -1,5 +1,5 @@
 use std::mem::transmute;
-use phic_ir::{types::phic_type_def::PhiCTypeDecl, vm::{ir::phic_identifier::PhiCIdentifier, phic_instruction::PhiCInstruction, phic_segment::PhiCSegment, phic_vm::{PhiCVM, initialize_phi_module}}};
+use phic_ir::{vm::{ir::phic_identifier::PhiCIdentifier, phic_instruction::PhiCInstruction, phic_segment::PhiCSegment, phic_vm::{PhiCVM, initialize_phi_module}}};
 
 pub fn main() {
     let mut module = initialize_phi_module();

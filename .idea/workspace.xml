@@ -8,33 +8,43 @@
       <package file="$PROJECT_DIR$/src/phic">
         <feature name="default" enabled="true" />
       </package>
+      <package file="$PROJECT_DIR$/src/phic-ast">
+        <feature name="default" enabled="true" />
+      </package>
       <package file="$PROJECT_DIR$/src/phic-ir">
         <feature name="default" enabled="true" />
       </package>
       <package file="$PROJECT_DIR$/src/phip">
         <feature name="default" enabled="true" />
       </package>
-      <package file="$PROJECT_DIR$/src/ule-mem">
-        <feature name="default" enabled="true" />
-      </package>
     </cargoProject>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="change">
+    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_expr.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_stmt.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/lib.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/main.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/mod.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_decl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_decl.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_def.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_layout.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_type_layout.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/types/phic_value.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/types/phic_value.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func_call.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func_call.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_register.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_register.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_slot.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_slot.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_identifier.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_identifier.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/arena.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/block.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/block_data.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/handle.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/lib.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/memory_error.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/recycle/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ule-mem/src/tagged_block.rs" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -79,40 +89,41 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Cargo.Run phic-ir.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phic.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phip.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run rml.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-core.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-tests.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-vm-default.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Tests in 'phiruntime'.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.build [Phi-Language].executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.build.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.clean [Phi-Language].executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.clean.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.install.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Documents/GitHub/Phi-Language/src/phic/src/func&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
-    &quot;org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon&quot;: &quot;&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;language.rust.cargo.check&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Cargo.Run phic-ast.executor": "Run",
+    "Cargo.Run phic-ir.executor": "Run",
+    "Cargo.Run phic.executor": "Run",
+    "Cargo.Run phip.executor": "Run",
+    "Cargo.Run rml.executor": "Run",
+    "Cargo.Run ule-core.executor": "Run",
+    "Cargo.Run ule-tests.executor": "Run",
+    "Cargo.Run ule-vm-default.executor": "Run",
+    "Cargo.Tests in 'phiruntime'.executor": "Run",
+    "Cargo.build [Phi-Language].executor": "Run",
+    "Cargo.build.executor": "Run",
+    "Cargo.clean [Phi-Language].executor": "Run",
+    "Cargo.clean.executor": "Run",
+    "Cargo.install.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.rust.reset.selective.auto.import": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "C:/Users/steve/Documents/GitHub/Phi-Language/src/phic/src/func",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
+    "org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon": "",
+    "settings.editor.selected.configurable": "language.rust.cargo.check",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\steve\Documents\GitHub\Phi-Language\src\phic\src\func" />
@@ -122,11 +133,11 @@
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\src" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-ast\src\ast" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-ir\src\vm" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\test" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\ule-mem\src" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language" />
     </key>
   </component>
   <component name="RunAnythingCache">
@@ -151,10 +162,27 @@
       <command value="cargo clean" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run phic-ir">
-    <configuration name="Run phic-ir" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+  <component name="RunManager" selected="Cargo.Run phic-ast">
+    <configuration name="Run phic-ast" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package phic-ast --bin phic-ast" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Run phip" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="buildProfileId" value="dev" />
-      <option name="command" value="run --package phic-ir --bin phic-ir" />
+      <option name="command" value="run --package phip --bin phip" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -223,14 +251,16 @@
       </method>
     </configuration>
     <list>
+      <item itemvalue="Cargo.Run phic-ast" />
       <item itemvalue="Cargo.clean" />
       <item itemvalue="Cargo.build [Phi-Language]" />
       <item itemvalue="Cargo.clean [Phi-Language]" />
-      <item itemvalue="Cargo.Run phic-ir" />
+      <item itemvalue="Cargo.Run phip" />
     </list>
     <recent_temporary>
       <list>
-        <item itemvalue="Cargo.Run phic-ir" />
+        <item itemvalue="Cargo.Run phic-ast" />
+        <item itemvalue="Cargo.Run phip" />
         <item itemvalue="Cargo.build [Phi-Language]" />
         <item itemvalue="Cargo.clean" />
         <item itemvalue="Cargo.clean [Phi-Language]" />
@@ -331,7 +361,8 @@
       <workItem from="1771804752294" duration="2001000" />
       <workItem from="1771806782314" duration="1109000" />
       <workItem from="1771815226299" duration="1643000" />
-      <workItem from="1771875594134" duration="1691000" />
+      <workItem from="1771875594134" duration="5690000" />
+      <workItem from="1771911977289" duration="2221000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

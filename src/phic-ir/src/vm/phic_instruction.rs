@@ -1,3 +1,4 @@
+use crate::types::phic_type_decl::PhiCTypeDecl;
 use crate::types::phic_value::PhiCValue;
 use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::mem::phic_register::PhiCRegister;
@@ -8,12 +9,10 @@ use crate::vm::phic_vm_error::PhiCVMError;
 use cranelift::prelude::types::{I8, I16, I32, I64};
 use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags};
 use cranelift_jit::JITModule;
-use crate::types::phic_type_decl::PhiCTypeDecl;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCInstruction<'a> {
     Reg(PhiCIdentifier<'a>),
-    Var(PhiCTypeDecl, PhiCIdentifier<'a>),
     PushBool(PhiCIdentifier<'a>, bool),
     PushChar(PhiCIdentifier<'a>, char),
     PushFloat32(PhiCIdentifier<'a>, f32),
@@ -24,6 +23,7 @@ pub enum PhiCInstruction<'a> {
     PushInt64(PhiCIdentifier<'a>, i64),
     Mov(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
 
+    Var(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
     Get(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
     Addr(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
     Set(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
@@ -59,7 +59,7 @@ pub enum PhiCInstruction<'a> {
 impl<'a> PhiCInstruction<'a> {
     pub fn execute(
         &self,
-        vm: &PhiCVM<'a>,
+        vm: &PhiCVM,
         module: &mut JITModule,
         thread: &mut PhiCThread<'a>,
     ) -> Result<(), PhiCVMError> {
@@ -68,10 +68,7 @@ impl<'a> PhiCInstruction<'a> {
                 let register = PhiCRegister::new();
                 thread.registers.insert(name.clone(), register.clone());
             }
-            PhiCInstruction::Var(type_decl, name) => {
-                let slot = PhiCSlot::new(type_decl.clone(), thread)?;
-                thread.slots.insert(name.clone(), slot.clone());
-            }
+
             PhiCInstruction::PushBool(name, b) => {
                 let register = thread
                     .registers
@@ -152,6 +149,16 @@ impl<'a> PhiCInstruction<'a> {
                     output_register.push(value.clone());
                 }
             }
+            PhiCInstruction::Var(slot_name,reg) => {
+                let register = thread
+                    .registers
+                    .get_mut(reg)
+                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                let value = register.pop()?;
+                let slot = PhiCSlot::new(value.type_decl.clone(), thread)?;
+                thread.builder.ins().stack_store(value.value, slot.slot, 0);
+                thread.slots.insert(*slot_name, slot);
+            }
             PhiCInstruction::Get(slot, reg) => {
                 let slot = thread
                     .slots
@@ -161,13 +168,14 @@ impl<'a> PhiCInstruction<'a> {
                     .registers
                     .get_mut(reg)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
-                let value = thread
-                    .builder
-                    .ins()
-                    .stack_load(slot.type_decl.layout().raw(), slot.slot, 0);
+                let value =
+                    thread
+                        .builder
+                        .ins()
+                        .stack_load(slot.type_decl.layout().raw(), slot.slot, 0);
                 register.push(PhiCValue::new(slot.type_decl.clone(), value));
             }
-            PhiCInstruction::Addr(slot, reg) =>{
+            PhiCInstruction::Addr(slot, reg) => {
                 let slot = thread
                     .slots
                     .get(slot)
@@ -176,11 +184,11 @@ impl<'a> PhiCInstruction<'a> {
                     .registers
                     .get_mut(reg)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
-                let value = thread
-                    .builder
-                    .ins()
-                    .stack_addr(I64, slot.slot, 0);
-                register.push(PhiCValue::new(PhiCTypeDecl::Ptr(Box::new(slot.type_decl.clone())), value));
+                let value = thread.builder.ins().stack_addr(I64, slot.slot, 0);
+                register.push(PhiCValue::new(
+                    PhiCTypeDecl::Ptr(Box::new(slot.type_decl.clone())),
+                    value,
+                ));
             }
             PhiCInstruction::Set(slot, reg) => {
                 let slot = thread
@@ -205,13 +213,15 @@ impl<'a> PhiCInstruction<'a> {
                     PhiCTypeDecl::Ptr(type_decl) => {
                         let offset = thread
                             .builder
-                            .ins().imul_imm(offset.value, type_decl.layout().size() as i64);
-                        let addr = thread
-                            .builder
-                            .ins().iadd(ptr.value, offset);
-                        let value = thread
-                            .builder
-                            .ins().load(type_decl.layout().raw(), MemFlags::new(), addr, 0);
+                            .ins()
+                            .imul_imm(offset.value, type_decl.layout().size() as i64);
+                        let addr = thread.builder.ins().iadd(ptr.value, offset);
+                        let value = thread.builder.ins().load(
+                            type_decl.layout().raw(),
+                            MemFlags::new(),
+                            addr,
+                            0,
+                        );
                         register.push(PhiCValue::new(*type_decl, value));
                     }
                     _ => {
@@ -231,13 +241,13 @@ impl<'a> PhiCInstruction<'a> {
                     PhiCTypeDecl::Ptr(type_decl) => {
                         let offset = thread
                             .builder
-                            .ins().imul_imm(offset.value, type_decl.layout().size() as i64);
-                        let addr = thread
-                            .builder
-                            .ins().iadd(ptr.value, offset);
+                            .ins()
+                            .imul_imm(offset.value, type_decl.layout().size() as i64);
+                        let addr = thread.builder.ins().iadd(ptr.value, offset);
                         thread
                             .builder
-                            .ins().store(MemFlags::new(), value.value, addr, 0);
+                            .ins()
+                            .store(MemFlags::new(), value.value, addr, 0);
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError);
@@ -308,8 +318,14 @@ impl<'a> PhiCInstruction<'a> {
                         register.push(PhiCValue::new(left.type_decl, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().iadd(left.value, right.value);
                         register.push(PhiCValue::new(left.type_decl, value));
@@ -333,8 +349,14 @@ impl<'a> PhiCInstruction<'a> {
                         register.push(PhiCValue::new(left.type_decl, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().isub(left.value, right.value);
                         register.push(PhiCValue::new(left.type_decl, value));
@@ -358,8 +380,14 @@ impl<'a> PhiCInstruction<'a> {
                         register.push(PhiCValue::new(left.type_decl, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().imul(left.value, right.value);
                         register.push(PhiCValue::new(left.type_decl, value));
@@ -383,8 +411,14 @@ impl<'a> PhiCInstruction<'a> {
                         register.push(PhiCValue::new(left.type_decl, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().sdiv(left.value, right.value);
                         register.push(PhiCValue::new(left.type_decl, value));
@@ -401,8 +435,14 @@ impl<'a> PhiCInstruction<'a> {
                 let right = register.pop()?;
                 match (left.type_decl.clone(), right.type_decl) {
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().srem(left.value, right.value);
                         register.push(PhiCValue::new(left.type_decl, value));
@@ -430,8 +470,14 @@ impl<'a> PhiCInstruction<'a> {
                         register.push(PhiCValue::new(PhiCTypeDecl::Bool, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().icmp(
                             IntCC::SignedGreaterThan,
@@ -463,8 +509,14 @@ impl<'a> PhiCInstruction<'a> {
                         register.push(PhiCValue::new(PhiCTypeDecl::Bool, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().icmp(
                             IntCC::SignedGreaterThanOrEqual,
@@ -488,16 +540,22 @@ impl<'a> PhiCInstruction<'a> {
                         PhiCTypeDecl::Float32 | PhiCTypeDecl::Float64,
                         PhiCTypeDecl::Float32 | PhiCTypeDecl::Float64,
                     ) => {
-                        let value = thread.builder.ins().fcmp(
-                            FloatCC::LessThan,
-                            left.value,
-                            right.value,
-                        );
+                        let value =
+                            thread
+                                .builder
+                                .ins()
+                                .fcmp(FloatCC::LessThan, left.value, right.value);
                         register.push(PhiCValue::new(PhiCTypeDecl::Bool, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().icmp(
                             IntCC::SignedLessThan,
@@ -529,8 +587,14 @@ impl<'a> PhiCInstruction<'a> {
                         register.push(PhiCValue::new(PhiCTypeDecl::Bool, value));
                     }
                     (
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
-                        PhiCTypeDecl::Int8 | PhiCTypeDecl::Int16 | PhiCTypeDecl::Int32 | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
+                        PhiCTypeDecl::Int8
+                        | PhiCTypeDecl::Int16
+                        | PhiCTypeDecl::Int32
+                        | PhiCTypeDecl::Int64,
                     ) => {
                         let value = thread.builder.ins().icmp(
                             IntCC::SignedLessThanOrEqual,
@@ -554,19 +618,19 @@ impl<'a> PhiCInstruction<'a> {
                         PhiCTypeDecl::Float32 | PhiCTypeDecl::Float64,
                         PhiCTypeDecl::Float32 | PhiCTypeDecl::Float64,
                     ) => {
-                        let value = thread.builder.ins().fcmp(
-                            FloatCC::Equal,
-                            left.value,
-                            right.value,
-                        );
+                        let value =
+                            thread
+                                .builder
+                                .ins()
+                                .fcmp(FloatCC::Equal, left.value, right.value);
                         register.push(PhiCValue::new(PhiCTypeDecl::Bool, value));
                     }
                     _ => {
-                        let value = thread.builder.ins().icmp(
-                            IntCC::Equal,
-                            left.value,
-                            right.value,
-                        );
+                        let value =
+                            thread
+                                .builder
+                                .ins()
+                                .icmp(IntCC::Equal, left.value, right.value);
                         register.push(PhiCValue::new(left.type_decl, value));
                     }
                 }
@@ -583,19 +647,19 @@ impl<'a> PhiCInstruction<'a> {
                         PhiCTypeDecl::Float32 | PhiCTypeDecl::Float64,
                         PhiCTypeDecl::Float32 | PhiCTypeDecl::Float64,
                     ) => {
-                        let value = thread.builder.ins().fcmp(
-                            FloatCC::NotEqual,
-                            left.value,
-                            right.value,
-                        );
+                        let value =
+                            thread
+                                .builder
+                                .ins()
+                                .fcmp(FloatCC::NotEqual, left.value, right.value);
                         register.push(PhiCValue::new(PhiCTypeDecl::Bool, value));
                     }
                     _ => {
-                        let value = thread.builder.ins().icmp(
-                            IntCC::NotEqual,
-                            left.value,
-                            right.value,
-                        );
+                        let value =
+                            thread
+                                .builder
+                                .ins()
+                                .icmp(IntCC::NotEqual, left.value, right.value);
                         register.push(PhiCValue::new(left.type_decl, value));
                     }
                 }

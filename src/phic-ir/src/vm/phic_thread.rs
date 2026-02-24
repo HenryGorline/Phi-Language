@@ -44,7 +44,7 @@ impl<'a> PhiCThread<'a> {
     }
     pub fn get_func_call(
         &mut self,
-        vm: &PhiCVM<'a>,
+        vm: &PhiCVM,
         module: &mut JITModule,
         name: PhiCIdentifier<'a>,
     ) -> Result<PhiCIRFuncCall, PhiCVMError> {
@@ -59,7 +59,7 @@ impl<'a> PhiCThread<'a> {
             Ok(call)
         }
     }
-    pub fn compile(&mut self,vm:&PhiCVM<'a>, module: &mut JITModule) -> Result<(), PhiCVMError> {
+    pub fn compile(&mut self,vm:&PhiCVM, module: &mut JITModule) -> Result<(), PhiCVMError> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             instruction.execute(vm,module,self)?;

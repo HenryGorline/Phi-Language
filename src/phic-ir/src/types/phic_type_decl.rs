@@ -2,7 +2,6 @@
 use cranelift::prelude::types::{F32, F64, I8, I16, I32, I64};
 
 use crate::types::phic_type_layout::PhiCTypeLayout;
-use crate::vm::ir::phic_identifier::PhiCIdentifier;
 
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCTypeDecl{
