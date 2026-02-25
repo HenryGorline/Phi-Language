@@ -1,8 +1,8 @@
-use cranelift::prelude::types::{F32, F64, I8, I16, I32, I64};
 use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::ir::phic_func::PhiCIRFunc;
 use crate::vm::ir::phic_identifier::PhiCIdentifier;
+use crate::vm::mem::phic_heap::PhiCHeap;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc};
 use crate::vm::phic_segment::PhiCSegment;
 use crate::vm::phic_thread::PhiCThread;
@@ -38,6 +38,7 @@ pub struct PhiCVM<'a> {
     pub function_ids: HashMap<PhiCIdentifier<'a>, FuncId>,
 
     pub types: HashMap<PhiCIdentifier<'a>, PhiCTypeDecl>,
+    pub heap:PhiCHeap
 }
 impl<'a> PhiCVM<'a>{
     pub fn new() -> Self {
@@ -45,7 +46,9 @@ impl<'a> PhiCVM<'a>{
             functions: HashMap::new(),
             function_ids: HashMap::new(),
             types: HashMap::new(),
+            heap: PhiCHeap::new(),
         };
+        
         vm
     }
 

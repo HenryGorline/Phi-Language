@@ -7,17 +7,20 @@ pub fn main() {
     let mut module = initialize_phi_module();
     let mut vm = PhiCVM::new();
     let segment = PhiCSegment::new(vec![
-        PhiCInstruction::Get(PhiCIdentifier::new("x"),PhiCIdentifier::new("abx")),
+        PhiCInstruction::Alloc(PhiCIdentifier::new("abx"),PhiCTypeDecl::Int32,1),
+        PhiCInstruction::Var(PhiCIdentifier::new("ptr"),PhiCIdentifier::new("abx")),
+        PhiCInstruction::PushInt32(PhiCIdentifier::new("abx"),10),
+        PhiCInstruction::Get(PhiCIdentifier::new("ptr"),PhiCIdentifier::new("abx")),
+        PhiCInstruction::Store(PhiCIdentifier::new("abx")),
+        PhiCInstruction::Get(PhiCIdentifier::new("ptr"),PhiCIdentifier::new("abx")),
+        PhiCInstruction::Load(PhiCIdentifier::new("abx")),
+        PhiCInstruction::Get(PhiCIdentifier::new("ptr"),PhiCIdentifier::new("abx")),
+        PhiCInstruction::Free(PhiCIdentifier::new("abx")),
         PhiCInstruction::Return(PhiCIdentifier::new("abx"))
     ]);
-    vm.declare_function(&mut module,PhiCIdentifier::new("A"),IndexMap::from([(PhiCIdentifier::new("x"),PhiCTypeDecl::Int32)]),vec![PhiCTypeDecl::Int32],segment);
-    vm.declare_function(&mut module,PhiCIdentifier::new("B"),IndexMap::new(),vec![PhiCTypeDecl::Int32],PhiCSegment::new(vec![
-        PhiCInstruction::PushInt32(PhiCIdentifier::new("abx"),10),
-        PhiCInstruction::Call(PhiCIdentifier::new("A"),PhiCIdentifier::new("abx")),
-        PhiCInstruction::Return(PhiCIdentifier::new("abx")),
-    ]));
+    vm.declare_function(&mut module,PhiCIdentifier::new("A"),IndexMap::new(),vec![PhiCTypeDecl::Int32],segment);
     module.finalize_definitions().unwrap();
-    let func = module.get_finalized_function(vm.function_ids.get(&PhiCIdentifier::new("B")).unwrap().clone());
+    let func = module.get_finalized_function(vm.function_ids.get(&PhiCIdentifier::new("A")).unwrap().clone());
     let transmute : fn() -> i32 = unsafe{transmute(func)};
     println!("{}",transmute());
 }

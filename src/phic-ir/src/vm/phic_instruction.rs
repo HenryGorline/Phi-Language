@@ -3,6 +3,7 @@ use crate::types::phic_value::PhiCValue;
 use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::mem::phic_register::PhiCRegister;
 use crate::vm::mem::phic_slot::PhiCSlot;
+use crate::vm::phic_functions::{call_phi_alloc, call_phi_dealloc};
 use crate::vm::phic_thread::PhiCThread;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
@@ -13,7 +14,7 @@ use cranelift_jit::JITModule;
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCInstruction<'a> {
     Reg(PhiCIdentifier<'a>),
-    Push(PhiCIdentifier<'a>,PhiCTypeDecl,Value),
+    Push(PhiCIdentifier<'a>, PhiCTypeDecl, Value),
     PushBool(PhiCIdentifier<'a>, bool),
     PushChar(PhiCIdentifier<'a>, char),
     PushFloat32(PhiCIdentifier<'a>, f32),
@@ -28,8 +29,11 @@ pub enum PhiCInstruction<'a> {
     Get(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
     Addr(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
     Set(PhiCIdentifier<'a>, PhiCIdentifier<'a>),
+
     Load(PhiCIdentifier<'a>),
     Store(PhiCIdentifier<'a>),
+    Alloc(PhiCIdentifier<'a>,PhiCTypeDecl,i64),
+    Free(PhiCIdentifier<'a>),
 
     Return(PhiCIdentifier<'a>),
     Label(PhiCIdentifier<'a>),
@@ -56,6 +60,7 @@ pub enum PhiCInstruction<'a> {
     Shl(PhiCIdentifier<'a>),
     Shr(PhiCIdentifier<'a>),
     Not(PhiCIdentifier<'a>),
+    Select(PhiCIdentifier<'a>)
 }
 impl<'a> PhiCInstruction<'a> {
     pub fn execute(
@@ -69,7 +74,7 @@ impl<'a> PhiCInstruction<'a> {
                 let register = PhiCRegister::new();
                 thread.registers.insert(name.clone(), register.clone());
             }
-            PhiCInstruction::Push(name,type_decl,value) => {
+            PhiCInstruction::Push(name, type_decl, value) => {
                 let register = thread
                     .registers
                     .get_mut(name)
@@ -156,7 +161,7 @@ impl<'a> PhiCInstruction<'a> {
                     output_register.push(value.clone());
                 }
             }
-            PhiCInstruction::Var(slot_name,reg) => {
+            PhiCInstruction::Var(slot_name, reg) => {
                 let register = thread
                     .registers
                     .get_mut(reg)
@@ -215,25 +220,17 @@ impl<'a> PhiCInstruction<'a> {
                     .get_mut(reg)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let ptr = register.pop()?;
-                let offset = register.pop()?;
-                match ptr.type_decl {
+                match ptr.type_decl.clone() {
                     PhiCTypeDecl::Ptr(type_decl) => {
-                        let offset = thread
-                            .builder
-                            .ins()
-                            .imul_imm(offset.value, type_decl.layout().size() as i64);
-                        let addr = thread.builder.ins().iadd(ptr.value, offset);
-                        let value = thread.builder.ins().load(
+                        let load = thread.builder.ins().load(
                             type_decl.layout().raw(),
                             MemFlags::new(),
-                            addr,
+                            ptr.value,
                             0,
                         );
-                        register.push(PhiCValue::new(*type_decl, value));
+                        register.push(PhiCValue::new(*type_decl.clone(), load));
                     }
-                    _ => {
-                        return Err(PhiCVMError::TypeError);
-                    }
+                    _ => {}
                 }
             }
             PhiCInstruction::Store(reg) => {
@@ -241,25 +238,37 @@ impl<'a> PhiCInstruction<'a> {
                     .registers
                     .get_mut(reg)
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
-                let value = register.pop()?;
                 let ptr = register.pop()?;
-                let offset = register.pop()?;
-                match ptr.type_decl {
-                    PhiCTypeDecl::Ptr(type_decl) => {
-                        let offset = thread
-                            .builder
-                            .ins()
-                            .imul_imm(offset.value, type_decl.layout().size() as i64);
-                        let addr = thread.builder.ins().iadd(ptr.value, offset);
-                        thread
-                            .builder
-                            .ins()
-                            .store(MemFlags::new(), value.value, addr, 0);
+                let value = register.pop()?;
+                match ptr.type_decl.clone() {
+                    PhiCTypeDecl::Ptr(_) => {
+                        thread.builder.ins().store(
+                            MemFlags::new(),
+                            value.value,
+                            ptr.value,
+                            0,
+                        );
                     }
-                    _ => {
-                        return Err(PhiCVMError::TypeError);
-                    }
+                    _ => {}
                 }
+            }
+            PhiCInstruction::Alloc(reg,type_decl, length) => {
+                let register = thread
+                    .registers
+                    .get_mut(reg)
+                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                let size = type_decl.layout().size() * (*length as u32);
+                let size_value = thread.builder.ins().iconst(I64, size as i64);
+                let ptr = call_phi_alloc(vm, module, &mut thread.builder, size_value);
+                register.push(PhiCValue::new(PhiCTypeDecl::Ptr(Box::new(type_decl.clone())), ptr));
+            }
+            PhiCInstruction::Free(reg) => {
+                let register = thread
+                    .registers
+                    .get_mut(reg)
+                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                let ptr = register.pop()?;
+                call_phi_dealloc(vm, module, &mut thread.builder, ptr.value);
             }
             PhiCInstruction::Return(name) => {
                 let register = thread
@@ -728,6 +737,17 @@ impl<'a> PhiCInstruction<'a> {
                     .ok_or(PhiCVMError::InvalidIdentifier)?;
                 let left = register.pop()?;
                 let value = thread.builder.ins().bnot(left.value);
+                register.push(PhiCValue::new(left.type_decl, value));
+            }
+            PhiCInstruction::Select(register) => {
+                let register = thread
+                    .registers
+                    .get_mut(register)
+                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                let condition = register.pop()?;
+                let left = register.pop()?;
+                let right = register.pop()?;
+                let value = thread.builder.ins().select(condition.value, left.value, right.value);
                 register.push(PhiCValue::new(left.type_decl, value));
             }
         }

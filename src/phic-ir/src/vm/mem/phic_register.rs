@@ -14,6 +14,9 @@ impl PhiCRegister{
     pub fn pop(&mut self) -> Result<PhiCValue,PhiCVMError> {
         self.values.pop().ok_or(PhiCVMError::Underflow)
     }
+    pub fn peek(&mut self) -> Result<PhiCValue,PhiCVMError> {
+        self.values.last().cloned().ok_or(PhiCVMError::Underflow)
+    }
     pub fn clear(&mut self) {
         self.values.clear();
     }

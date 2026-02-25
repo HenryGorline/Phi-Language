@@ -22,10 +22,12 @@
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/compiler/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/compiler/phic_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/ir/phic_func.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_register.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_register.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
@@ -350,6 +352,8 @@
       <workItem from="1771911977289" duration="2221000" />
       <workItem from="1771948122103" duration="2407000" />
       <workItem from="1771951051254" duration="974000" />
+      <workItem from="1771968778798" duration="591000" />
+      <workItem from="1771969400665" duration="3246000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

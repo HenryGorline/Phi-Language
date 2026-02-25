@@ -1,7 +1,5 @@
-use cranelift::prelude::FunctionBuilder;
-use indexmap::IndexMap;
-use crate::types::phic_type_decl::PhiCTypeDecl;
-use crate::vm::{ir::phic_identifier::PhiCIdentifier, phic_instruction::PhiCInstruction};
+
+use crate::vm::{phic_instruction::PhiCInstruction};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCSegment<'a> {

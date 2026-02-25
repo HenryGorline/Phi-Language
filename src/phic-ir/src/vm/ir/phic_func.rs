@@ -1,4 +1,5 @@
 use indexmap::IndexMap;
+
 use crate::types::phic_type_decl::PhiCTypeDecl;
 use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_segment::PhiCSegment;
