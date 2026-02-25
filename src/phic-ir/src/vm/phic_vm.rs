@@ -1,7 +1,6 @@
 use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::ir::phic_func::PhiCIRFunc;
-use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::mem::phic_heap::PhiCHeap;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc};
 use crate::vm::phic_segment::PhiCSegment;
@@ -14,7 +13,7 @@ use cranelift::prelude::{
 use cranelift_module::{FuncId, Linkage, Module, default_libcall_names};
 use std::collections::HashMap;
 use indexmap::IndexMap;
-use crate::types::phic_type_decl::PhiCTypeDecl;
+use crate::vm::types::phic_type_decl::PhiCIRType;
 use crate::vm::phic_instruction::PhiCInstruction;
 
 pub fn initialize_phi_module() -> JITModule {
@@ -34,10 +33,10 @@ pub fn initialize_phi_module() -> JITModule {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCVM<'a> {
-    pub functions: HashMap<PhiCIdentifier<'a>, PhiCIRFunc<'a>>,
-    pub function_ids: HashMap<PhiCIdentifier<'a>, FuncId>,
+    pub functions: HashMap<&'a str, PhiCIRFunc<'a>>,
+    pub function_ids: HashMap<&'a str, FuncId>,
 
-    pub types: HashMap<PhiCIdentifier<'a>, PhiCTypeDecl>,
+    pub types: HashMap<&'a str, PhiCIRType>,
     pub heap:PhiCHeap
 }
 impl<'a> PhiCVM<'a>{
@@ -48,19 +47,19 @@ impl<'a> PhiCVM<'a>{
             types: HashMap::new(),
             heap: PhiCHeap::new(),
         };
-        
+
         vm
     }
 
     pub fn declare_function(
         &mut self,
         module: &mut JITModule,
-        identifier: PhiCIdentifier<'a>,
-        params: IndexMap<PhiCIdentifier<'a>,PhiCTypeDecl>,
-        return_types: Vec<PhiCTypeDecl>,
+        identifier: &'a str,
+        params: IndexMap<&'a str,PhiCIRType>,
+        return_types: Vec<PhiCIRType>,
         segment: PhiCSegment<'a>
     ) {
-        let mut new_segment = PhiCSegment::new(vec![PhiCInstruction::Reg(PhiCIdentifier::new("abx"))]);
+        let mut new_segment = PhiCSegment::new(vec![]);
 
         let mut ctx = module.make_context();
         let mut function_ctx = FunctionBuilderContext::new();
@@ -76,15 +75,15 @@ impl<'a> PhiCVM<'a>{
         let mut function_builder = FunctionBuilder::new(&mut ctx.func, &mut function_ctx);
 
         let id = module
-            .declare_function(&identifier.string, Linkage::Export, &signature)
+            .declare_function(&identifier, Linkage::Export, &signature)
             .unwrap();
 
         let entry_block = function_builder.create_block();
         function_builder.append_block_params_for_function_params(entry_block);
         let values = function_builder.block_params(entry_block).to_vec();
         for (param,value) in params.iter().zip(values.iter()) {
-            new_segment.insert(PhiCInstruction::Push(PhiCIdentifier::new("abx"),param.1.clone(),*value));
-            new_segment.insert(PhiCInstruction::Var(param.0.clone(),PhiCIdentifier::new("abx")));
+            new_segment.insert(PhiCInstruction::Push(param.1.clone(),*value));
+            new_segment.insert(PhiCInstruction::Var(param.0));
         }
         new_segment.instructions.extend(segment.instructions);
         function_builder.switch_to_block(entry_block);
@@ -104,7 +103,7 @@ impl<'a> PhiCVM<'a>{
         self.functions.insert(identifier, func);
         self.function_ids.insert(identifier, id);
     }
-    pub fn get_type(&self, name:&str) -> Result<PhiCTypeDecl, PhiCVMError> {
-        self.types.get(&PhiCIdentifier::new(name)).cloned().ok_or(PhiCVMError::InvalidIdentifier)
+    pub fn get_type(&self, name:&str) -> Result<PhiCIRType, PhiCVMError> {
+        self.types.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier)
     }
 }

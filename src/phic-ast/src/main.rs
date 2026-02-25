@@ -1,5 +1,5 @@
 use phic_ast::ast::{phic_expr::PhiCExpr, phic_stmt::PhiCStmt};
-use phic_ir::types::phic_type_decl::PhiCTypeDecl;
+use phic_ir::vm::types::phic_type_decl::PhiCIRType;
 use phic_ir::vm::ir::phic_identifier::PhiCIdentifier;
 use phic_ir::vm::phic_segment::PhiCSegment;
 use phic_ir::vm::phic_vm::{initialize_phi_module, PhiCVM};
@@ -10,12 +10,12 @@ fn main() {
         PhiCStmt::Assign("x",PhiCExpr::Int32(2)),
         PhiCStmt::Return(PhiCExpr::Qualifier("x")),
     ];
-    let mut segment = PhiCSegment::N();
+    let mut segment = PhiCSegment::new();
     for statement in statements {
         statement.compile(&mut segment).unwrap();
     }
     println!("{:?}",segment);
     let mut vm = PhiCVM::new();
     let mut module=  initialize_phi_module();
-    vm.declare_function(&mut module,PhiCIdentifier::new("main"),vec![],vec![PhiCTypeDecl::Int32],segment);
+    vm.declare_function(&mut module,PhiCIdentifier::new("main"),vec![],vec![PhiCIRType::Int32],segment);
 }

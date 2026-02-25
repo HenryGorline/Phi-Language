@@ -4,39 +4,38 @@ use cranelift::prelude::Block;
 use cranelift_jit::JITModule;
 use cranelift_module::Module;
 use crate::vm::ir::phic_func_call::{PhiCIRFuncCall};
-use crate::vm::ir::phic_identifier::PhiCIdentifier;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
     vm::{phic_segment::PhiCSegment},
 };
-use crate::types::phic_type_decl::PhiCTypeDecl;
+use crate::vm::types::phic_type_decl::PhiCIRType;
 use crate::vm::mem::phic_slot::{PhiCSlot};
-use crate::vm::mem::phic_register::PhiCRegister;
+use crate::vm::mem::phic_register::{PhiCStack};
 
 pub struct PhiCThread<'a> {
-    pub registers: HashMap<PhiCIdentifier<'a>, PhiCRegister>,
-    pub slots: HashMap<PhiCIdentifier<'a>, PhiCSlot>,
-    pub labels: HashMap<PhiCIdentifier<'a>, Block>,
-    pub type_decl:Vec<PhiCTypeDecl>,
+    pub stack: PhiCStack,
+    pub slots: HashMap<&'a str, PhiCSlot>,
+    pub labels: HashMap<&'a str, Block>,
+    pub return_types:Vec<PhiCIRType>,
 
-    pub func_refs: HashMap<PhiCIdentifier<'a>, PhiCIRFuncCall>,
+    pub func_refs: HashMap<&'a str, PhiCIRFuncCall>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
     pub pc: usize,
 }
 impl<'a> PhiCThread<'a> {
     pub fn new(
-        type_decl: Vec<PhiCTypeDecl>,
+        return_types: Vec<PhiCIRType>,
         builder: FunctionBuilder<'a>,
         segment: PhiCSegment<'a>,
     ) -> PhiCThread<'a> {
         PhiCThread {
-            registers: HashMap::new(),
+            stack: PhiCStack::new(),
             slots: HashMap::new(),
             labels: HashMap::new(),
             segment,
-            type_decl,
+            return_types,
             func_refs: HashMap::new(),
             builder,
             pc: 0,
@@ -46,7 +45,7 @@ impl<'a> PhiCThread<'a> {
         &mut self,
         vm: &PhiCVM,
         module: &mut JITModule,
-        name: PhiCIdentifier<'a>,
+        name: &'a str,
     ) -> Result<PhiCIRFuncCall, PhiCVMError> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())

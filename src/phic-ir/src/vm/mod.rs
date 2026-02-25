@@ -6,3 +6,4 @@ pub mod phic_segment;
 pub mod phic_vm;
 pub mod mem;
 pub mod phic_functions;
+pub mod types;

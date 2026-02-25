@@ -1,4 +1,4 @@
-use phic_ir::vm::{ir::phic_identifier::PhiCIdentifier, phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
+use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
 
 use crate::ast::phic_expr::PhiCExpr;
 
@@ -14,18 +14,17 @@ impl <'a> PhiCStmt<'a>{
         match self {
             PhiCStmt::VarDecl(name,expr) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Var(PhiCIdentifier::new(name),PhiCIdentifier::new("abx")));
+                segment.instructions.push(PhiCInstruction::Var(name));
             },
             PhiCStmt::Assign(name,expr) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Set(PhiCIdentifier::new(name),PhiCIdentifier::new("abx")));
+                segment.instructions.push(PhiCInstruction::Set(name));
             },
             PhiCStmt::Return(expr) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Return(PhiCIdentifier::new("abx")));
+                segment.instructions.push(PhiCInstruction::Return);
             },
         }
         Ok(())
     }
-
 }
