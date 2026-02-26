@@ -103,7 +103,4 @@ impl<'a> PhiCVM<'a>{
         self.functions.insert(identifier, func);
         self.function_ids.insert(identifier, id);
     }
-    pub fn get_type(&self, name:&str) -> Result<PhiCIRType<'a>, PhiCVMError> {
-        self.types.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier)
-    }
 }

@@ -1,7 +1,7 @@
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCVMError{
     AllocError,
-    InvalidIdentifier,
+    InvalidIdentifier(String),
     InvalidState(String),
     TypeError,
     Underflow,

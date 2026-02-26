@@ -128,12 +128,7 @@ impl<'a> PhiCInstruction<'a> {
                 thread.vars.last_mut().unwrap().insert(*name, var);
             }
             PhiCInstruction::Get(name) => {
-                let var = thread
-                    .vars
-                    .last()
-                    .unwrap()
-                    .get(name)
-                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                let var = thread.get_var(name)?;
                 match var.type_decl.clone() {
                     PhiCIRType::Ref(type_decl, _) => {
                         let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
@@ -154,12 +149,7 @@ impl<'a> PhiCInstruction<'a> {
                 }
             }
             PhiCInstruction::Addr(name) => {
-                let var = thread
-                    .vars
-                    .last()
-                    .unwrap()
-                    .get(name)
-                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                let var = thread.get_var(name)?;
                 let value = thread.builder.ins().stack_addr(I64, var.slot, 0);
                 thread.stack.push(PhiCIRValue::new(
                     PhiCIRType::Ref(Box::new(var.type_decl.clone()), name),
@@ -231,7 +221,7 @@ impl<'a> PhiCInstruction<'a> {
                     .last_mut()
                     .unwrap()
                     .remove(name)
-                    .ok_or(PhiCVMError::InvalidIdentifier)?;
+                    .ok_or(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))?;
                 match var.type_decl.clone() {
                     PhiCIRType::Ptr(_) => {
                         let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
@@ -248,8 +238,8 @@ impl<'a> PhiCInstruction<'a> {
                 for (name, var) in scope.clone() {
                     match var.type_decl.clone() {
                         PhiCIRType::Ref(_, target) => {
-                            let var = thread.get_var(target)?;
-                            if !var.initialized {
+                            let var = thread.get_var(target);
+                            if var.is_ok()&&!var?.initialized {
                                 return Err(PhiCVMError::InvalidState(format!("Reference variable '{}' did not initialize target variable '{}' during lifetime",target,name)));
                             }
                         }

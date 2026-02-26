@@ -22,11 +22,10 @@
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/compiler/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/compiler/phic_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_stack.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_stack.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_var.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_var.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -352,7 +351,7 @@
       <workItem from="1771968778798" duration="591000" />
       <workItem from="1771969400665" duration="3246000" />
       <workItem from="1772035638120" duration="2261000" />
-      <workItem from="1772059296694" duration="7169000" />
+      <workItem from="1772059296694" duration="8277000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

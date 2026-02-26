@@ -14,12 +14,14 @@ pub fn main() {
         PhiCInstruction::NextScope,
         PhiCInstruction::VarTyped(PhiCIRType::Int32, "value"),
         PhiCInstruction::Addr("value"),
+        PhiCInstruction::NextScope,
         PhiCInstruction::Var("ptr"),
         PhiCInstruction::PushInt32(16),
         PhiCInstruction::Set("ptr"),
         PhiCInstruction::PrevScope,
         PhiCInstruction::PushInt32(10),
         PhiCInstruction::Return,
+        PhiCInstruction::PrevScope,
     ]);
     vm.declare_function(
         &mut module,

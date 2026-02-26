@@ -32,7 +32,7 @@ impl<'a> PhiCThread<'a> {
     ) -> PhiCThread<'a> {
         PhiCThread {
             stack: PhiCStack::new(),
-            vars: vec![HashMap::new()],
+            vars: Vec::new(),
             labels: HashMap::new(),
             segment,
             return_types,
@@ -47,7 +47,7 @@ impl<'a> PhiCThread<'a> {
                 return Ok(var_map.get(name).unwrap().clone());
             }
         }
-        Err(PhiCVMError::InvalidIdentifier)
+        Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
     }
     pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar<'a>, PhiCVMError> {
         for var_map in self.vars.iter_mut().rev() {
@@ -55,7 +55,7 @@ impl<'a> PhiCThread<'a> {
                 return Ok(var_map.get_mut(name).unwrap());
             }
         }
-        Err(PhiCVMError::InvalidIdentifier)
+        Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
     }
     pub fn get_func_call(
         &mut self,
@@ -66,7 +66,7 @@ impl<'a> PhiCThread<'a> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())
         } else {
-            let id = vm.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier)?;
+            let id = vm.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))?;
             let return_types = vm.functions.get(&name).unwrap().return_types.clone();
             let reference = module.declare_func_in_func(*id, self.builder.func);
             let call = PhiCIRFuncCall::new(reference,return_types);
@@ -77,6 +77,7 @@ impl<'a> PhiCThread<'a> {
     pub fn compile(&mut self,vm:&PhiCVM<'a>, module: &mut JITModule) -> Result<(), PhiCVMError> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
+            println!("{:?}",instruction);
             instruction.execute(vm,module,self)?;
             self.pc += 1;
         }
