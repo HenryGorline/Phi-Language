@@ -62,7 +62,7 @@ impl<'a> PhiCThread<'a> {
         vm: &PhiCVM<'a>,
         module: &mut JITModule,
         name: &'a str,
-    ) -> Result<PhiCIRFuncCall, PhiCVMError> {
+    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())
         } else {
