@@ -41,15 +41,15 @@ impl<'a> PhiCThread<'a> {
             pc: 0,
         }
     }
-    pub fn get_var(&mut self, name: &'a str) -> Result<&PhiCIRVar<'a>, PhiCVMError> {
+    pub fn get_var(&self, name: &'a str) -> Result<PhiCIRVar<'a>, PhiCVMError<'a>> {
         for var_map in self.vars.iter().rev() {
             if var_map.contains_key(name) {
-                return Ok(var_map.get(name).unwrap());
+                return Ok(var_map.get(name).unwrap().clone());
             }
         }
         Err(PhiCVMError::InvalidIdentifier)
     }
-    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar<'a>, PhiCVMError> {
+    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar<'a>, PhiCVMError<'a>> {
         for var_map in self.vars.iter_mut().rev() {
             if var_map.contains_key(name) {
                 return Ok(var_map.get_mut(name).unwrap());
@@ -62,7 +62,7 @@ impl<'a> PhiCThread<'a> {
         vm: &PhiCVM<'a>,
         module: &mut JITModule,
         name: &'a str,
-    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
+    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError<'a>> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())
         } else {
