@@ -13,7 +13,7 @@ use cranelift::prelude::{
 use cranelift_module::{FuncId, Linkage, Module, default_libcall_names};
 use std::collections::HashMap;
 use indexmap::IndexMap;
-use crate::vm::types::phic_type_decl::PhiCIRType;
+use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::phic_instruction::PhiCInstruction;
 
 pub fn initialize_phi_module() -> JITModule {
@@ -36,7 +36,7 @@ pub struct PhiCVM<'a> {
     pub functions: HashMap<&'a str, PhiCIRFunc<'a>>,
     pub function_ids: HashMap<&'a str, FuncId>,
 
-    pub types: HashMap<&'a str, PhiCIRType<'a>>,
+    pub types: HashMap<&'a str, PhiCIRType>,
     pub heap:PhiCHeap
 }
 impl<'a> PhiCVM<'a>{
@@ -55,8 +55,8 @@ impl<'a> PhiCVM<'a>{
         &mut self,
         module: &mut JITModule,
         identifier: &'a str,
-        params: IndexMap<&'a str,PhiCIRType<'a>>,
-        return_types: Vec<PhiCIRType<'a>>,
+        params: IndexMap<&'a str,PhiCIRType>,
+        return_types: Vec<PhiCIRType>,
         segment: PhiCSegment<'a>
     ) {
         let mut new_segment = PhiCSegment::new(vec![]);
@@ -83,7 +83,7 @@ impl<'a> PhiCVM<'a>{
         let values = function_builder.block_params(entry_block).to_vec();
         for (param,value) in params.iter().zip(values.iter()) {
             new_segment.insert(PhiCInstruction::Push(param.1.clone(),*value));
-            new_segment.insert(PhiCInstruction::Var(param.0));
+            new_segment.insert(PhiCInstruction::Val(param.0));
         }
         new_segment.instructions.extend(segment.instructions);
         function_builder.switch_to_block(entry_block);

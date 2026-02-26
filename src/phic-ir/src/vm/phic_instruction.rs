@@ -5,7 +5,7 @@ use crate::vm::phic_functions::{call_phi_alloc, call_phi_dealloc};
 use crate::vm::phic_thread::PhiCThread;
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
-use crate::vm::types::phic_type_decl::PhiCIRType;
+use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::types::phic_value::PhiCIRValue;
 use cranelift::prelude::types::{I8, I16, I32, I64};
 use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, Value};
@@ -13,7 +13,7 @@ use cranelift_jit::JITModule;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCInstruction<'a> {
-    Push(PhiCIRType<'a>, Value),
+    Push(PhiCIRType, Value),
     PushBool(bool),
     PushChar(char),
     PushFloat32(f32),
@@ -23,14 +23,14 @@ pub enum PhiCInstruction<'a> {
     PushInt32(i64),
     PushInt64(i64),
 
-    Var(&'a str),
-    VarTyped(PhiCIRType<'a>, &'a str),
+    Val(&'a str),
+    Var(PhiCIRType, &'a str),
     Get(&'a str),
     Addr(&'a str),
     Set(&'a str),
     Load,
     Store,
-    Alloc(PhiCIRType<'a>, i64),
+    Alloc(PhiCIRType, i64),
     Delete(&'a str),
     NextScope,
     PrevScope,
@@ -117,20 +117,20 @@ impl<'a> PhiCInstruction<'a> {
                     .stack
                     .push(PhiCIRValue::new(PhiCIRType::Int64, value));
             }
-            PhiCInstruction::Var(name) => {
+            PhiCInstruction::Val(name) => {
                 let value = thread.stack.pop()?;
                 let var = PhiCIRVar::new(value.type_decl.clone(), thread, true)?;
                 thread.builder.ins().stack_store(value.value, var.slot, 0);
                 thread.vars.last_mut().unwrap().insert(*name, var);
             }
-            PhiCInstruction::VarTyped(type_decl, name) => {
+            PhiCInstruction::Var(type_decl, name) => {
                 let var = PhiCIRVar::new(type_decl.clone(), thread, false)?;
                 thread.vars.last_mut().unwrap().insert(*name, var);
             }
             PhiCInstruction::Get(name) => {
                 let var = thread.get_var(name)?;
                 match var.type_decl.clone() {
-                    PhiCIRType::Ref(type_decl, _) => {
+                    PhiCIRType::Ref(type_decl) => {
                         let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
                         let value = thread.builder.ins().load(
                             type_decl.layout().raw(),
@@ -152,7 +152,7 @@ impl<'a> PhiCInstruction<'a> {
                 let var = thread.get_var(name)?;
                 let value = thread.builder.ins().stack_addr(I64, var.slot, 0);
                 thread.stack.push(PhiCIRValue::new(
-                    PhiCIRType::Ref(Box::new(var.type_decl.clone()), name),
+                    PhiCIRType::Ref(Box::new(var.type_decl.clone())),
                     value,
                 ));
             }
@@ -160,14 +160,14 @@ impl<'a> PhiCInstruction<'a> {
                 let var = thread.get_var(name)?;
                 let value = thread.stack.pop()?;
                 match var.type_decl.clone() {
-                    PhiCIRType::Ref(_, target) => {
+                    PhiCIRType::Ref(_) => {
                         let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
                         thread
                             .builder
                             .ins()
                             .store(MemFlags::new(), value.value, ptr, 0);
-                        let target_var = thread.get_var_mut(target)?;
-                        target_var.initialized = true;
+                        let var = thread.get_var_mut(name)?;
+                        var.initialized = true;
                     }
                     _ => {
                         thread.builder.ins().stack_store(value.value, var.slot, 0);
@@ -237,10 +237,9 @@ impl<'a> PhiCInstruction<'a> {
                 let scope = thread.vars.pop().unwrap();
                 for (name, var) in scope.clone() {
                     match var.type_decl.clone() {
-                        PhiCIRType::Ref(_, target) => {
-                            let var = thread.get_var(target);
-                            if var.is_ok()&&!var?.initialized {
-                                return Err(PhiCVMError::InvalidState(format!("Reference variable '{}' did not initialize target variable '{}' during lifetime",target,name)));
+                        PhiCIRType::Ref(_) => {
+                            if !var.initialized {
+                                return Err(PhiCVMError::InvalidState(format!("Reference variable '{}' did not initialize target",name)));
                             }
                         }
                         PhiCIRType::Ptr(_) => {

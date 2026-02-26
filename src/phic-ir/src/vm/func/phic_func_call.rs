@@ -1,13 +1,13 @@
 use cranelift::codegen::ir::FuncRef;
-use crate::vm::types::phic_type_decl::PhiCIRType;
+use crate::vm::types::phic_type::PhiCIRType;
 
 #[derive(Clone,Debug,PartialEq)]
-pub struct PhiCIRFuncCall<'a>{
+pub struct PhiCIRFuncCall{
     pub func_ref:FuncRef,
-    pub return_types:Vec<PhiCIRType<'a>>,
+    pub return_types:Vec<PhiCIRType>,
 }
-impl <'a>PhiCIRFuncCall<'a> {
-    pub fn new(func_ref:FuncRef,return_types:Vec<PhiCIRType<'a>>) -> Self {
+impl PhiCIRFuncCall {
+    pub fn new(func_ref:FuncRef,return_types:Vec<PhiCIRType>) -> Self {
         PhiCIRFuncCall{func_ref,return_types}
     }
 }

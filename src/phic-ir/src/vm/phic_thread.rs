@@ -9,24 +9,24 @@ use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
     vm::{phic_segment::PhiCSegment},
 };
-use crate::vm::types::phic_type_decl::PhiCIRType;
+use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::mem::phic_var::{PhiCIRVar};
 use crate::vm::mem::phic_stack::{PhiCStack};
 
 pub struct PhiCThread<'a> {
-    pub stack: PhiCStack<'a>,
-    pub vars: Vec<HashMap<&'a str, PhiCIRVar<'a>>>,
+    pub stack: PhiCStack,
+    pub vars: Vec<HashMap<&'a str, PhiCIRVar>>,
     pub labels: HashMap<&'a str, Block>,
-    pub return_types:Vec<PhiCIRType<'a>>,
+    pub return_types:Vec<PhiCIRType>,
 
-    pub func_refs: HashMap<&'a str, PhiCIRFuncCall<'a>>,
+    pub func_refs: HashMap<&'a str, PhiCIRFuncCall>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
     pub pc: usize,
 }
 impl<'a> PhiCThread<'a> {
     pub fn new(
-        return_types: Vec<PhiCIRType<'a>>,
+        return_types: Vec<PhiCIRType>,
         builder: FunctionBuilder<'a>,
         segment: PhiCSegment<'a>,
     ) -> PhiCThread<'a> {
@@ -41,7 +41,7 @@ impl<'a> PhiCThread<'a> {
             pc: 0,
         }
     }
-    pub fn get_var(&self, name: &'a str) -> Result<PhiCIRVar<'a>, PhiCVMError> {
+    pub fn get_var(&self, name: &'a str) -> Result<PhiCIRVar, PhiCVMError> {
         for var_map in self.vars.iter().rev() {
             if var_map.contains_key(name) {
                 return Ok(var_map.get(name).unwrap().clone());
@@ -49,7 +49,7 @@ impl<'a> PhiCThread<'a> {
         }
         Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
     }
-    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar<'a>, PhiCVMError> {
+    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar, PhiCVMError> {
         for var_map in self.vars.iter_mut().rev() {
             if var_map.contains_key(name) {
                 return Ok(var_map.get_mut(name).unwrap());
@@ -62,7 +62,7 @@ impl<'a> PhiCThread<'a> {
         vm: &PhiCVM<'a>,
         module: &mut JITModule,
         name: &'a str,
-    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
+    ) -> Result<PhiCIRFuncCall, PhiCVMError> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())
         } else {

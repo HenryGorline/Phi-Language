@@ -1,5 +1,5 @@
 use phic_ast::ast::{phic_expr::PhiCExpr, phic_stmt::PhiCStmt};
-use phic_ir::vm::types::phic_type_decl::PhiCIRType<'a>;
+use phic_ir::vm::types::phic_type::PhiCIRType<'a>;
 use phic_ir::vm::func::phic_identifier::PhiCIdentifier;
 use phic_ir::vm::phic_segment::PhiCSegment;
 use phic_ir::vm::phic_vm::{initialize_phi_module, PhiCVM};

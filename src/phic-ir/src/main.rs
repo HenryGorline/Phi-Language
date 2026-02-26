@@ -3,7 +3,7 @@ use phic_ir::vm::{
     phic_instruction::PhiCInstruction,
     phic_segment::PhiCSegment,
     phic_vm::{PhiCVM, initialize_phi_module},
-    types::phic_type_decl::PhiCIRType,
+    types::phic_type::PhiCIRType,
 };
 use std::mem::transmute;
 
@@ -12,10 +12,10 @@ pub fn main() {
     let mut vm = PhiCVM::new();
     let segment = PhiCSegment::new(vec![
         PhiCInstruction::NextScope,
-        PhiCInstruction::VarTyped(PhiCIRType::Int32, "value"),
+        PhiCInstruction::Var(PhiCIRType::Int32, "value"),
         PhiCInstruction::Addr("value"),
         PhiCInstruction::NextScope,
-        PhiCInstruction::Var("ptr"),
+        PhiCInstruction::Val("ptr"),
         PhiCInstruction::PushInt32(16),
         PhiCInstruction::Set("ptr"),
         PhiCInstruction::PrevScope,
