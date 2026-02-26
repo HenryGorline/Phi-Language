@@ -12,10 +12,10 @@ impl <'a>PhiCStack<'a>{
     pub fn push(&mut self, value: PhiCIRValue<'a>){
         self.values.push(value);
     }
-    pub fn pop(&mut self) -> Result<PhiCIRValue<'a>,PhiCVMError<'a>> {
+    pub fn pop(&mut self) -> Result<PhiCIRValue<'a>,PhiCVMError> {
         self.values.pop().ok_or(PhiCVMError::Underflow)
     }
-    pub fn peek(&mut self) -> Result<PhiCIRValue<'a>,PhiCVMError<'a>> {
+    pub fn peek(&mut self) -> Result<PhiCIRValue<'a>,PhiCVMError> {
         self.values.last().cloned().ok_or(PhiCVMError::Underflow)
     }
     pub fn clear(&mut self) {

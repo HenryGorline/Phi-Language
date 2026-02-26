@@ -11,7 +11,7 @@ pub struct PhiCIRVar<'a>{
     pub initialized: bool
 }
 impl<'a> PhiCIRVar<'a> {
-    pub fn new(type_decl: PhiCIRType<'a>, thread: &mut PhiCThread<'a>,initialized:bool) -> Result<PhiCIRVar<'a>, PhiCVMError<'a>> {
+    pub fn new(type_decl: PhiCIRType<'a>, thread: &mut PhiCThread<'a>,initialized:bool) -> Result<PhiCIRVar<'a>, PhiCVMError> {
         let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
             StackSlotKind::ExplicitSlot,
             type_decl.layout().size() as u32,

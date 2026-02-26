@@ -68,7 +68,7 @@ impl<'a> PhiCInstruction<'a> {
         vm: &PhiCVM<'a>,
         module: &mut JITModule,
         thread: &mut PhiCThread<'a>,
-    ) -> Result<(), PhiCVMError<'a>> {
+    ) -> Result<(), PhiCVMError> {
         match self {
             PhiCInstruction::Push(type_decl, value) => {
                 thread
@@ -245,12 +245,12 @@ impl<'a> PhiCInstruction<'a> {
             }
             PhiCInstruction::PrevScope => {
                 let scope = thread.vars.pop().unwrap();
-                for (_, var) in scope.clone() {
+                for (name, var) in scope.clone() {
                     match var.type_decl.clone() {
                         PhiCIRType::Ref(_, target) => {
                             let var = thread.get_var(target)?;
                             if !var.initialized {
-                                return Err(PhiCVMError::InvalidIdentifier);
+                                return Err(PhiCVMError::InvalidState(format!("Reference variable '{}' did not initialize target variable '{}' during lifetime",target,name)));
                             }
                         }
                         PhiCIRType::Ptr(_) => {

@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use phic_ir::vm::types::phic_type_decl::PhiCIRType<'a>;
+use phic_ir::vm::types::phic_type_decl::PhiCIRType;
 use phic_ir::vm::phic_vm::PhiCVM;
 use crate::ast::phic_block::PhiCBlock;
 

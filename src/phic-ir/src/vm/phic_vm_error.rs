@@ -1,8 +1,8 @@
-#[derive(Clone,Copy,Debug,PartialEq)]
-pub enum PhiCVMError<'a> {
+#[derive(Clone,Debug,PartialEq)]
+pub enum PhiCVMError{
     AllocError,
     InvalidIdentifier,
-    InvalidState(&'a str),
+    InvalidState(String),
     TypeError,
     Underflow,
 }
