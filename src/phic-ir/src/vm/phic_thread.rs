@@ -3,36 +3,36 @@ use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::Block;
 use cranelift_jit::JITModule;
 use cranelift_module::Module;
-use crate::vm::ir::phic_func_call::{PhiCIRFuncCall};
+use crate::vm::func::phic_func_call::{PhiCIRFuncCall};
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
     vm::{phic_segment::PhiCSegment},
 };
 use crate::vm::types::phic_type_decl::PhiCIRType;
-use crate::vm::mem::phic_slot::{PhiCSlot};
-use crate::vm::mem::phic_register::{PhiCStack};
+use crate::vm::mem::phic_var::{PhiCIRVar};
+use crate::vm::mem::phic_stack::{PhiCStack};
 
 pub struct PhiCThread<'a> {
-    pub stack: PhiCStack,
-    pub slots: HashMap<&'a str, PhiCSlot>,
+    pub stack: PhiCStack<'a>,
+    pub vars: Vec<HashMap<&'a str, PhiCIRVar<'a>>>,
     pub labels: HashMap<&'a str, Block>,
-    pub return_types:Vec<PhiCIRType>,
+    pub return_types:Vec<PhiCIRType<'a>>,
 
-    pub func_refs: HashMap<&'a str, PhiCIRFuncCall>,
+    pub func_refs: HashMap<&'a str, PhiCIRFuncCall<'a>>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
     pub pc: usize,
 }
 impl<'a> PhiCThread<'a> {
     pub fn new(
-        return_types: Vec<PhiCIRType>,
+        return_types: Vec<PhiCIRType<'a>>,
         builder: FunctionBuilder<'a>,
         segment: PhiCSegment<'a>,
     ) -> PhiCThread<'a> {
         PhiCThread {
             stack: PhiCStack::new(),
-            slots: HashMap::new(),
+            vars: vec![HashMap::new()],
             labels: HashMap::new(),
             segment,
             return_types,
@@ -41,12 +41,28 @@ impl<'a> PhiCThread<'a> {
             pc: 0,
         }
     }
+    pub fn get_var(&mut self, name: &'a str) -> Result<&PhiCIRVar<'a>, PhiCVMError> {
+        for var_map in self.vars.iter().rev() {
+            if var_map.contains_key(name) {
+                return Ok(var_map.get(name).unwrap());
+            }
+        }
+        Err(PhiCVMError::InvalidIdentifier)
+    }
+    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar<'a>, PhiCVMError> {
+        for var_map in self.vars.iter_mut().rev() {
+            if var_map.contains_key(name) {
+                return Ok(var_map.get_mut(name).unwrap());
+            }
+        }
+        Err(PhiCVMError::InvalidIdentifier)
+    }
     pub fn get_func_call(
         &mut self,
-        vm: &PhiCVM,
+        vm: &PhiCVM<'a>,
         module: &mut JITModule,
         name: &'a str,
-    ) -> Result<PhiCIRFuncCall, PhiCVMError> {
+    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())
         } else {
@@ -58,7 +74,7 @@ impl<'a> PhiCThread<'a> {
             Ok(call)
         }
     }
-    pub fn compile(&mut self,vm:&PhiCVM, module: &mut JITModule) -> Result<(), PhiCVMError> {
+    pub fn compile(&mut self,vm:&PhiCVM<'a>, module: &mut JITModule) -> Result<(), PhiCVMError<'a>> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             instruction.execute(vm,module,self)?;

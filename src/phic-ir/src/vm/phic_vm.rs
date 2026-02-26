@@ -1,6 +1,6 @@
 use cranelift_jit::{JITBuilder, JITModule};
 
-use crate::vm::ir::phic_func::PhiCIRFunc;
+use crate::vm::func::phic_func::PhiCIRFunc;
 use crate::vm::mem::phic_heap::PhiCHeap;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc};
 use crate::vm::phic_segment::PhiCSegment;
@@ -36,7 +36,7 @@ pub struct PhiCVM<'a> {
     pub functions: HashMap<&'a str, PhiCIRFunc<'a>>,
     pub function_ids: HashMap<&'a str, FuncId>,
 
-    pub types: HashMap<&'a str, PhiCIRType>,
+    pub types: HashMap<&'a str, PhiCIRType<'a>>,
     pub heap:PhiCHeap
 }
 impl<'a> PhiCVM<'a>{
@@ -55,8 +55,8 @@ impl<'a> PhiCVM<'a>{
         &mut self,
         module: &mut JITModule,
         identifier: &'a str,
-        params: IndexMap<&'a str,PhiCIRType>,
-        return_types: Vec<PhiCIRType>,
+        params: IndexMap<&'a str,PhiCIRType<'a>>,
+        return_types: Vec<PhiCIRType<'a>>,
         segment: PhiCSegment<'a>
     ) {
         let mut new_segment = PhiCSegment::new(vec![]);
@@ -103,7 +103,7 @@ impl<'a> PhiCVM<'a>{
         self.functions.insert(identifier, func);
         self.function_ids.insert(identifier, id);
     }
-    pub fn get_type(&self, name:&str) -> Result<PhiCIRType, PhiCVMError> {
+    pub fn get_type(&self, name:&str) -> Result<PhiCIRType<'a>, PhiCVMError> {
         self.types.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier)
     }
 }
