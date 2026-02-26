@@ -14,19 +14,19 @@ use crate::vm::mem::phic_var::{PhiCIRVar};
 use crate::vm::mem::phic_stack::{PhiCStack};
 
 pub struct PhiCThread<'a> {
-    pub stack: PhiCStack,
-    pub vars: Vec<HashMap<&'a str, PhiCIRVar>>,
+    pub stack: PhiCStack<'a>,
+    pub vars: Vec<HashMap<&'a str, PhiCIRVar<'a>>>,
     pub labels: HashMap<&'a str, Block>,
-    pub return_types:Vec<PhiCIRType>,
+    pub return_types:Vec<PhiCIRType<'a>>,
 
-    pub func_refs: HashMap<&'a str, PhiCIRFuncCall>,
+    pub func_refs: HashMap<&'a str, PhiCIRFuncCall<'a>>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
     pub pc: usize,
 }
 impl<'a> PhiCThread<'a> {
     pub fn new(
-        return_types: Vec<PhiCIRType>,
+        return_types: Vec<PhiCIRType<'a>>,
         builder: FunctionBuilder<'a>,
         segment: PhiCSegment<'a>,
     ) -> PhiCThread<'a> {
@@ -41,7 +41,7 @@ impl<'a> PhiCThread<'a> {
             pc: 0,
         }
     }
-    pub fn get_var(&self, name: &'a str) -> Result<PhiCIRVar, PhiCVMError> {
+    pub fn get_var(&self, name: &'a str) -> Result<PhiCIRVar<'a>, PhiCVMError> {
         for var_map in self.vars.iter().rev() {
             if var_map.contains_key(name) {
                 return Ok(var_map.get(name).unwrap().clone());
@@ -49,7 +49,7 @@ impl<'a> PhiCThread<'a> {
         }
         Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
     }
-    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar, PhiCVMError> {
+    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar<'a>, PhiCVMError> {
         for var_map in self.vars.iter_mut().rev() {
             if var_map.contains_key(name) {
                 return Ok(var_map.get_mut(name).unwrap());

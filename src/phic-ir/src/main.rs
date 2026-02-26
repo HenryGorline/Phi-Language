@@ -16,8 +16,6 @@ pub fn main() {
         PhiCInstruction::Addr("value"),
         PhiCInstruction::NextScope,
         PhiCInstruction::Val("ptr"),
-        PhiCInstruction::PushInt32(16),
-        PhiCInstruction::Set("ptr"),
         PhiCInstruction::PrevScope,
         PhiCInstruction::PushInt32(10),
         PhiCInstruction::Return,

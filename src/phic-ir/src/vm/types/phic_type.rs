@@ -3,7 +3,7 @@ use cranelift::prelude::types::{F32, F64, I8, I16, I32, I64};
 use crate::vm::types::phic_layout::PhiCIRLayout;
 
 #[derive(Clone,Debug,PartialEq)]
-pub enum PhiCIRType{
+pub enum PhiCIRType<'a>{
     Bool,
     Char,
     Float32,
@@ -13,10 +13,10 @@ pub enum PhiCIRType{
     Int32,
     Int64,
 
-    Ref(Box<PhiCIRType>),
-    Ptr(Box<PhiCIRType>)
+    Ref(Box<PhiCIRType<'a>>,&'a str),
+    Ptr(Box<PhiCIRType<'a>>)
 }
-impl PhiCIRType{
+impl <'a>PhiCIRType<'a>{
     pub fn layout(&self) -> PhiCIRLayout{
         match self {
             PhiCIRType::Bool => PhiCIRLayout::Value(I8),
@@ -27,7 +27,7 @@ impl PhiCIRType{
             PhiCIRType::Int16 => PhiCIRLayout::Value(I16),
             PhiCIRType::Int32 => PhiCIRLayout::Value(I32),
             PhiCIRType::Int64 => PhiCIRLayout::Value(I64),
-            PhiCIRType::Ref(_) => PhiCIRLayout::Ref,
+            PhiCIRType::Ref(_,_) => PhiCIRLayout::Ref,
 
             PhiCIRType::Ptr(_) => PhiCIRLayout::Ref
         }
@@ -42,7 +42,7 @@ impl PhiCIRType{
             PhiCIRType::Int16 => "int16".to_string(),
             PhiCIRType::Int32 => "int32".to_string(),
             PhiCIRType::Int64 => "int64".to_string(),
-            PhiCIRType::Ref(t) => format!("ref {}",t.to_string()),
+            PhiCIRType::Ref(t,_) => format!("ref {}",t.to_string()),
             PhiCIRType::Ptr(t) => format!("&{}",t.to_string()),
         }
     }

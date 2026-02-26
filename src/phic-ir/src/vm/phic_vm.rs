@@ -36,7 +36,7 @@ pub struct PhiCVM<'a> {
     pub functions: HashMap<&'a str, PhiCIRFunc<'a>>,
     pub function_ids: HashMap<&'a str, FuncId>,
 
-    pub types: HashMap<&'a str, PhiCIRType>,
+    pub types: HashMap<&'a str, PhiCIRType<'a>>,
     pub heap:PhiCHeap
 }
 impl<'a> PhiCVM<'a>{
@@ -55,8 +55,8 @@ impl<'a> PhiCVM<'a>{
         &mut self,
         module: &mut JITModule,
         identifier: &'a str,
-        params: IndexMap<&'a str,PhiCIRType>,
-        return_types: Vec<PhiCIRType>,
+        params: IndexMap<&'a str,PhiCIRType<'a>>,
+        return_types: Vec<PhiCIRType<'a>>,
         segment: PhiCSegment<'a>
     ) {
         let mut new_segment = PhiCSegment::new(vec![]);

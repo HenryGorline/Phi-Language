@@ -2,12 +2,12 @@ use cranelift::prelude::Value;
 use crate::vm::types::phic_type::PhiCIRType;
 
 #[derive(Clone,Debug,PartialEq)]
-pub struct PhiCIRValue{
-    pub type_decl: PhiCIRType,
+pub struct PhiCIRValue<'a>{
+    pub type_decl: PhiCIRType<'a>,
     pub value: Value
 }
-impl PhiCIRValue {
-    pub fn new(type_decl: PhiCIRType, value: Value) -> PhiCIRValue{
+impl <'a>PhiCIRValue<'a> {
+    pub fn new(type_decl: PhiCIRType<'a>, value: Value) -> PhiCIRValue<'a>{
         PhiCIRValue {
             type_decl,
             value
