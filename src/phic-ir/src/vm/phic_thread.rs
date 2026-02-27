@@ -41,6 +41,16 @@ impl<'a> PhiCThread<'a> {
             pc: 0,
         }
     }
+    pub fn get_or_create_label(&mut self, name:&'a str) -> Block {
+        if self.labels.contains_key(name) {
+            self.labels[name]
+        } else {
+            let block = self.builder.create_block();
+            self.labels.insert(name, block);
+            block
+        }
+
+    }
     pub fn get_var(&self, name: &'a str) -> Result<PhiCIRVar<'a>, PhiCVMError> {
         for var_map in self.vars.iter().rev() {
             if var_map.contains_key(name) {

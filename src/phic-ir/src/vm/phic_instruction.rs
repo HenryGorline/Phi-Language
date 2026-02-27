@@ -269,25 +269,24 @@ impl<'a> PhiCInstruction<'a> {
                 thread.builder.ins().return_(values.as_slice());
             }
             PhiCInstruction::Label(name) => {
-                let block = thread.builder.create_block();
-                thread.labels.insert(*name, block);
-                thread.builder.switch_to_block(block);
+                let block = thread.labels.get(name).unwrap();
+                thread.builder.switch_to_block(*block);
             }
             PhiCInstruction::Jump(name) => {
-                let block = thread.labels.get(name).unwrap();
-                thread.builder.ins().jump(*block, &[]);
+                let block = thread.get_or_create_label(name);
+                thread.builder.ins().jump(block, &[]);
             }
             PhiCInstruction::Branch(then, else_) => {
                 let value = thread.stack.pop()?;
                 if !value.type_decl.is(&PhiCIRType::Bool) {
                     return Err(PhiCVMError::TypeError(String::from("Condition must be boolean")));
                 }
-                let then_block = thread.labels.get(then).unwrap();
-                let else_block = thread.labels.get(else_).unwrap();
+                let then_block = thread.get_or_create_label(then);
+                let else_block = thread.get_or_create_label(else_);
                 thread
                     .builder
                     .ins()
-                    .brif(value.value, *then_block, &[], *else_block, &[]);
+                    .brif(value.value, then_block, &[], else_block, &[]);
             }
             PhiCInstruction::Call(name) => {
                 let reference = thread.get_func_call(vm, module, *name)?;
