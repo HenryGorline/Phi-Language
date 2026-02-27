@@ -487,7 +487,7 @@ impl<'a> PhiCInstruction<'a> {
                             left.value,
                             right.value,
                         );
-                        thread.stack.push(PhiCIRValue::new(left.type_decl, value));
+                        thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError(String::from("Invalid types for greater than")));
@@ -524,7 +524,7 @@ impl<'a> PhiCInstruction<'a> {
                             left.value,
                             right.value,
                         );
-                        thread.stack.push(PhiCIRValue::new(left.type_decl, value));
+                        thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError(String::from("Invalid types for greater than or equal to")));
@@ -561,7 +561,7 @@ impl<'a> PhiCInstruction<'a> {
                             left.value,
                             right.value,
                         );
-                        thread.stack.push(PhiCIRValue::new(left.type_decl, value));
+                        thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError(String::from("Invalid types for less than")));
@@ -598,7 +598,7 @@ impl<'a> PhiCInstruction<'a> {
                             left.value,
                             right.value,
                         );
-                        thread.stack.push(PhiCIRValue::new(left.type_decl, value));
+                        thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError(String::from("Invalid types for less than or equal to")));

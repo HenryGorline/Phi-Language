@@ -8,7 +8,7 @@ use phic_ir::vm::types::phic_type::PhiCIRType;
 
 fn main() {
     let statements0 = vec![
-        PhiCStmt::Return(PhiCExpr::Shl(Box::new(PhiCExpr::Qualifier("x")),Box::new(PhiCExpr::Int32(16)))),
+        PhiCStmt::If(None,PhiCExpr::Gt(Box::new(PhiCExpr::Int32(1)),Box::new(PhiCExpr::Int32(0))),vec![PhiCStmt::Return(PhiCExpr::Int32(1))],None),
     ];
     let mut module=  initialize_phi_module();
     let mut compiler = PhiCCompiler::new();
