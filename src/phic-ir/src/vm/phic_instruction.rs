@@ -260,17 +260,16 @@ impl<'a> PhiCInstruction<'a> {
                 }
             }
             PhiCInstruction::Return => {
-                let values = thread
-                    .stack
-                    .values
-                    .iter()
-                    .map(|v| v.value)
-                    .collect::<Vec<_>>();
+
+
+
+
+
                 thread.builder.ins().return_(values.as_slice());
             }
             PhiCInstruction::Label(name) => {
                 let block = thread.get_or_create_label(name);
-                thread.builder.switch_to_block(block);
+                thread.builder.switch_to_block(*block);
             }
             PhiCInstruction::Jump(name) => {
                 let block = thread.get_or_create_label(name);
