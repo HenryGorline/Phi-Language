@@ -3,6 +3,6 @@ pub enum PhiCVMError{
     AllocError,
     InvalidIdentifier(String),
     InvalidState(String),
-    TypeError,
+    TypeError(String),
     Underflow,
 }

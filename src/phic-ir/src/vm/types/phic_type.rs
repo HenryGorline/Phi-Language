@@ -46,4 +46,7 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Ptr(t) => format!("&{}",t.to_string()),
         }
     }
+    pub fn is(&self, other:&PhiCIRType<'a>) -> bool{
+        self == other
+    }
 }

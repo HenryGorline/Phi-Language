@@ -41,7 +41,6 @@ pub enum PhiCInstruction<'a> {
     Call(&'a str),
 
     As(PhiCIRType<'a>),
-    Cast(PhiCIRType<'a>),
     Add,
     Sub,
     Mul,
@@ -280,6 +279,9 @@ impl<'a> PhiCInstruction<'a> {
             }
             PhiCInstruction::Branch(then, else_) => {
                 let value = thread.stack.pop()?;
+                if !value.type_decl.is(&PhiCIRType::Bool) {
+                    return Err(PhiCVMError::TypeError(String::from("Condition must be boolean")));
+                }
                 let then_block = thread.labels.get(then).unwrap();
                 let else_block = thread.labels.get(else_).unwrap();
                 thread
@@ -314,9 +316,6 @@ impl<'a> PhiCInstruction<'a> {
                 }
                 thread.stack.push(PhiCIRValue::new(type_decl.clone(), value.value));
             }
-            PhiCInstruction::Cast(type_decl) => {
-                
-            }
             PhiCInstruction::Add => {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
@@ -341,7 +340,9 @@ impl<'a> PhiCInstruction<'a> {
                         let value = thread.builder.ins().iadd(left.value, right.value);
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for addition")));
+                    }
                 }
             }
             PhiCInstruction::Sub => {
@@ -368,7 +369,10 @@ impl<'a> PhiCInstruction<'a> {
                         let value = thread.builder.ins().isub(left.value, right.value);
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for subtraction")));
+
+                    }
                 }
             }
             PhiCInstruction::Mul => {
@@ -395,7 +399,10 @@ impl<'a> PhiCInstruction<'a> {
                         let value = thread.builder.ins().imul(left.value, right.value);
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for multiplication")));
+
+                    }
                 }
             }
             PhiCInstruction::Div => {
@@ -422,7 +429,9 @@ impl<'a> PhiCInstruction<'a> {
                         let value = thread.builder.ins().sdiv(left.value, right.value);
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for division")));
+                    }
                 }
             }
             PhiCInstruction::Rem => {
@@ -442,7 +451,10 @@ impl<'a> PhiCInstruction<'a> {
                         let value = thread.builder.ins().srem(left.value, right.value);
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for remainder")));
+
+                    }
                 }
             }
             PhiCInstruction::Gt => {
@@ -477,7 +489,9 @@ impl<'a> PhiCInstruction<'a> {
                         );
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for greater than")));
+                    }
                 }
             }
             PhiCInstruction::Gte => {
@@ -512,7 +526,9 @@ impl<'a> PhiCInstruction<'a> {
                         );
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for greater than or equal to")));
+                    }
                 }
             }
             PhiCInstruction::Lt => {
@@ -547,7 +563,9 @@ impl<'a> PhiCInstruction<'a> {
                         );
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for less than")));
+                    }
                 }
             }
             PhiCInstruction::Lte => {
@@ -582,13 +600,15 @@ impl<'a> PhiCInstruction<'a> {
                         );
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
-                    _ => {}
+                    _ => {
+                        return Err(PhiCVMError::TypeError(String::from("Invalid types for less than or equal to")));
+                    }
                 }
             }
             PhiCInstruction::Eq => {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
-                match (left.type_decl.clone(), right.type_decl) {
+                match (left.type_decl.clone(), right.type_decl.clone()) {
                     (
                         PhiCIRType::Float32 | PhiCIRType::Float64,
                         PhiCIRType::Float32 | PhiCIRType::Float64,
@@ -601,6 +621,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
+                        if !left.type_decl.is(&right.type_decl) {
+                            return Err(PhiCVMError::TypeError(String::from("Invalid types for equal")));
+                        }
                         let value =
                             thread
                                 .builder
@@ -613,7 +636,7 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Neq => {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
-                match (left.type_decl.clone(), right.type_decl) {
+                match (left.type_decl.clone(), right.type_decl.clone()) {
                     (
                         PhiCIRType::Float32 | PhiCIRType::Float64,
                         PhiCIRType::Float32 | PhiCIRType::Float64,
@@ -626,6 +649,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
+                        if !left.type_decl.is(&right.type_decl) {
+                            return Err(PhiCVMError::TypeError(String::from("Invalid types for not equal")));
+                        }
                         let value =
                             thread
                                 .builder
@@ -638,12 +664,18 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::And => {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
+                if !left.type_decl.is(&right.type_decl) {
+                    return Err(PhiCVMError::TypeError(String::from("Invalid types for and")));
+                }
                 let value = thread.builder.ins().band(left.value, right.value);
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
             }
             PhiCInstruction::Or => {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
+                if !left.type_decl.is(&right.type_decl) {
+                    return Err(PhiCVMError::TypeError(String::from("Invalid types for or")));
+                }
                 let value = thread.builder.ins().bor(left.value, right.value);
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
             }
@@ -651,17 +683,26 @@ impl<'a> PhiCInstruction<'a> {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
                 let value = thread.builder.ins().bxor(left.value, right.value);
+                if !left.type_decl.is(&right.type_decl) {
+                    return Err(PhiCVMError::TypeError(String::from("Invalid types for xor")));
+                }
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
             }
             PhiCInstruction::Shl => {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
+                if !left.type_decl.is(&right.type_decl) {
+                    return Err(PhiCVMError::TypeError(String::from("Invalid types for shift left")));
+                }
                 let value = thread.builder.ins().ishl(left.value, right.value);
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
             }
             PhiCInstruction::Shr => {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
+                if !left.type_decl.is(&right.type_decl) {
+                    return Err(PhiCVMError::TypeError(String::from("Invalid types for shift right")));
+                }
                 let value = thread.builder.ins().sshr(left.value, right.value);
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
             }
@@ -674,6 +715,12 @@ impl<'a> PhiCInstruction<'a> {
                 let condition = thread.stack.pop()?;
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
+                if !condition.type_decl.is(&PhiCIRType::Bool) {
+                    return Err(PhiCVMError::TypeError(String::from("Condition must be a boolean")));
+                }
+                if !left.type_decl.is(&right.type_decl) {
+                    return Err(PhiCVMError::TypeError(String::from("Invalid types for select")));
+                }
                 let value = thread
                     .builder
                     .ins()
