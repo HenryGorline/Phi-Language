@@ -65,10 +65,13 @@ impl<'a> PhiCStmt<'a> {
                     .push(PhiCInstruction::Branch("then", "else"));
                 segment.instructions.push(PhiCInstruction::Label("then"));
                 segment.instructions.push(PhiCInstruction::NextScope);
-                for stmt in then_block {
+                let then_block = PhiCBlock::new(then_block.clone());
+                for stmt in then_block.statements.clone() {
                     stmt.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::Jump("end"));
+                if !then_block.is_terminated(){
+                    segment.instructions.push(PhiCInstruction::Jump("end"));
+                }
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::Label("else"));
                 segment.instructions.push(PhiCInstruction::NextScope);
@@ -80,6 +83,8 @@ impl<'a> PhiCStmt<'a> {
                 segment.instructions.push(PhiCInstruction::Jump("end"));
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::PrevScope);
+                segment.instructions.push(PhiCInstruction::Label("end"));
+
             }
         }
         Ok(())
