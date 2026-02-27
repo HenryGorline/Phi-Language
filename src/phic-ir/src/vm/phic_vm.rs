@@ -5,7 +5,6 @@ use crate::vm::mem::phic_heap::PhiCHeap;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc};
 use crate::vm::phic_segment::PhiCSegment;
 use crate::vm::phic_thread::PhiCThread;
-use crate::vm::phic_vm_error::PhiCVMError;
 use cranelift::codegen::settings;
 use cranelift::prelude::{
     AbiParam, Configurable, FunctionBuilder, FunctionBuilderContext, Signature,
@@ -81,11 +80,14 @@ impl<'a> PhiCVM<'a>{
         let entry_block = function_builder.create_block();
         function_builder.append_block_params_for_function_params(entry_block);
         let values = function_builder.block_params(entry_block).to_vec();
+        new_segment.instructions.push(PhiCInstruction::NextScope);
         for (param,value) in params.iter().zip(values.iter()) {
             new_segment.insert(PhiCInstruction::Push(param.1.clone(),*value));
-            new_segment.insert(PhiCInstruction::Val(param.0));
+            new_segment.insert(PhiCInstruction::Var(None,param.0));
         }
         new_segment.instructions.extend(segment.instructions);
+        new_segment.instructions.push(PhiCInstruction::PrevScope);
+
         function_builder.switch_to_block(entry_block);
 
         let func = PhiCIRFunc::new(identifier, params, return_types, new_segment.clone());

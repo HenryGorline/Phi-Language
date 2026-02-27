@@ -10,7 +10,29 @@ pub enum PhiCExpr<'a>{
     Int16(i64),
     Int32(i64),
     Int64(i64),
-    Qualifier(&'a str)
+    Qualifier(&'a str),
+    RefQualifier(&'a str),
+    Call(&'a str,Vec<PhiCExpr<'a>>),
+
+    Add(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Mul(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Div(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Rem(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+
+    Gt(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Gte(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Lt(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Lte(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Eq(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Neq(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+
+    And(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Or(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Xor(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Shl(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Shr(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Not(Box<PhiCExpr<'a>>),
 }
 impl<'a> PhiCExpr<'a>{
     pub fn compile(&self,segment:&mut PhiCSegment<'a>) -> Result<(),String>{
@@ -23,10 +45,98 @@ impl<'a> PhiCExpr<'a>{
             PhiCExpr::Int16(i) => segment.instructions.push(PhiCInstruction::PushInt16(*i)),
             PhiCExpr::Int32(i) => segment.instructions.push(PhiCInstruction::PushInt32(*i)),
             PhiCExpr::Int64(i) => segment.instructions.push(PhiCInstruction::PushInt64(*i)),
-            PhiCExpr::Qualifier(name) => {
-                segment.instructions.push(PhiCInstruction::Get(*name));
-                
-            },
+            PhiCExpr::Qualifier(name) => segment.instructions.push(PhiCInstruction::Get(*name)),
+            PhiCExpr::RefQualifier(name) => segment.instructions.push(PhiCInstruction::GetRef(*name)),
+            PhiCExpr::Call(name,args) => {
+                for arg in args {
+                    arg.compile(segment)?;
+                }
+                segment.instructions.push(PhiCInstruction::Call(*name));
+            }
+            PhiCExpr::Add(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Add);
+            }
+            PhiCExpr::Sub(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Sub);
+            }
+            PhiCExpr::Mul(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Mul);
+            }
+            PhiCExpr::Div(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Div);
+            }
+            PhiCExpr::Rem(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Rem);
+            }
+            PhiCExpr::Gt(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Gt);
+            }
+            PhiCExpr::Gte(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Gte);
+            }
+            PhiCExpr::Lt(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Lt);
+            }
+            PhiCExpr::Lte(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Lte);
+            }
+            PhiCExpr::Eq(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Eq);
+            }
+            PhiCExpr::Neq(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Neq);
+            }
+            PhiCExpr::And(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::And);
+            }
+            PhiCExpr::Or(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Or);
+            }
+            PhiCExpr::Xor(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Xor);
+            }
+            PhiCExpr::Shl(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Shl);
+            }
+            PhiCExpr::Shr(left,right) => {
+                right.compile(segment)?;
+                left.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Shr);
+            }
+            PhiCExpr::Not(value) => {
+                value.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Not);
+            }
         }
         Ok(())
     }

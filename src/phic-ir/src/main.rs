@@ -12,11 +12,10 @@ pub fn main() {
     let mut vm = PhiCVM::new();
     let segment = PhiCSegment::new(vec![
         PhiCInstruction::NextScope,
-        PhiCInstruction::PushInt32(20),
-        PhiCInstruction::Val("value"),
-        PhiCInstruction::Addr("value"),
+        PhiCInstruction::Var(Some(PhiCIRType::Int32),"value"),
+        PhiCInstruction::GetRef("value"),
         PhiCInstruction::NextScope,
-        PhiCInstruction::Val("ptr"),
+        PhiCInstruction::Var(None,"ptr"),
         PhiCInstruction::PrevScope,
         PhiCInstruction::PushInt32(10),
         PhiCInstruction::Return,
