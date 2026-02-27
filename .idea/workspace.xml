@@ -21,7 +21,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -348,7 +347,7 @@
       <workItem from="1771969400665" duration="3246000" />
       <workItem from="1772035638120" duration="2261000" />
       <workItem from="1772059296694" duration="8277000" />
-      <workItem from="1772161451452" duration="2786000" />
+      <workItem from="1772161451452" duration="2847000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

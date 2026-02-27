@@ -41,6 +41,7 @@ pub enum PhiCInstruction<'a> {
     Call(&'a str),
 
     As(PhiCIRType<'a>),
+    Cast(PhiCIRType<'a>),
     Add,
     Sub,
     Mul,
@@ -312,6 +313,9 @@ impl<'a> PhiCInstruction<'a> {
                     return Err(PhiCVMError::InvalidState(format!("Cannot reinterpret type '{}' as type '{}'; they have distinct layouts",value.type_decl.to_string(),type_decl.to_string())));
                 }
                 thread.stack.push(PhiCIRValue::new(type_decl.clone(), value.value));
+            }
+            PhiCInstruction::Cast(type_decl) => {
+                
             }
             PhiCInstruction::Add => {
                 let left = thread.stack.pop()?;
