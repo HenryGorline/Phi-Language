@@ -1,4 +1,5 @@
 use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
+use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCExpr<'a>{
@@ -35,7 +36,7 @@ pub enum PhiCExpr<'a>{
     Not(Box<PhiCExpr<'a>>),
 }
 impl<'a> PhiCExpr<'a>{
-    pub fn compile(&self,segment:&mut PhiCSegment<'a>) -> Result<(),String>{
+    pub fn compile(&self,segment:&mut PhiCSegment<'a>) -> Result<(),PhiCASTError>{
         match self {
             PhiCExpr::Bool(b) => segment.instructions.push(PhiCInstruction::PushBool(*b)),
             PhiCExpr::Char(c) => segment.instructions.push(PhiCInstruction::PushChar(*c)),

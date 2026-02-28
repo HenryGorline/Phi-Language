@@ -1,3 +1,4 @@
+use core::error;
 use std::collections::HashMap;
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::Block;
@@ -18,10 +19,11 @@ pub struct PhiCThread<'a> {
     pub vars: Vec<HashMap<&'a str, PhiCIRVar<'a>>>,
     pub labels: HashMap<&'a str, Block>,
     pub return_types:Vec<PhiCIRType<'a>>,
-
     pub func_refs: HashMap<&'a str, PhiCIRFuncCall<'a>>,
+    pub error_handler: Option<&'a str>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
+
     pub pc: usize,
 }
 impl<'a> PhiCThread<'a> {
@@ -37,6 +39,7 @@ impl<'a> PhiCThread<'a> {
             segment,
             return_types,
             func_refs: HashMap::new(),
+            error_handler: None,
             builder,
             pc: 0,
         }
@@ -88,7 +91,17 @@ impl<'a> PhiCThread<'a> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             println!("{:?}",instruction);
-            instruction.execute(vm,module,self)?;
+            let result = instruction.execute(vm,module,self);
+            match result {
+                Ok(_) => {}
+                Err(e) => {
+                    if let Some(error_handler) = self.error_handler {
+                        
+                    } else {
+                        return Err(e);
+                    }
+                }
+            }
             self.pc += 1;
         }
         Ok(())

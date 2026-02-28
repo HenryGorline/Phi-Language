@@ -8,7 +8,7 @@ use crate::vm::phic_vm_error::PhiCVMError;
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::types::phic_value::PhiCIRValue;
 use cranelift::prelude::types::{I8, I16, I32, I64};
-use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, Value};
+use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, TrapCode, Value};
 use cranelift_jit::JITModule;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +35,8 @@ pub enum PhiCInstruction<'a> {
     PrevScope,
 
     Return,
+    Exit,
+    Throw(&'a str),
     Label(&'a str),
     Jump(&'a str),
     Branch(&'a str, &'a str),
@@ -269,6 +271,12 @@ impl<'a> PhiCInstruction<'a> {
                     values.push(value.value);
                 }
                 thread.builder.ins().return_(values.as_slice());
+            }
+            PhiCInstruction::Exit => {
+                thread.builder.ins().trap(TrapCode::unwrap_user(1));
+            }
+            PhiCInstruction::Throw(name) => {
+                return Err(PhiCVMError::RuntimeError(name.to_string()))
             }
             PhiCInstruction::Label(name) => {
                 let block = thread.get_or_create_label(name);

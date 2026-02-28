@@ -5,4 +5,5 @@ pub enum PhiCVMError{
     InvalidState(String),
     TypeError(String),
     Underflow,
+    RuntimeError(String),
 }

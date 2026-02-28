@@ -21,10 +21,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
+      <change afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_ast_error.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/ast/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_block.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_expr.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/ast/phic_stmt.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ast/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ast/src/main.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

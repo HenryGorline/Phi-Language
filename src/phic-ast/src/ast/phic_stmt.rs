@@ -2,6 +2,7 @@ use crate::ast::phic_block::PhiCBlock;
 use crate::ast::phic_expr::PhiCExpr;
 use phic_ir::vm::types::phic_type::PhiCIRType;
 use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
+use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCStmt<'a> {
@@ -19,7 +20,6 @@ pub enum PhiCStmt<'a> {
     Guard(
         Option<Box<PhiCStmt<'a>>>,
         PhiCExpr<'a>,
-        PhiCExpr<'a>,
         Vec<PhiCStmt<'a>>,
     ),
     For(
@@ -36,7 +36,7 @@ pub enum PhiCVarData<'a> {
     TypeValue(PhiCIRType<'a>, PhiCExpr<'a>),
 }
 impl<'a> PhiCStmt<'a> {
-    pub fn compile(&self, segment: &mut PhiCSegment<'a>) -> Result<(), String> {
+    pub fn compile(&self, segment: &mut PhiCSegment<'a>) -> Result<(), PhiCASTError> {
         match self {
             PhiCStmt::VarDecl(name, var_data) => match var_data.clone() {
                 PhiCVarData::Value(expr) => {
@@ -100,7 +100,7 @@ impl<'a> PhiCStmt<'a> {
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::Label("end"));
             }
-            PhiCStmt::Guard(stmt, cond, value, block) => {
+            PhiCStmt::Guard(stmt, cond, block) => {
                 segment.instructions.push(PhiCInstruction::NextScope);
                 if let Some(stmt) = stmt {
                     stmt.compile(segment)?;
@@ -116,8 +116,7 @@ impl<'a> PhiCStmt<'a> {
                     stmt.compile(segment)?;
                 }
                 if !block.is_terminated() {
-                    value.compile(segment)?;
-                    segment.instructions.push(PhiCInstruction::Return);
+                    return Err(PhiCASTError::InvalidBlock(String::from("Guard block must end in a return statement")))
                 }
                 segment.instructions.push(PhiCInstruction::Label("end"));
                 segment.instructions.push(PhiCInstruction::PrevScope);
