@@ -16,6 +16,18 @@ pub enum PhiCStmt<'a> {
         Vec<PhiCStmt<'a>>,
         Option<Vec<PhiCStmt<'a>>>,
     ),
+    Guard(
+        Option<Box<PhiCStmt<'a>>>,
+        PhiCExpr<'a>,
+        PhiCExpr<'a>,
+        Vec<PhiCStmt<'a>>,
+    ),
+    For(
+        Option<Box<PhiCStmt<'a>>>,
+        PhiCExpr<'a>,
+        Option<Box<PhiCStmt<'a>>>,
+        Vec<PhiCStmt<'a>>,
+    ),
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCVarData<'a> {
@@ -69,22 +81,82 @@ impl<'a> PhiCStmt<'a> {
                 for stmt in then_block.statements.clone() {
                     stmt.compile(segment)?;
                 }
-                if !then_block.is_terminated(){
+                if !then_block.is_terminated() {
                     segment.instructions.push(PhiCInstruction::Jump("end"));
                 }
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::Label("else"));
                 segment.instructions.push(PhiCInstruction::NextScope);
                 if let Some(else_block) = else_block {
-                    for stmt in else_block {
+                    let else_block = PhiCBlock::new(else_block.clone());
+                    for stmt in else_block.statements.clone() {
                         stmt.compile(segment)?;
                     }
+                    if !else_block.is_terminated() {
+                        segment.instructions.push(PhiCInstruction::Jump("end"));
+                    }
                 }
-                segment.instructions.push(PhiCInstruction::Jump("end"));
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::Label("end"));
+            }
+            PhiCStmt::Guard(stmt, cond, value, block) => {
+                segment.instructions.push(PhiCInstruction::NextScope);
+                if let Some(stmt) = stmt {
+                    stmt.compile(segment)?;
+                }
+                cond.compile(segment)?;
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Branch("end", "return"));
+                segment.instructions.push(PhiCInstruction::Label("return"));
 
+                let block = PhiCBlock::new(block.clone());
+                for stmt in block.statements.clone() {
+                    stmt.compile(segment)?;
+                }
+                if !block.is_terminated() {
+                    value.compile(segment)?;
+                    segment.instructions.push(PhiCInstruction::Return);
+                }
+                segment.instructions.push(PhiCInstruction::Label("end"));
+                segment.instructions.push(PhiCInstruction::PrevScope);
+
+            }
+            PhiCStmt::For(init, cond, update, block) => {
+                segment.instructions.push(PhiCInstruction::NextScope);
+                if let Some(stmt) = init {
+                    stmt.compile(segment)?;
+                }
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Jump("loopStart"));
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Label("loopStart"));
+                cond.compile(segment)?;
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Branch("loopBody", "end"));
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Label("loopBody"));
+                segment.instructions.push(PhiCInstruction::NextScope);
+                let block = PhiCBlock::new(block.clone());
+                for stmt in block.statements.clone() {
+                    stmt.compile(segment)?;
+                }
+                if let Some(update) = update {
+                    update.compile(segment)?;
+                }
+                if !block.is_terminated() {
+                    segment
+                        .instructions
+                        .push(PhiCInstruction::Jump("loopStart"));
+                }
+                segment.instructions.push(PhiCInstruction::PrevScope);
+                segment.instructions.push(PhiCInstruction::PrevScope);
+                segment.instructions.push(PhiCInstruction::Label("end"));
             }
         }
         Ok(())

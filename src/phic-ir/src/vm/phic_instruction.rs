@@ -260,16 +260,19 @@ impl<'a> PhiCInstruction<'a> {
                 }
             }
             PhiCInstruction::Return => {
-
-
-
-
-
+                let mut values = vec![];
+                for i in 0..thread.stack.values.len(){
+                    let value = thread.stack.pop()?;
+                    if !thread.return_types[i].is(&value.type_decl){
+                        return Err(PhiCVMError::TypeError(format!("Return value {} is not assignable to return type '{}'", i, thread.return_types[i].to_string())));
+                    }
+                    values.push(value.value);
+                }
                 thread.builder.ins().return_(values.as_slice());
             }
             PhiCInstruction::Label(name) => {
                 let block = thread.get_or_create_label(name);
-                thread.builder.switch_to_block(*block);
+                thread.builder.switch_to_block(block);
             }
             PhiCInstruction::Jump(name) => {
                 let block = thread.get_or_create_label(name);
@@ -627,7 +630,7 @@ impl<'a> PhiCInstruction<'a> {
                                 .builder
                                 .ins()
                                 .icmp(IntCC::Equal, left.value, right.value);
-                        thread.stack.push(PhiCIRValue::new(left.type_decl, value));
+                        thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                 }
             }
@@ -655,7 +658,7 @@ impl<'a> PhiCInstruction<'a> {
                                 .builder
                                 .ins()
                                 .icmp(IntCC::NotEqual, left.value, right.value);
-                        thread.stack.push(PhiCIRValue::new(left.type_decl, value));
+                        thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                 }
             }
