@@ -1,4 +1,4 @@
-use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
+use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
 use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone,Debug,PartialEq)]
@@ -14,7 +14,8 @@ pub enum PhiCExpr<'a>{
     Qualifier(&'a str),
     RefQualifier(&'a str),
     Call(&'a str,Vec<PhiCExpr<'a>>),
-
+    New(PhiCIRType<'a>),
+    NewWithExpr(Box<PhiCExpr<'a>>),
     Add(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Mul(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
@@ -53,6 +54,13 @@ impl<'a> PhiCExpr<'a>{
                     arg.compile(segment)?;
                 }
                 segment.instructions.push(PhiCInstruction::Call(*name));
+            }
+            PhiCExpr::New(type_decl) => {
+                segment.instructions.push(PhiCInstruction::New(type_decl.clone(),1));
+            }
+            PhiCExpr::NewWithExpr(expr) => {
+                expr.compile(segment)?; 
+                segment.instructions.push(PhiCInstruction::NewWith);
             }
             PhiCExpr::Add(left,right) => {
                 right.compile(segment)?;

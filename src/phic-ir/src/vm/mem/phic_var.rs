@@ -7,7 +7,7 @@ use crate::vm::types::phic_type::PhiCIRType;
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCIRVar<'a>{
     pub type_decl: PhiCIRType<'a>,
-    pub slot: StackSlot,
+    pub slot: Option<StackSlot>,
     pub mutability: Option<bool>,
 }
 impl <'a>PhiCIRVar<'a> {
@@ -17,6 +17,6 @@ impl <'a>PhiCIRVar<'a> {
             type_decl.layout().size() as u32,
             1,
         ));
-        Ok(PhiCIRVar { type_decl, slot, mutability})
+        Ok(PhiCIRVar { type_decl, slot:Some(slot), mutability})
     }
 }

@@ -1,0 +1,7 @@
+module Test;
+
+fun Main() : int64 {
+    var x := 10;
+    var y := new x;
+    return y;
+}

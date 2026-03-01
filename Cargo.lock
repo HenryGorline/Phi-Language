@@ -537,7 +537,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "phic-ast"
+name = "phic-frontend"
 version = "0.1.0"
 dependencies = [
  "phic-ir",

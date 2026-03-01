@@ -1,14 +1,12 @@
 use std::collections::HashMap;
-
 use crate::vm::mem::phic_var::PhiCIRVar;
-use crate::vm::phic_functions::{call_phi_alloc, call_phi_dealloc};
+use crate::vm::phic_module::PhiCModule;
 use crate::vm::phic_thread::PhiCThread;
-use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::types::phic_value::PhiCIRValue;
 use cranelift::prelude::types::{I8, I16, I32, I64};
-use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, TrapCode, Value};
+use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind, TrapCode, Value};
 use cranelift_jit::JITModule;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -23,14 +21,15 @@ pub enum PhiCInstruction<'a> {
     PushInt32(i64),
     PushInt64(i64),
 
-    Var(Option<PhiCIRType<'a>>, &'a str),
+    Var(Option<PhiCIRType<'a>>, &'a str, bool),
     Get(&'a str),
     GetRef(&'a str),
     Set(&'a str),
     Load,
     Store,
-    Alloc(PhiCIRType<'a>, i64),
-    Delete(&'a str),
+    Move(&'a str,&'a str),
+    New(PhiCIRType<'a>, i64),
+    NewWith,
     NextScope,
     PrevScope,
 
@@ -67,9 +66,9 @@ pub enum PhiCInstruction<'a> {
 impl<'a> PhiCInstruction<'a> {
     pub fn execute(
         &self,
-        vm: &PhiCVM<'a>,
-        module: &mut JITModule,
-        thread: &mut PhiCThread<'a>,
+        vm: &PhiCModule<'a>,
+        jit: &mut JITModule,
+        thread: &mut PhiCThread<'a>
     ) -> Result<(), PhiCVMError> {
         match self {
             PhiCInstruction::Push(type_decl, value) => {
@@ -119,9 +118,10 @@ impl<'a> PhiCInstruction<'a> {
                     .stack
                     .push(PhiCIRValue::new(PhiCIRType::Int64, value));
             }
-            PhiCInstruction::Var(type_decl, name) => match type_decl {
+            PhiCInstruction::Var(type_decl, name, mutable) => match type_decl {
                 Some(type_decl) => {
-                    let var = PhiCIRVar::new(type_decl.clone(), thread, Some(false))?;
+                    let mutability = if *mutable { Some(false) } else { None };
+                    let var = PhiCIRVar::new(type_decl.clone(), thread, mutability)?;
                     thread.vars.last_mut().unwrap().insert(*name, var);
                 }
                 None => {
@@ -131,18 +131,39 @@ impl<'a> PhiCInstruction<'a> {
                             let target_var = thread.get_var(target)?;
                             target_var.mutability
                         }
-                        _ => Some(true),
+                        _ => {
+                            if *mutable {
+                                Some(true)
+                            } else {
+                                None
+                            }
+                        }
                     };
                     let var = PhiCIRVar::new(value.type_decl.clone(), thread, initialized)?;
-                    thread.builder.ins().stack_store(value.value, var.slot, 0);
+                    thread
+                        .builder
+                        .ins()
+                        .stack_store(value.value, var.slot.unwrap(), 0);
                     thread.vars.last_mut().unwrap().insert(*name, var);
                 }
             },
             PhiCInstruction::Get(name) => {
                 let var = thread.get_var(name)?;
+                if let Some(false) = var.mutability {
+                    return Err(PhiCVMError::InvalidIdentifier(format!(
+                        "Variable '{}' is not initialized",
+                        name
+                    )));
+                }
+                if var.slot.is_none() {
+                    return Err(PhiCVMError::InvalidIdentifier(format!(
+                        "Variable '{}' is not an owner",
+                        name
+                    )));
+                }
                 match var.type_decl.clone() {
                     PhiCIRType::Ref(type_decl, _) => {
-                        let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
+                        let ptr = thread.builder.ins().stack_load(I64, var.slot.unwrap(), 0);
                         let value = thread.builder.ins().load(
                             type_decl.layout().raw(),
                             MemFlags::new(),
@@ -152,7 +173,11 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(*type_decl, value));
                     }
                     _ => {
-                        let value = thread.builder.ins().stack_load(var.type_decl.layout().raw(), var.slot, 0);
+                        let value = thread.builder.ins().stack_load(
+                            var.type_decl.layout().raw(),
+                            var.slot.unwrap(),
+                            0,
+                        );
                         thread
                             .stack
                             .push(PhiCIRValue::new(var.type_decl.clone(), value));
@@ -161,7 +186,13 @@ impl<'a> PhiCInstruction<'a> {
             }
             PhiCInstruction::GetRef(name) => {
                 let var = thread.get_var(name)?;
-                let value = thread.builder.ins().stack_addr(I64, var.slot, 0);
+                if var.slot.is_none() {
+                    return Err(PhiCVMError::InvalidIdentifier(format!(
+                        "Variable '{}' is not an owner",
+                        name
+                    )));
+                }
+                let value = thread.builder.ins().stack_addr(I64, var.slot.unwrap(), 0);
                 thread.stack.push(PhiCIRValue::new(
                     PhiCIRType::Ref(Box::new(var.type_decl.clone()), name),
                     value,
@@ -169,10 +200,29 @@ impl<'a> PhiCInstruction<'a> {
             }
             PhiCInstruction::Set(name) => {
                 let var = thread.get_var(name)?;
+                if var.slot.is_none() {
+                    return Err(PhiCVMError::InvalidIdentifier(format!(
+                        "Variable '{}' is not an owner",
+                        name
+                    )));
+                }
+                if var.mutability.is_none() {
+                    return Err(PhiCVMError::InvalidState(format!(
+                        "Variable '{}' is not mutable",
+                        name
+                    )));
+                }
                 let value = thread.stack.pop()?;
                 match var.type_decl.clone() {
-                    PhiCIRType::Ref(_, _) => {
-                        let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
+                    PhiCIRType::Ref(type_decl, _) => {
+                        if !type_decl.is(&value.type_decl){
+                            return Err(PhiCVMError::InvalidState(format!(
+                                "Variable '{}' is not assignable to type '{}'",
+                                var.type_decl.to_string(),
+                                value.type_decl.to_string()
+                            )));
+                        }
+                        let ptr = thread.builder.ins().stack_load(I64, var.slot.unwrap(), 0);
                         thread
                             .builder
                             .ins()
@@ -181,7 +231,14 @@ impl<'a> PhiCInstruction<'a> {
                         var.mutability = Some(true);
                     }
                     _ => {
-                        thread.builder.ins().stack_store(value.value, var.slot, 0);
+                        if !var.type_decl.is(&value.type_decl){
+                            return Err(PhiCVMError::InvalidState(format!(
+                                "Variable '{}' is not assignable to type '{}'",
+                                var.type_decl.to_string(),
+                                value.type_decl.to_string()
+                            )));
+                        }
+                        thread.builder.ins().stack_store(value.value, var.slot.unwrap(), 0);
                         let var = thread.get_var_mut(name)?;
                         var.mutability = Some(true);
                     }
@@ -208,7 +265,14 @@ impl<'a> PhiCInstruction<'a> {
                 let ptr = thread.stack.pop()?;
                 let value = thread.stack.pop()?;
                 match ptr.type_decl.clone() {
-                    PhiCIRType::Ptr(_) => {
+                    PhiCIRType::Ptr(ptr_type) => {
+                        if !ptr_type.is(&value.type_decl){
+                            return Err(PhiCVMError::InvalidState(format!(
+                                "Variable '{}' is not assignable to type '{}'",
+                                ptr_type.to_string(),
+                                value.type_decl.to_string()
+                            )));
+                        }
                         thread
                             .builder
                             .ins()
@@ -217,56 +281,54 @@ impl<'a> PhiCInstruction<'a> {
                     _ => {}
                 }
             }
-            PhiCInstruction::Alloc(type_decl, length) => {
-                let size = type_decl.layout().size() * (*length as u32);
-                let size_value = thread.builder.ins().iconst(I64, size as i64);
-                let ptr = call_phi_alloc(vm, module, &mut thread.builder, size_value);
-                thread.stack.push(PhiCIRValue::new(
-                    PhiCIRType::Ptr(Box::new(type_decl.clone())),
-                    ptr,
-                ));
-            }
-            PhiCInstruction::Delete(name) => {
-                let var = thread.vars.last_mut().unwrap().remove(name).ok_or(
-                    PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found", name)),
-                )?;
-                match var.type_decl.clone() {
-                    PhiCIRType::Ptr(_) => {
-                        let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
-                        call_phi_dealloc(vm, module, &mut thread.builder, ptr);
-                    }
-                    _ => {}
+            PhiCInstruction::Move(from,to) => {
+                let var = thread.get_var(*from)?;
+                if var.slot.is_none() {
+                    return Err(PhiCVMError::InvalidIdentifier(format!(
+                        "Variable '{}' is not an owner",
+                        from
+                    )));
                 }
+                let output = thread.get_var_mut(*to)?;
+                output.slot = var.slot;
+                let var = thread.get_var_mut(*from)?;
+                var.slot = None;
+            }
+            PhiCInstruction::New(type_decl, length) => {
+                let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                    StackSlotKind::ExplicitSlot,
+                    type_decl.layout().size() as u32 * *length as u32,
+                    1,
+                ));
+                let addr = thread.builder.ins().stack_addr(I64, slot, 0);
+                thread.stack.push(PhiCIRValue::new(PhiCIRType::Ptr(Box::new(type_decl.clone())), addr));
+            }
+            PhiCInstruction::NewWith => {
+                let value = thread.stack.pop()?;
+                let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                    StackSlotKind::ExplicitSlot,
+                    value.type_decl.layout().size() as u32,
+                    1,
+                ));
+                let addr = thread.builder.ins().stack_addr(I64, slot, 0);
+                thread.stack.push(PhiCIRValue::new(PhiCIRType::Ptr(Box::new(value.type_decl.clone())), addr));
             }
             PhiCInstruction::NextScope => {
                 thread.vars.push(HashMap::new());
             }
             PhiCInstruction::PrevScope => {
-                let scope = thread.vars.pop().unwrap();
-                for (name, var) in scope.clone() {
-                    match var.type_decl.clone() {
-                        PhiCIRType::Ref(_, _) => {
-                            if let Some(mutability) = var.mutability && !mutability {
-                                return Err(PhiCVMError::InvalidState(format!(
-                                    "Reference variable '{}' did not initialize target",
-                                    name
-                                )));
-                            }
-                        }
-                        PhiCIRType::Ptr(_) => {
-                            let ptr = thread.builder.ins().stack_load(I64, var.slot, 0);
-                            call_phi_dealloc(vm, module, &mut thread.builder, ptr);
-                        }
-                        _ => {}
-                    }
-                }
+                thread.vars.pop();
             }
             PhiCInstruction::Return => {
                 let mut values = vec![];
-                for i in 0..thread.stack.values.len(){
+                for i in 0..thread.stack.values.len() {
                     let value = thread.stack.pop()?;
-                    if !thread.return_types[i].is(&value.type_decl){
-                        return Err(PhiCVMError::TypeError(format!("Return value {} is not assignable to return type '{}'", i, thread.return_types[i].to_string())));
+                    if !thread.return_types[i].is(&value.type_decl) {
+                        return Err(PhiCVMError::TypeError(format!(
+                            "Return value {} is not assignable to return type '{}'",
+                            i,
+                            thread.return_types[i].to_string()
+                        )));
                     }
                     values.push(value.value);
                 }
@@ -276,7 +338,7 @@ impl<'a> PhiCInstruction<'a> {
                 thread.builder.ins().trap(TrapCode::unwrap_user(1));
             }
             PhiCInstruction::Throw(name) => {
-                return Err(PhiCVMError::RuntimeError(name.to_string()))
+                return Err(PhiCVMError::RuntimeError(name.to_string()));
             }
             PhiCInstruction::Label(name) => {
                 let block = thread.get_or_create_label(name);
@@ -289,7 +351,9 @@ impl<'a> PhiCInstruction<'a> {
             PhiCInstruction::Branch(then, else_) => {
                 let value = thread.stack.pop()?;
                 if !value.type_decl.is(&PhiCIRType::Bool) {
-                    return Err(PhiCVMError::TypeError(String::from("Condition must be boolean")));
+                    return Err(PhiCVMError::TypeError(String::from(
+                        "Condition must be boolean",
+                    )));
                 }
                 let then_block = thread.get_or_create_label(then);
                 let else_block = thread.get_or_create_label(else_);
@@ -299,7 +363,7 @@ impl<'a> PhiCInstruction<'a> {
                     .brif(value.value, then_block, &[], else_block, &[]);
             }
             PhiCInstruction::Call(name) => {
-                let reference = thread.get_func_call(vm, module, *name)?;
+                let reference = thread.get_func_call(vm, jit,*name)?;
                 let values = thread
                     .stack
                     .values
@@ -320,10 +384,16 @@ impl<'a> PhiCInstruction<'a> {
             }
             PhiCInstruction::As(type_decl) => {
                 let value = thread.stack.pop()?;
-                if type_decl.layout()!=value.type_decl.layout(){
-                    return Err(PhiCVMError::InvalidState(format!("Cannot reinterpret type '{}' as type '{}'; they have distinct layouts",value.type_decl.to_string(),type_decl.to_string())));
+                if type_decl.layout() != value.type_decl.layout() {
+                    return Err(PhiCVMError::InvalidState(format!(
+                        "Cannot reinterpret type '{}' as type '{}'; they have distinct layouts",
+                        value.type_decl.to_string(),
+                        type_decl.to_string()
+                    )));
                 }
-                thread.stack.push(PhiCIRValue::new(type_decl.clone(), value.value));
+                thread
+                    .stack
+                    .push(PhiCIRValue::new(type_decl.clone(), value.value));
             }
             PhiCInstruction::Add => {
                 let left = thread.stack.pop()?;
@@ -350,7 +420,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for addition")));
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for addition",
+                        )));
                     }
                 }
             }
@@ -379,8 +451,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for subtraction")));
-
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for subtraction",
+                        )));
                     }
                 }
             }
@@ -409,8 +482,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for multiplication")));
-
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for multiplication",
+                        )));
                     }
                 }
             }
@@ -439,7 +513,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for division")));
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for division",
+                        )));
                     }
                 }
             }
@@ -461,8 +537,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(left.type_decl, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for remainder")));
-
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for remainder",
+                        )));
                     }
                 }
             }
@@ -499,7 +576,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for greater than")));
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for greater than",
+                        )));
                     }
                 }
             }
@@ -536,7 +615,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for greater than or equal to")));
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for greater than or equal to",
+                        )));
                     }
                 }
             }
@@ -573,7 +654,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for less than")));
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for less than",
+                        )));
                     }
                 }
             }
@@ -610,7 +693,9 @@ impl<'a> PhiCInstruction<'a> {
                         thread.stack.push(PhiCIRValue::new(PhiCIRType::Bool, value));
                     }
                     _ => {
-                        return Err(PhiCVMError::TypeError(String::from("Invalid types for less than or equal to")));
+                        return Err(PhiCVMError::TypeError(String::from(
+                            "Invalid types for less than or equal to",
+                        )));
                     }
                 }
             }
@@ -631,7 +716,9 @@ impl<'a> PhiCInstruction<'a> {
                     }
                     _ => {
                         if !left.type_decl.is(&right.type_decl) {
-                            return Err(PhiCVMError::TypeError(String::from("Invalid types for equal")));
+                            return Err(PhiCVMError::TypeError(String::from(
+                                "Invalid types for equal",
+                            )));
                         }
                         let value =
                             thread
@@ -659,7 +746,9 @@ impl<'a> PhiCInstruction<'a> {
                     }
                     _ => {
                         if !left.type_decl.is(&right.type_decl) {
-                            return Err(PhiCVMError::TypeError(String::from("Invalid types for not equal")));
+                            return Err(PhiCVMError::TypeError(String::from(
+                                "Invalid types for not equal",
+                            )));
                         }
                         let value =
                             thread
@@ -674,7 +763,9 @@ impl<'a> PhiCInstruction<'a> {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
                 if !left.type_decl.is(&right.type_decl) {
-                    return Err(PhiCVMError::TypeError(String::from("Invalid types for and")));
+                    return Err(PhiCVMError::TypeError(String::from(
+                        "Invalid types for and",
+                    )));
                 }
                 let value = thread.builder.ins().band(left.value, right.value);
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
@@ -693,7 +784,9 @@ impl<'a> PhiCInstruction<'a> {
                 let right = thread.stack.pop()?;
                 let value = thread.builder.ins().bxor(left.value, right.value);
                 if !left.type_decl.is(&right.type_decl) {
-                    return Err(PhiCVMError::TypeError(String::from("Invalid types for xor")));
+                    return Err(PhiCVMError::TypeError(String::from(
+                        "Invalid types for xor",
+                    )));
                 }
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
             }
@@ -701,7 +794,9 @@ impl<'a> PhiCInstruction<'a> {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
                 if !left.type_decl.is(&right.type_decl) {
-                    return Err(PhiCVMError::TypeError(String::from("Invalid types for shift left")));
+                    return Err(PhiCVMError::TypeError(String::from(
+                        "Invalid types for shift left",
+                    )));
                 }
                 let value = thread.builder.ins().ishl(left.value, right.value);
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
@@ -710,7 +805,9 @@ impl<'a> PhiCInstruction<'a> {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
                 if !left.type_decl.is(&right.type_decl) {
-                    return Err(PhiCVMError::TypeError(String::from("Invalid types for shift right")));
+                    return Err(PhiCVMError::TypeError(String::from(
+                        "Invalid types for shift right",
+                    )));
                 }
                 let value = thread.builder.ins().sshr(left.value, right.value);
                 thread.stack.push(PhiCIRValue::new(left.type_decl, value));
@@ -725,10 +822,14 @@ impl<'a> PhiCInstruction<'a> {
                 let left = thread.stack.pop()?;
                 let right = thread.stack.pop()?;
                 if !condition.type_decl.is(&PhiCIRType::Bool) {
-                    return Err(PhiCVMError::TypeError(String::from("Condition must be a boolean")));
+                    return Err(PhiCVMError::TypeError(String::from(
+                        "Condition must be a boolean",
+                    )));
                 }
                 if !left.type_decl.is(&right.type_decl) {
-                    return Err(PhiCVMError::TypeError(String::from("Invalid types for select")));
+                    return Err(PhiCVMError::TypeError(String::from(
+                        "Invalid types for select",
+                    )));
                 }
                 let value = thread
                     .builder

@@ -3,7 +3,7 @@ use cranelift::prelude::{AbiParam, FunctionBuilder, InstBuilder, Signature, Valu
 use cranelift_jit::JITModule;
 use cranelift_module::{Linkage, Module};
 
-use crate::vm::{mem::phic_heap::PhiCHeap, phic_vm::PhiCVM};
+use crate::vm::{mem::phic_heap::PhiCHeap, phic_module::PhiCModule};
 
 pub extern "win64" fn phi_alloc(heap:*mut PhiCHeap,size: usize) -> *mut u8 {
     let heap = unsafe { &mut *heap };
@@ -14,42 +14,42 @@ pub extern "win64" fn phi_dealloc(heap:*mut PhiCHeap,ptr: *mut u8) {
     heap.dealloc(ptr)
 }
 pub fn call_phi_alloc(
-    vm: &PhiCVM,
-    module: &mut JITModule,
+    vm: &mut PhiCModule,
+    jit:&mut JITModule,
     builder: &mut FunctionBuilder,
     size: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(jit.isa().default_call_conv());
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     signature.returns.push(AbiParam::new(I64));
-    let func = module
+    let func = jit
         .declare_function("phi_alloc", Linkage::Import, &signature)
         .unwrap();
-    let func_ref = module.declare_func_in_func(func, builder.func);
+    let func_ref = jit.declare_func_in_func(func, builder.func);
     let heap_ptr = builder
         .ins()
-        .iconst(I64, &vm.heap as *const PhiCHeap as i64);
+        .iconst(I64, &mut vm.heap as *mut PhiCHeap as i64);
     let inst = builder.ins().call(func_ref, &[heap_ptr, size]);
     return builder.inst_results(inst)[0];
 }
 pub fn call_phi_dealloc(
-    vm: &PhiCVM,
-    module: &mut JITModule,
+    vm: &mut PhiCModule,
+    jit:&mut JITModule,
     builder: &mut FunctionBuilder,
     ptr: Value,
 ) -> Value {
-    let mut signature = Signature::new(module.isa().default_call_conv());
+    let mut signature = Signature::new(jit.isa().default_call_conv());
     signature.params.push(AbiParam::new(I64));
     signature.params.push(AbiParam::new(I64));
     signature.returns.push(AbiParam::new(I64));
-    let func = module
+    let func = jit
         .declare_function("phi_dealloc", Linkage::Import, &signature)
         .unwrap();
-    let func_ref = module.declare_func_in_func(func, builder.func);
+    let func_ref = jit.declare_func_in_func(func, builder.func);
     let heap_ptr = builder
         .ins()
-        .iconst(I64, &vm.heap as *const PhiCHeap as i64);
+        .iconst(I64, &mut vm.heap as *mut PhiCHeap as i64);
     let inst = builder.ins().call(func_ref, &[heap_ptr, ptr]);
     return builder.inst_results(inst)[0];
 }

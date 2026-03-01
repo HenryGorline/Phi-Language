@@ -30,17 +30,18 @@ pub fn initialize_phi_module() -> JITModule {
     builder.symbol("phi_dealloc", phi_dealloc as *const u8);
     JITModule::new(builder)
 }
-#[derive(Clone, Debug, PartialEq)]
-pub struct PhiCVM<'a> {
+pub struct PhiCModule<'a> {
+    pub name: &'a str,
     pub functions: HashMap<&'a str, PhiCIRFunc<'a>>,
     pub function_ids: HashMap<&'a str, FuncId>,
 
     pub types: HashMap<&'a str, PhiCIRType<'a>>,
     pub heap:PhiCHeap
 }
-impl<'a> PhiCVM<'a>{
-    pub fn new() -> Self {
-        let vm = PhiCVM {
+impl<'a> PhiCModule<'a>{
+    pub fn new(name:&'a str) -> Self {
+        let vm = PhiCModule {
+            name,
             functions: HashMap::new(),
             function_ids: HashMap::new(),
             types: HashMap::new(),
@@ -52,7 +53,7 @@ impl<'a> PhiCVM<'a>{
 
     pub fn declare_function(
         &mut self,
-        module: &mut JITModule,
+        jit:&mut JITModule,
         identifier: &'a str,
         params: IndexMap<&'a str,PhiCIRType<'a>>,
         return_types: Vec<PhiCIRType<'a>>,
@@ -60,49 +61,49 @@ impl<'a> PhiCVM<'a>{
     ) {
         let mut new_segment = PhiCSegment::new(vec![]);
 
-        let mut ctx = module.make_context();
+        let mut ctx = jit.make_context();
         let mut function_ctx = FunctionBuilderContext::new();
-        let mut signature = Signature::new(module.isa().default_call_conv());
+        let mut signature = Signature::new(jit.isa().default_call_conv());
         for param in params.iter() {
             signature.params.push(AbiParam::new(param.1.layout().raw()));
         }
         for ret in return_types.iter() {
-            signature.returns.push(AbiParam::new(ret.layout().raw()));
+            if *ret != PhiCIRType::Void{
+                signature.returns.push(AbiParam::new(ret.layout().raw()));
+            }
         }
         ctx.func.signature = signature.clone();
 
-        let mut function_builder = FunctionBuilder::new(&mut ctx.func, &mut function_ctx);
-
-        let id = module
+        let id = jit
             .declare_function(&identifier, Linkage::Export, &signature)
             .unwrap();
 
+        let mut function_builder = FunctionBuilder::new(&mut ctx.func, &mut function_ctx);
         let entry_block = function_builder.create_block();
+        function_builder.switch_to_block(entry_block);
         function_builder.append_block_params_for_function_params(entry_block);
         let values = function_builder.block_params(entry_block).to_vec();
-        new_segment.instructions.push(PhiCInstruction::NextScope);
         for (param,value) in params.iter().zip(values.iter()) {
             new_segment.insert(PhiCInstruction::Push(param.1.clone(),*value));
-            new_segment.insert(PhiCInstruction::Var(None,param.0));
+            new_segment.insert(PhiCInstruction::Var(None,param.0,true));
         }
         new_segment.instructions.extend(segment.instructions);
-        new_segment.instructions.push(PhiCInstruction::PrevScope);
-
-        function_builder.switch_to_block(entry_block);
 
         let func = PhiCIRFunc::new(identifier, params, return_types, new_segment.clone());
         let mut thread = PhiCThread::new(func.return_types.clone(), function_builder, new_segment);
-        let result = thread.compile(self, module);
+
+        let result = thread.compile(self, jit);
         if result.is_err() {
             println!("{:?}",result.unwrap_err());
             return;
         }
+        
         println!("{:?}",ctx.func.display().to_string());
 
-        module.define_function(id, &mut ctx).unwrap();
-        module.clear_context(&mut ctx);
+        jit.define_function(id, &mut ctx).unwrap();
 
         self.functions.insert(identifier, func);
         self.function_ids.insert(identifier, id);
+        jit.clear_context(&mut ctx);
     }
 }

@@ -1,11 +1,10 @@
-use core::error;
 use std::collections::HashMap;
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::Block;
 use cranelift_jit::JITModule;
 use cranelift_module::Module;
 use crate::vm::func::phic_func_call::{PhiCIRFuncCall};
-use crate::vm::phic_vm::PhiCVM;
+use crate::vm::phic_module::PhiCModule;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
     vm::{phic_segment::PhiCSegment},
@@ -34,7 +33,7 @@ impl<'a> PhiCThread<'a> {
     ) -> PhiCThread<'a> {
         PhiCThread {
             stack: PhiCStack::new(),
-            vars: Vec::new(),
+            vars: vec![HashMap::new()],
             labels: HashMap::new(),
             segment,
             return_types,
@@ -72,8 +71,8 @@ impl<'a> PhiCThread<'a> {
     }
     pub fn get_func_call(
         &mut self,
-        vm: &PhiCVM<'a>,
-        module: &mut JITModule,
+        vm: &PhiCModule<'a>,
+        jit:&mut JITModule,
         name: &'a str,
     ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
@@ -81,21 +80,21 @@ impl<'a> PhiCThread<'a> {
         } else {
             let id = vm.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))?;
             let return_types = vm.functions.get(&name).unwrap().return_types.clone();
-            let reference = module.declare_func_in_func(*id, self.builder.func);
+            let reference = jit.declare_func_in_func(*id, self.builder.func);
             let call = PhiCIRFuncCall::new(reference,return_types);
             self.func_refs.insert(name, call.clone());
             Ok(call)
         }
     }
-    pub fn compile(&mut self,vm:&PhiCVM<'a>, module: &mut JITModule) -> Result<(), PhiCVMError> {
+    pub fn compile(&mut self,vm:&PhiCModule<'a>,jit:&mut JITModule) -> Result<(), PhiCVMError> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             println!("{:?}",instruction);
-            let result = instruction.execute(vm,module,self);
+            let result = instruction.execute(vm,jit,self);
             match result {
                 Ok(_) => {}
                 Err(e) => {
-                    if let Some(error_handler) = self.error_handler {
+                    if let Some(_) = self.error_handler {
                         
                     } else {
                         return Err(e);

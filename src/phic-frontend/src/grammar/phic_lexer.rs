@@ -1,0 +1,250 @@
+use crate::grammar::phic_token::{PhiCToken, PhiCTokenType};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PhiCLexer<'a> {
+    input: &'a str,
+    position: usize,
+}
+impl<'a> PhiCLexer<'a> {
+    pub fn new(input: &'a str) -> Self {
+        Self { input, position: 0 }
+    }
+    pub fn tokenize(&mut self) -> Vec<PhiCToken<'a>> {
+        let mut tokens = Vec::new();
+        while self.position < self.input.len() {
+            let char = self.current_char();
+            if char.is_whitespace() {
+                self.next();
+                continue;
+            }
+            if char.is_alphabetic() || char == '_' {
+                tokens.push(self.scan_keyword());
+            } else if char.is_digit(10) {
+                tokens.push(self.scan_number());
+            } else if char == '\'' {
+                tokens.push(self.scan_char());
+            } else {
+                tokens.push(self.scan_operator());
+            }
+        }
+        tokens
+    }
+    pub fn current_char(&self) -> char {
+        self.input.chars().nth(self.position).unwrap()
+    }
+    pub fn peek_char(&self) -> char {
+        if self.position + 1 < self.input.len() {
+            self.input[self.position + 1..].chars().next().unwrap()
+        } else {
+            '\0'
+        }
+    }
+    pub fn next(&mut self) {
+        if self.position < self.input.len() {
+            self.position += 1;
+        }
+    }
+    pub fn scan_keyword(&mut self) -> PhiCToken<'a> {
+        let start = self.position;
+        while self.position < self.input.len()
+            && (self.current_char().is_alphanumeric() || self.current_char() == '_')
+        {
+            self.next();
+        }
+        let value = &self.input[start..self.position];
+        match value {
+            "void" => PhiCToken::new(PhiCTokenType::Void, None),
+            "bool" => PhiCToken::new(PhiCTokenType::Bool, None),
+            "char" => PhiCToken::new(PhiCTokenType::Char, None),
+            "float32" => PhiCToken::new(PhiCTokenType::Float32, None),
+            "float64" => PhiCToken::new(PhiCTokenType::Float64, None),
+            "int8" => PhiCToken::new(PhiCTokenType::Int8, None),
+            "int16" => PhiCToken::new(PhiCTokenType::Int16, None),
+            "int32" => PhiCToken::new(PhiCTokenType::Int32, None),
+            "int64" => PhiCToken::new(PhiCTokenType::Int64, None),
+            "true" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(value)),
+            "false" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(value)),
+            "module" => PhiCToken::new(PhiCTokenType::Module, None),
+            "fun" => PhiCToken::new(PhiCTokenType::Fun, None),
+            "var" => PhiCToken::new(PhiCTokenType::Var, None),
+            "val" => PhiCToken::new(PhiCTokenType::Val, None),
+            "return" => PhiCToken::new(PhiCTokenType::Return, None),
+            "if" => PhiCToken::new(PhiCTokenType::If, None),
+            "else" => PhiCToken::new(PhiCTokenType::Else, None),
+            "for" => PhiCToken::new(PhiCTokenType::For, None),
+            "new" => PhiCToken::new(PhiCTokenType::New, None),
+            "ref" => PhiCToken::new(PhiCTokenType::Ref, None),
+            _ => PhiCToken::new(PhiCTokenType::Identifier, Some(value)),
+        }
+    }
+    pub fn scan_char(&mut self) -> PhiCToken<'a> {
+        let start = self.position;
+        if self.current_char() != '\'' {
+            self.next();
+            return PhiCToken::empty(PhiCTokenType::Identifier);
+        }
+        self.next();
+        if self.position >= self.input.len() {
+            return PhiCToken::empty(PhiCTokenType::Identifier);
+        }
+        let char_content = self.current_char();
+        self.next();
+        if char_content == '\\' {
+            if self.position >= self.input.len() {
+                return PhiCToken::empty(PhiCTokenType::Identifier);
+            }
+            self.next();
+        }
+        if self.position >= self.input.len() || self.current_char() != '\'' {
+            return PhiCToken::empty(PhiCTokenType::Identifier);
+        }
+        self.next();
+        let value = &self.input[start..self.position];
+        PhiCToken::new(PhiCTokenType::CharLiteral, Some(value))
+    }
+    pub fn scan_number(&mut self) -> PhiCToken<'a> {
+        let start = self.position;
+        let mut has_dot = false;
+        while self.position < self.input.len()
+            && (self.current_char().is_digit(10) || self.current_char() == '.')
+        {
+            if self.current_char() == '.' {
+                has_dot = true;
+            }
+            self.next();
+        }
+        let value = &self.input[start..self.position];
+        if has_dot {
+            PhiCToken::new(PhiCTokenType::FloatLiteral, Some(value))
+        } else {
+            PhiCToken::new(PhiCTokenType::IntLiteral, Some(value))
+        }
+    }
+    pub fn scan_operator(&mut self) -> PhiCToken<'a> {
+        let char = self.current_char();
+        match char {
+            '(' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::OpenParen, None)
+            }
+            ')' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::CloseParen, None)
+            }
+            '{' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::OpenBrace, None)
+            }
+            '}' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::CloseBrace, None)
+            }
+            ',' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Comma, None)
+            }
+            '.' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Dot, None)
+            }
+            ';' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Semicolon, None)
+            }
+            ':' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Colon, None)
+            }
+            '=' => {
+                self.next();
+                let char = self.current_char();
+                if char == '=' {
+                    self.next();
+                    PhiCToken::new(PhiCTokenType::Eq, None)
+                } else {
+                    PhiCToken::empty(PhiCTokenType::Assign)
+                }
+            }
+            '?' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Question, None)
+            }
+            '+' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Add, None)
+            }
+            '-' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Sub, None)
+            }
+            '*' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Mul, None)
+            }
+            '/' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Div, None)
+            }
+            '%' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Rem, None)
+            }
+            '>' => {
+                self.next();
+                let char = self.current_char();
+                if char == '=' {
+                    self.next();
+                    PhiCToken::new(PhiCTokenType::Gte, None)
+                }
+                else if char == '>' {
+                    self.next();
+                    PhiCToken::new(PhiCTokenType::Shr, None)
+                }
+                else {
+                    PhiCToken::new(PhiCTokenType::Gt, None)
+                }
+            }
+            '<' => {
+                self.next();
+                let char = self.current_char();
+                if char == '=' {
+                    self.next();
+                    PhiCToken::new(PhiCTokenType::Lte, None)
+                } 
+                else if char == '<' {
+                    self.next();
+                    PhiCToken::new(PhiCTokenType::Shl, None)
+                }
+                else {
+                    PhiCToken::new(PhiCTokenType::Lt, None)
+                }
+            }
+            '!' => {
+                self.next();
+                let char = self.current_char();
+                if char == '=' {
+                    self.next();
+                    PhiCToken::new(PhiCTokenType::Neq, None)
+                } else {
+                    PhiCToken::new(PhiCTokenType::Not, None)
+                }
+            }
+            '&' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::And, None)
+            }
+            '|' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Or, None)
+            }
+            '^' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::Xor, None)
+            }
+            _ => {
+                self.next();
+                PhiCToken::empty(PhiCTokenType::Identifier)
+            }
+        }
+    }
+}

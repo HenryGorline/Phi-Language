@@ -4,6 +4,7 @@ use crate::vm::types::phic_layout::PhiCIRLayout;
 
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCIRType<'a>{
+    Void,
     Bool,
     Char,
     Float32,
@@ -19,6 +20,7 @@ pub enum PhiCIRType<'a>{
 impl <'a>PhiCIRType<'a>{
     pub fn layout(&self) -> PhiCIRLayout{
         match self {
+            PhiCIRType::Void => PhiCIRLayout::Value(I8),
             PhiCIRType::Bool => PhiCIRLayout::Value(I8),
             PhiCIRType::Char => PhiCIRLayout::Value(I16),
             PhiCIRType::Float32 => PhiCIRLayout::Value(F32),
@@ -34,6 +36,7 @@ impl <'a>PhiCIRType<'a>{
     }
     pub fn to_string(&self) -> String {
         match self {
+            PhiCIRType::Void => "void".to_string(),
             PhiCIRType::Bool => "bool".to_string(),
             PhiCIRType::Char => "char".to_string(),
             PhiCIRType::Float32 => "float32".to_string(),
@@ -47,6 +50,11 @@ impl <'a>PhiCIRType<'a>{
         }
     }
     pub fn is(&self, other:&PhiCIRType<'a>) -> bool{
-        self == other
+        match (self,other) {
+            (PhiCIRType::Ref(left, _), PhiCIRType::Ref(right, _)) => left.is(right),
+            _ =>{
+                self == other
+            }
+        }
     }
 }

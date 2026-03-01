@@ -1,6 +1,6 @@
 [workspace]
 members = [
-    "src/phic", "src/phic-ast",
+    "src/phic", "src/phic-frontend",
     "src/phic-ir",
     "src/phip"
 ]
