@@ -25,15 +25,11 @@
       <change beforePath="$PROJECT_DIR$/Main.phi" beforeDir="false" afterPath="$PROJECT_DIR$/Main.phi" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_expr.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/compiler/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-frontend/src/compiler/phic_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_lexer.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_lexer.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_parser.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_token.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-frontend/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_var.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_var.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_value.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_value.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -369,7 +365,8 @@
       <workItem from="1772319240384" duration="5714000" />
       <workItem from="1772380568804" duration="3468000" />
       <workItem from="1772404442406" duration="7196000" />
-      <workItem from="1772423411639" duration="342000" />
+      <workItem from="1772423411639" duration="427000" />
+      <workItem from="1772482263708" duration="1322000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

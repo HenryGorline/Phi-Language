@@ -162,9 +162,11 @@ impl<'a> PhiCParser<'a> {
             }
             PhiCTokenType::OpenSquare => {
                 self.consume(PhiCTokenType::OpenSquare)?;
-                self.consume(PhiCTokenType::CloseSquare)?;
                 let inner_type = self.parse_type()?;
-                Ok(PhiCIRType::Span(Box::new(inner_type)))
+                self.consume(PhiCTokenType::Semicolon)?;
+                let size = self.parse_comptime_int()?;
+                self.consume(PhiCTokenType::CloseSquare)?;
+                Ok(PhiCIRType::Array(Box::new(inner_type), size))
             }
             _ => Err(PhiCParseError::UnexpectedToken(format!(
                 "Expected type, found {:?}",
@@ -662,5 +664,9 @@ impl<'a> PhiCParser<'a> {
     pub fn parse_int(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         let int = self.consume(PhiCTokenType::IntLiteral)?;
         Ok(PhiCExpr::Int64(int.value.unwrap().parse().unwrap()))
+    }
+    pub fn parse_comptime_int(&mut self) -> Result<usize, PhiCParseError> {
+        let int = self.consume(PhiCTokenType::IntLiteral)?;
+        Ok(int.value.unwrap().parse().unwrap())
     }
 }

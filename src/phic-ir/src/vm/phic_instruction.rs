@@ -1,4 +1,5 @@
 use crate::vm::mem::phic_var::PhiCIRVar;
+use crate::vm::phic_functions::call_phi_in_bounds;
 use crate::vm::phic_module::PhiCModule;
 use crate::vm::phic_thread::PhiCThread;
 use crate::vm::phic_vm_error::PhiCVMError;
@@ -30,8 +31,8 @@ pub enum PhiCInstruction<'a> {
     Move(&'a str),
     GetPtr,
     SetPtr,
-    GetSpan,
-    SetSpan,
+    GetArray,
+    SetArray,
     New(PhiCIRType<'a>, i64),
     NewWith,
     NextScope,
@@ -306,11 +307,13 @@ impl<'a> PhiCInstruction<'a> {
                     _ => {}
                 }
             }
-            PhiCInstruction::GetSpan => {
+            PhiCInstruction::GetArray => {
                 let ptr = thread.stack.pop()?;
                 let index = thread.stack.pop()?;
                 match ptr.type_decl.clone() {
-                    PhiCIRType::Span(type_decl) => {
+                    PhiCIRType::Array(type_decl,len) => {
+                        let length = thread.builder.ins().iconst(I64, len as i64);
+                        call_phi_in_bounds(jit, &mut thread.builder, index.value, length);
                         let offset = thread.builder.ins().imul_imm(index.value, type_decl.layout().size() as i64);
                         let addr = thread.builder.ins().iadd(ptr.value, offset);
                         let load = thread.builder.ins().load(
@@ -326,12 +329,14 @@ impl<'a> PhiCInstruction<'a> {
                     _ => {}
                 }
             }
-            PhiCInstruction::SetSpan => {
+            PhiCInstruction::SetArray => {
                 let ptr = thread.stack.pop()?;
                 let value = thread.stack.pop()?;
                 let index = thread.stack.pop()?;
                 match ptr.type_decl.clone() {
-                    PhiCIRType::Span(ptr_type) => {
+                    PhiCIRType::Array(ptr_type,len) => {
+                        let length = thread.builder.ins().iconst(I64, len as i64);
+                        call_phi_in_bounds(jit, &mut thread.builder, index.value, length);
                         if !ptr_type.is(&value.type_decl) {
                             return Err(PhiCVMError::InvalidState(format!(
                                 "Variable '{}' is not assignable to type '{}'",
@@ -392,7 +397,7 @@ impl<'a> PhiCInstruction<'a> {
                     }
                     let addr = thread.builder.ins().stack_addr(I64, slot, 0);
                     thread.stack.push(PhiCIRValue::new(
-                        PhiCIRType::Span(Box::new(type_decl.clone())),
+                        PhiCIRType::Array(Box::new(type_decl.clone()),values.len()),
                         addr,
                     ));
                 } else {

@@ -1,6 +1,9 @@
 module Test;
 
+fun Add(array : [int64; 2]) : int64 {
+    return array[0] + array[1];
+}
 fun Main() : int64 {
-    var x := &[2,4,6];
-    return x[1]+x[2];
+    var array := &[1,2,3];
+    return Add(array);
 }

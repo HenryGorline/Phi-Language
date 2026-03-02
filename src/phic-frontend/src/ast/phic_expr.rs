@@ -60,7 +60,7 @@ impl<'a> PhiCExpr<'a>{
             PhiCExpr::SpanQualifier(expr,name) => {
                 expr.compile(segment)?;
                 segment.instructions.push(PhiCInstruction::Get(*name));
-                segment.instructions.push(PhiCInstruction::GetSpan);
+                segment.instructions.push(PhiCInstruction::GetArray);
             }
             PhiCExpr::Call(name,args) => {
                 for arg in args {

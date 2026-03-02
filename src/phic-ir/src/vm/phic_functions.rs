@@ -13,6 +13,12 @@ pub extern "win64" fn phi_dealloc(heap:*mut PhiCHeap,ptr: *mut u8) {
     let heap = unsafe { &mut *heap };
     heap.dealloc(ptr)
 }
+pub extern "win64" fn phi_in_bounds(index:usize,length:usize) {
+    if index >= length {
+        eprintln!("Index out of bounds: {}, {}", index, length);
+        std::process::exit(1);
+    }
+}
 pub fn call_phi_alloc(
     vm: &mut PhiCModule,
     jit:&mut JITModule,
@@ -52,4 +58,14 @@ pub fn call_phi_dealloc(
         .iconst(I64, &mut vm.heap as *mut PhiCHeap as i64);
     let inst = builder.ins().call(func_ref, &[heap_ptr, ptr]);
     return builder.inst_results(inst)[0];
+}
+pub fn call_phi_in_bounds(jit:&mut JITModule,builder: &mut FunctionBuilder,index:Value,length:Value){
+    let mut signature = Signature::new(jit.isa().default_call_conv());
+    signature.params.push(AbiParam::new(I64));
+    signature.params.push(AbiParam::new(I64));
+    let func = jit
+        .declare_function("phi_in_bounds", Linkage::Import, &signature)
+        .unwrap();
+    let func_ref = jit.declare_func_in_func(func, builder.func);
+    builder.ins().call(func_ref, &[index, length]);
 }

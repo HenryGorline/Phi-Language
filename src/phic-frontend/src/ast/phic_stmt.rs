@@ -70,7 +70,7 @@ impl<'a> PhiCStmt<'a> {
                 expr.compile(segment)?;
                 value.compile(segment)?;
                 segment.instructions.push(PhiCInstruction::Get(name));
-                segment.instructions.push(PhiCInstruction::SetSpan);
+                segment.instructions.push(PhiCInstruction::SetArray);
 
             }
             PhiCStmt::Return(expr) => {

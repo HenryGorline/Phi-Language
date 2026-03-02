@@ -2,7 +2,7 @@ use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::func::phic_func::PhiCIRFunc;
 use crate::vm::mem::phic_heap::PhiCHeap;
-use crate::vm::phic_functions::{phi_alloc, phi_dealloc};
+use crate::vm::phic_functions::{phi_alloc, phi_dealloc, phi_in_bounds};
 use crate::vm::phic_segment::PhiCSegment;
 use crate::vm::phic_thread::PhiCThread;
 use cranelift::codegen::settings;
@@ -28,6 +28,7 @@ pub fn initialize_phi_module() -> JITModule {
     let mut builder = JITBuilder::with_isa(isa, default_libcall_names());
     builder.symbol("phi_alloc", phi_alloc as *const u8);
     builder.symbol("phi_dealloc", phi_dealloc as *const u8);
+    builder.symbol("phi_in_bounds", phi_in_bounds as *const u8);
     JITModule::new(builder)
 }
 pub struct PhiCModule<'a> {
