@@ -15,7 +15,8 @@ pub enum PhiCIRType<'a>{
     Int64,
 
     Ref(Box<PhiCIRType<'a>>,&'a str),
-    Ptr(Box<PhiCIRType<'a>>)
+    Ptr(Box<PhiCIRType<'a>>),
+    Span(Box<PhiCIRType<'a>>),
 }
 impl <'a>PhiCIRType<'a>{
     pub fn layout(&self) -> PhiCIRLayout{
@@ -30,8 +31,8 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Int32 => PhiCIRLayout::Value(I32),
             PhiCIRType::Int64 => PhiCIRLayout::Value(I64),
             PhiCIRType::Ref(_,_) => PhiCIRLayout::Ref,
-
-            PhiCIRType::Ptr(_) => PhiCIRLayout::Ref
+            PhiCIRType::Ptr(_) => PhiCIRLayout::Ref,
+            PhiCIRType::Span(_) => PhiCIRLayout::Ref
         }
     }
     pub fn to_string(&self) -> String {
@@ -47,6 +48,7 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Int64 => "int64".to_string(),
             PhiCIRType::Ref(t,_) => format!("ref {}",t.to_string()),
             PhiCIRType::Ptr(t) => format!("&{}",t.to_string()),
+            PhiCIRType::Span(t) => format!("[]{}",t.to_string()),
         }
     }
     pub fn is(&self, other:&PhiCIRType<'a>) -> bool{

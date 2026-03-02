@@ -79,9 +79,10 @@ impl<'a> PhiCParser<'a> {
     pub fn parse_member(&mut self) -> Result<PhiCMember<'a>, PhiCParseError> {
         if let Ok(func) = self.parse_function() {
             Ok(PhiCMember::Function(func))
-        }
-        else {
-            Err(PhiCParseError::UnexpectedToken("Expected function definition".to_string()))
+        } else {
+            Err(PhiCParseError::UnexpectedToken(
+                "Expected function definition".to_string(),
+            ))
         }
     }
     pub fn parse_function(&mut self) -> Result<PhiCFunc<'a>, PhiCParseError> {
@@ -100,12 +101,16 @@ impl<'a> PhiCParser<'a> {
             {
                 self.consume(PhiCTokenType::Comma)?;
             }
-
         }
         self.consume(PhiCTokenType::CloseParen)?;
         let return_type = self.parse_type_qualifier()?;
         let statements = self.parse_block()?;
-        Ok(PhiCFunc::new(identifier.value.unwrap(), arguments, return_type, statements))
+        Ok(PhiCFunc::new(
+            identifier.value.unwrap(),
+            arguments,
+            return_type,
+            statements,
+        ))
     }
     pub fn parse_type_qualifier(&mut self) -> Result<PhiCIRType<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::Colon)?;
@@ -155,6 +160,12 @@ impl<'a> PhiCParser<'a> {
                 let inner_type = self.parse_type()?;
                 Ok(PhiCIRType::Ref(Box::new(inner_type), ""))
             }
+            PhiCTokenType::OpenSquare => {
+                self.consume(PhiCTokenType::OpenSquare)?;
+                self.consume(PhiCTokenType::CloseSquare)?;
+                let inner_type = self.parse_type()?;
+                Ok(PhiCIRType::Span(Box::new(inner_type)))
+            }
             _ => Err(PhiCParseError::UnexpectedToken(format!(
                 "Expected type, found {:?}",
                 token.token_type
@@ -181,7 +192,7 @@ impl<'a> PhiCParser<'a> {
             Ok(token)
         } else if let Ok(token) = self.parse_for_statement() {
             Ok(token)
-        }  else {
+        } else {
             Err(PhiCParseError::UnexpectedToken(format!(
                 "Expected statement, found end of input"
             )))
@@ -191,6 +202,10 @@ impl<'a> PhiCParser<'a> {
         if let Ok(token) = self.parse_var_statement() {
             Ok(token)
         } else if let Ok(token) = self.parse_val_statement() {
+            Ok(token)
+        } else if let Ok(token) = self.parse_deref_assign_statement() {
+            Ok(token)
+        } else if let Ok(token) = self.parse_span_assign_statement() {
             Ok(token)
         } else if let Ok(token) = self.parse_assign_statement() {
             Ok(token)
@@ -240,6 +255,22 @@ impl<'a> PhiCParser<'a> {
         let assignment = self.parse_assignment()?;
         self.consume(PhiCTokenType::Semicolon)?;
         Ok(PhiCStmt::ValDecl(identifier.value.unwrap(), assignment))
+    }
+    pub fn parse_span_assign_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
+        let identifier = self.consume(PhiCTokenType::Identifier)?;
+        self.consume(PhiCTokenType::OpenSquare)?;
+        let expr = self.parse_expression()?;
+        self.consume(PhiCTokenType::CloseSquare)?;
+        let assignment = self.parse_assignment()?;
+        self.consume(PhiCTokenType::Semicolon)?;
+        Ok(PhiCStmt::SpanAssign(identifier.value.unwrap(),expr, assignment))
+    }
+    pub fn parse_deref_assign_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
+        self.consume(PhiCTokenType::Mul)?;
+        let identifier = self.consume(PhiCTokenType::Identifier)?;
+        let assignment = self.parse_assignment()?;
+        self.consume(PhiCTokenType::Semicolon)?;
+        Ok(PhiCStmt::DeRefAssign(identifier.value.unwrap(), assignment))
     }
     pub fn parse_assign_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
         let identifier = self.consume(PhiCTokenType::Identifier)?;
@@ -352,7 +383,12 @@ impl<'a> PhiCParser<'a> {
                 block.statements,
             ))
         } else {
-            Ok(PhiCStmt::For(None, condition, increment.map(|a| Box::new(a)), block.statements))
+            Ok(PhiCStmt::For(
+                None,
+                condition,
+                increment.map(|a| Box::new(a)),
+                block.statements,
+            ))
         }
     }
     pub fn parse_expression(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
@@ -490,23 +526,17 @@ impl<'a> PhiCParser<'a> {
         let current_token = self.tokens[self.position].clone();
         if let Ok(literal) = self.parse_literal() {
             Ok(literal)
-        }
-        else if let Ok(new) = self.parse_new() {
+        } else if let Ok(new) = self.parse_span() {
             Ok(new)
-        }
-        else if let Ok(new) = self.parse_new_with_expr() {
+        } else if let Ok(new) = self.parse_new() {
             Ok(new)
-        }
-        else if current_token.token_type == PhiCTokenType::Identifier 
+        } else if current_token.token_type == PhiCTokenType::Identifier
             && self.position + 1 < self.tokens.len()
-            && self.tokens[self.position + 1].token_type == PhiCTokenType::OpenParen {
+            && self.tokens[self.position + 1].token_type == PhiCTokenType::OpenParen
+        {
             self.parse_call()
-        }
-        else if let Ok(qualifier) = self.parse_qualifier() {
+        } else if let Ok(qualifier) = self.parse_qualifier() {
             Ok(qualifier)
-        }
-        else if current_token.token_type == PhiCTokenType::Identifier {
-            self.parse_qualifier()
         } else {
             Err(PhiCParseError::UnexpectedToken(format!(
                 "Expected literal, identifier, or call, found {:?}",
@@ -528,13 +558,42 @@ impl<'a> PhiCParser<'a> {
         }
     }
     pub fn parse_qualifier(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
-        let reference = self.optional_consume(PhiCTokenType::Ref)?;
-        let identifier = self.consume(PhiCTokenType::Identifier)?;
-        if let Some(_) = reference {
-            Ok(PhiCExpr::RefQualifier(identifier.value.unwrap()))
-        }
-        else {
-            Ok(PhiCExpr::Qualifier(identifier.value.unwrap()))
+        let current_token = &self.tokens[self.position];
+        match current_token.token_type {
+            PhiCTokenType::Shl => {
+                self.consume(PhiCTokenType::Shl)?;
+                let identifier: PhiCToken<'_> = self.consume(PhiCTokenType::Identifier)?;
+                Ok(PhiCExpr::MoveQualifier(identifier.value.unwrap()))
+            }
+            PhiCTokenType::Ref => {
+                self.consume(PhiCTokenType::Ref)?;
+                let identifier = self.consume(PhiCTokenType::Identifier)?;
+                Ok(PhiCExpr::RefQualifier(identifier.value.unwrap()))
+            }
+            PhiCTokenType::Mul => {
+                self.consume(PhiCTokenType::Mul)?;
+                let identifier = self.consume(PhiCTokenType::Identifier)?;
+                Ok(PhiCExpr::DeRefQualifier(identifier.value.unwrap()))
+            }
+            PhiCTokenType::Identifier => {
+                let identifier = self.consume(PhiCTokenType::Identifier)?;
+                let current_token = &self.tokens[self.position];
+                if current_token.token_type == PhiCTokenType::OpenSquare {
+                    self.consume(PhiCTokenType::OpenSquare)?;
+                    let index = self.parse_expression()?;
+                    self.consume(PhiCTokenType::CloseSquare)?;
+                    Ok(PhiCExpr::SpanQualifier(
+                        Box::new(index),
+                        identifier.value.unwrap(),
+                    ))
+                } else {
+                    Ok(PhiCExpr::Qualifier(identifier.value.unwrap()))
+                }
+            }
+            _ => Err(PhiCParseError::UnexpectedToken(format!(
+                "Expected literal, found {:?}",
+                current_token.token_type
+            ))),
         }
     }
     pub fn parse_call(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
@@ -556,16 +615,38 @@ impl<'a> PhiCParser<'a> {
         self.consume(PhiCTokenType::CloseParen)?;
         Ok(PhiCExpr::Call(identifier.value.unwrap(), expr))
     }
+    pub fn parse_span(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
+        self.consume(PhiCTokenType::And)?;
+        self.consume(PhiCTokenType::OpenSquare)?;
+        let mut exprs = vec![];
+        if self.position < self.tokens.len()
+            && self.tokens[self.position].token_type != PhiCTokenType::CloseSquare
+        {
+            exprs.push(self.parse_expression()?);
+            while self.position < self.tokens.len()
+                && self.tokens[self.position].token_type == PhiCTokenType::Comma
+            {
+                self.consume(PhiCTokenType::Comma)?;
+                exprs.push(self.parse_expression()?);
+            }
+        }
+        self.consume(PhiCTokenType::CloseSquare)?;
+        Ok(PhiCExpr::NewWith(exprs))
+    }
     pub fn parse_new(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::New)?;
-        let type_decl = self.parse_type()?;
-        Ok(PhiCExpr::New(type_decl))
+        let token = &self.tokens[self.position];
+        if token.token_type == PhiCTokenType::OpenParen {
+            self.consume(PhiCTokenType::OpenParen)?;
+            let expr = self.parse_expression()?;
+            self.consume(PhiCTokenType::CloseParen)?;
+            return Ok(PhiCExpr::NewWith(vec![expr]));
+        } else {
+            let type_decl = self.parse_type()?;
+            Ok(PhiCExpr::New(type_decl))
+        }
     }
-    pub fn parse_new_with_expr(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
-        self.consume(PhiCTokenType::New)?;
-        let expr = self.parse_expression()?;
-        Ok(PhiCExpr::NewWithExpr(Box::new(expr)))
-    }
+
     pub fn parse_bool(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         let bool = self.consume(PhiCTokenType::BoolLiteral)?;
         Ok(PhiCExpr::Bool(bool.value.unwrap() == "true"))

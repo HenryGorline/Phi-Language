@@ -2,7 +2,7 @@ use phic_frontend::compiler::phic_compiler::PhiCCompiler;
 use phic_frontend::grammar::phic_parser::PhiCParser;
 use phic_ir::vm::phic_module::initialize_phi_module;
 
-fn main() {
+pub fn main() {
     let input = std::fs::read_to_string("Main.phi").unwrap();
     let mut parser = PhiCParser::new(&input);
     let mut module = initialize_phi_module();

@@ -13,9 +13,12 @@ pub enum PhiCExpr<'a>{
     Int64(i64),
     Qualifier(&'a str),
     RefQualifier(&'a str),
+    DeRefQualifier(&'a str),
+    MoveQualifier(&'a str),
+    SpanQualifier(Box<PhiCExpr<'a>>,&'a str),
     Call(&'a str,Vec<PhiCExpr<'a>>),
     New(PhiCIRType<'a>),
-    NewWithExpr(Box<PhiCExpr<'a>>),
+    NewWith(Vec<PhiCExpr<'a>>),
     Add(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Mul(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
@@ -49,6 +52,16 @@ impl<'a> PhiCExpr<'a>{
             PhiCExpr::Int64(i) => segment.instructions.push(PhiCInstruction::PushInt64(*i)),
             PhiCExpr::Qualifier(name) => segment.instructions.push(PhiCInstruction::Get(*name)),
             PhiCExpr::RefQualifier(name) => segment.instructions.push(PhiCInstruction::GetRef(*name)),
+            PhiCExpr::DeRefQualifier(name) => {
+                segment.instructions.push(PhiCInstruction::Get(*name));
+                segment.instructions.push(PhiCInstruction::GetPtr);
+            },
+            PhiCExpr::MoveQualifier(name) => segment.instructions.push(PhiCInstruction::Move(*name)),
+            PhiCExpr::SpanQualifier(expr,name) => {
+                expr.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Get(*name));
+                segment.instructions.push(PhiCInstruction::GetSpan);
+            }
             PhiCExpr::Call(name,args) => {
                 for arg in args {
                     arg.compile(segment)?;
@@ -58,8 +71,10 @@ impl<'a> PhiCExpr<'a>{
             PhiCExpr::New(type_decl) => {
                 segment.instructions.push(PhiCInstruction::New(type_decl.clone(),1));
             }
-            PhiCExpr::NewWithExpr(expr) => {
-                expr.compile(segment)?; 
+            PhiCExpr::NewWith(expr) => {
+                for arg in expr {
+                    arg.compile(segment)?;
+                }
                 segment.instructions.push(PhiCInstruction::NewWith);
             }
             PhiCExpr::Add(left,right) => {

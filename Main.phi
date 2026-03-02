@@ -1,7 +1,6 @@
 module Test;
 
 fun Main() : int64 {
-    var x := 10;
-    var y := new x;
-    return y;
+    var x := &[2,4,6];
+    return x[1]+x[2];
 }

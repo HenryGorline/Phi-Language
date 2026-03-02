@@ -9,6 +9,8 @@ pub enum PhiCStmt<'a> {
     VarDecl(&'a str, PhiCVarData<'a>),
     ValDecl(&'a str, PhiCExpr<'a>),
     Assign(&'a str, PhiCExpr<'a>),
+    DeRefAssign(&'a str, PhiCExpr<'a>),
+    SpanAssign(&'a str,PhiCExpr<'a>, PhiCExpr<'a>),
     Return(PhiCExpr<'a>),
     Eval(PhiCExpr<'a>),
 
@@ -32,19 +34,6 @@ pub enum PhiCVarData<'a> {
     TypeValue(PhiCIRType<'a>, PhiCExpr<'a>),
 }
 impl<'a> PhiCStmt<'a> {
-    pub fn assign(&self, segment: &mut PhiCSegment<'a>, name: &'a str, expr: PhiCExpr<'a>) -> Result<(), PhiCASTError>  {
-        match expr {
-            PhiCExpr::Qualifier(from) => {
-                segment.instructions.push(PhiCInstruction::Move(from,name));
-                Ok(())
-            }
-            _ => {
-                expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Set(name));
-                Ok(())
-            }
-        }
-    }
     pub fn compile(&self, segment: &mut PhiCSegment<'a>) -> Result<(), PhiCASTError> {
         match self {
             PhiCStmt::VarDecl(name, var_data) => match var_data.clone() {
@@ -69,7 +58,20 @@ impl<'a> PhiCStmt<'a> {
                 segment.instructions.push(PhiCInstruction::Var(None, name,false));
             }
             PhiCStmt::Assign(name, expr) => {
-                self.assign(segment, name, expr.clone())?;
+                expr.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Set(name));
+            }
+            PhiCStmt::DeRefAssign(name, expr) => {
+                expr.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Get(name));
+                segment.instructions.push(PhiCInstruction::SetPtr);
+            }
+            PhiCStmt::SpanAssign(name,expr,value) => {
+                expr.compile(segment)?;
+                value.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Get(name));
+                segment.instructions.push(PhiCInstruction::SetSpan);
+
             }
             PhiCStmt::Return(expr) => {
                 expr.compile(segment)?;

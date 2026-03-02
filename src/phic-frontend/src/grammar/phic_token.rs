@@ -9,6 +9,8 @@ pub enum PhiCTokenType{
     CloseParen,
     OpenBrace,
     CloseBrace,
+    OpenSquare,
+    CloseSquare,
     Comma,
     Dot,
     Semicolon,

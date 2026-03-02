@@ -139,6 +139,14 @@ impl<'a> PhiCLexer<'a> {
                 self.next();
                 PhiCToken::new(PhiCTokenType::CloseBrace, None)
             }
+            '[' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::OpenSquare, None)
+            }
+            ']' => {
+                self.next();
+                PhiCToken::new(PhiCTokenType::CloseSquare, None)
+            }
             ',' => {
                 self.next();
                 PhiCToken::new(PhiCTokenType::Comma, None)

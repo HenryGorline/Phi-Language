@@ -18,6 +18,7 @@ impl<'a> PhiCCompiler<'a>{
         for member in module_node.members.iter() {
             match member {
                 PhiCMember::Function(func) => {
+                    println!("Declaring function {:?}",func.block);
                     self.declare_function(&mut module,jit,func.clone()).unwrap();
                 }
             }
