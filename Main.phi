@@ -1,9 +1,8 @@
 module Test;
 
-fun Add(array : [int64; 2]) : int64 {
-    return array[0] + array[1];
+fun Add(span : [char; 2]) : char {
+    return span[0] << span[1];
 }
 fun Main() : int64 {
-    var array := &[1,2,3];
-    return Add(array);
+    return 0;
 }

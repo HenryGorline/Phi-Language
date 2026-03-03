@@ -17,6 +17,7 @@ pub enum PhiCIRType<'a>{
     Ref(Box<PhiCIRType<'a>>,&'a str),
     Ptr(Box<PhiCIRType<'a>>),
     Array(Box<PhiCIRType<'a>>,usize),
+    Slice(Box<PhiCIRType<'a>>),
 }
 impl <'a>PhiCIRType<'a>{
     pub fn layout(&self) -> PhiCIRLayout{
@@ -32,7 +33,8 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Int64 => PhiCIRLayout::Value(I64),
             PhiCIRType::Ref(_,_) => PhiCIRLayout::Ref,
             PhiCIRType::Ptr(_) => PhiCIRLayout::Ref,
-            PhiCIRType::Array(_,_) => PhiCIRLayout::Ref
+            PhiCIRType::Array(_,_) => PhiCIRLayout::Ref,
+            PhiCIRType::Slice(_) => PhiCIRLayout::Ref
         }
     }
     pub fn to_string(&self) -> String {
@@ -49,11 +51,14 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Ref(t,_) => format!("ref {}",t.to_string()),
             PhiCIRType::Ptr(t) => format!("&{}",t.to_string()),
             PhiCIRType::Array(t,size) => format!("[{};{}]",t.to_string(),size),
+            PhiCIRType::Slice(t) => format!("[]{}",t.to_string()),
         }
     }
     pub fn is(&self, other:&PhiCIRType<'a>) -> bool{
         match (self,other) {
             (PhiCIRType::Array(left, left_index), PhiCIRType::Array(right, right_index)) => left.is(right) && left_index == right_index,
+            (PhiCIRType::Slice(left), PhiCIRType::Slice(right)) => left.is(right),
+            (PhiCIRType::Ptr(left), PhiCIRType::Ptr(right)) => left.is(right),
             (PhiCIRType::Ref(left, _), PhiCIRType::Ref(right, _)) => left.is(right),
             _ =>{
                 self == other

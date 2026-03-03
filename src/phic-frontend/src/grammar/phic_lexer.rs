@@ -153,7 +153,19 @@ impl<'a> PhiCLexer<'a> {
             }
             '.' => {
                 self.next();
-                PhiCToken::new(PhiCTokenType::Dot, None)
+                let next = self.current_char();
+                if next == '.' {
+                    self.next();
+                    let next_next = self.current_char();
+                    if next_next == '.' {
+                        self.next();
+                        PhiCToken::new(PhiCTokenType::Ellipsis, None)
+                    } else {
+                        PhiCToken::new(PhiCTokenType::Dot, None)
+                    }
+                } else {
+                    PhiCToken::new(PhiCTokenType::Dot, None)
+                }
             }
             ';' => {
                 self.next();

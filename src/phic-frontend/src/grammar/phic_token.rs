@@ -17,6 +17,7 @@ pub enum PhiCTokenType{
     Colon,
     Assign,
     Question,
+    Ellipsis,
     Identifier,
 
     Add,

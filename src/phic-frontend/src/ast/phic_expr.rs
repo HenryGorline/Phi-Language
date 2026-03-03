@@ -19,6 +19,7 @@ pub enum PhiCExpr<'a>{
     Call(&'a str,Vec<PhiCExpr<'a>>),
     New(PhiCIRType<'a>),
     NewWith(Vec<PhiCExpr<'a>>),
+    NewSlice(Vec<PhiCExpr<'a>>),
     Add(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Mul(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
@@ -76,6 +77,12 @@ impl<'a> PhiCExpr<'a>{
                     arg.compile(segment)?;
                 }
                 segment.instructions.push(PhiCInstruction::NewWith);
+            }
+            PhiCExpr::NewSlice(expr) => {
+                for arg in expr {
+                    arg.compile(segment)?;
+                }
+                segment.instructions.push(PhiCInstruction::NewSlice);
             }
             PhiCExpr::Add(left,right) => {
                 right.compile(segment)?;

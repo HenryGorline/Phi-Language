@@ -35,6 +35,7 @@ pub enum PhiCInstruction<'a> {
     SetArray,
     New(PhiCIRType<'a>, i64),
     NewWith,
+    NewSlice,
     NextScope,
     PrevScope,
 
@@ -311,10 +312,13 @@ impl<'a> PhiCInstruction<'a> {
                 let ptr = thread.stack.pop()?;
                 let index = thread.stack.pop()?;
                 match ptr.type_decl.clone() {
-                    PhiCIRType::Array(type_decl,len) => {
+                    PhiCIRType::Array(type_decl, len) => {
                         let length = thread.builder.ins().iconst(I64, len as i64);
                         call_phi_in_bounds(jit, &mut thread.builder, index.value, length);
-                        let offset = thread.builder.ins().imul_imm(index.value, type_decl.layout().size() as i64);
+                        let offset = thread
+                            .builder
+                            .ins()
+                            .imul_imm(index.value, type_decl.layout().size() as i64);
                         let addr = thread.builder.ins().iadd(ptr.value, offset);
                         let load = thread.builder.ins().load(
                             type_decl.layout().raw(),
@@ -326,6 +330,36 @@ impl<'a> PhiCInstruction<'a> {
                             .stack
                             .push(PhiCIRValue::new(*type_decl.clone(), load));
                     }
+                    PhiCIRType::Slice(type_decl) => {
+                        let slice_ptr = thread.builder.ins().load(
+                            I64,
+                            MemFlags::new(),
+                            ptr.value,
+                            0,
+                        );
+                        let slice_len = thread.builder.ins().load(
+                            I64,
+                            MemFlags::new(),
+                            ptr.value,
+                            8,
+                        );
+                        call_phi_in_bounds(jit, &mut thread.builder, index.value, slice_len);
+                        let offset = thread
+                            .builder
+                            .ins()
+                            .imul_imm(index.value, type_decl.layout().size() as i64);
+                        let addr = thread.builder.ins().iadd(slice_ptr, offset);
+                        let load = thread.builder.ins().load(
+                            type_decl.layout().raw(),
+                            MemFlags::new(),
+                            addr,
+                            0,
+                        );
+                        thread
+                            .stack
+                            .push(PhiCIRValue::new(*type_decl.clone(), load));
+                    }
+
                     _ => {}
                 }
             }
@@ -334,7 +368,7 @@ impl<'a> PhiCInstruction<'a> {
                 let value = thread.stack.pop()?;
                 let index = thread.stack.pop()?;
                 match ptr.type_decl.clone() {
-                    PhiCIRType::Array(ptr_type,len) => {
+                    PhiCIRType::Array(ptr_type, len) => {
                         let length = thread.builder.ins().iconst(I64, len as i64);
                         call_phi_in_bounds(jit, &mut thread.builder, index.value, length);
                         if !ptr_type.is(&value.type_decl) {
@@ -344,13 +378,42 @@ impl<'a> PhiCInstruction<'a> {
                                 value.type_decl.to_string()
                             )));
                         }
-                        let offset = thread.builder.ins().imul_imm(index.value, ptr_type.layout().size() as i64);
+                        let offset = thread
+                            .builder
+                            .ins()
+                            .imul_imm(index.value, ptr_type.layout().size() as i64);
                         let addr = thread.builder.ins().iadd(ptr.value, offset);
                         thread
                             .builder
                             .ins()
                             .store(MemFlags::new(), value.value, addr, 0);
                     }
+                    PhiCIRType::Slice(name) => {
+                        let slice_ptr = thread.builder.ins().load(
+                            I64,
+                            MemFlags::new(),
+                            ptr.value,
+                            0,
+                        );
+                        let slice_len = thread.builder.ins().load(
+                            I64,
+                            MemFlags::new(),
+                            ptr.value,
+                            8,
+                        );
+                        call_phi_in_bounds(jit, &mut thread.builder, index.value, slice_len);
+                        let offset = thread
+                            .builder
+                            .ins()
+                            .imul_imm(index.value, name.layout().size() as i64);
+                        let addr = thread.builder.ins().iadd(slice_ptr, offset);
+                        thread
+                            .builder
+                            .ins()
+                            .store(MemFlags::new(), value.value, addr, 0);
+                        
+                    }
+
                     _ => {}
                 }
             }
@@ -388,7 +451,7 @@ impl<'a> PhiCInstruction<'a> {
                         type_decl.layout().size() * values.len() as u32,
                         1,
                     ));
-                    for (i,value) in values.iter().rev().enumerate() {
+                    for (i, value) in values.iter().rev().enumerate() {
                         thread.builder.ins().stack_store(
                             value.value,
                             slot,
@@ -397,7 +460,7 @@ impl<'a> PhiCInstruction<'a> {
                     }
                     let addr = thread.builder.ins().stack_addr(I64, slot, 0);
                     thread.stack.push(PhiCIRValue::new(
-                        PhiCIRType::Array(Box::new(type_decl.clone()),values.len()),
+                        PhiCIRType::Array(Box::new(type_decl.clone()), values.len()),
                         addr,
                     ));
                 } else {
@@ -414,6 +477,49 @@ impl<'a> PhiCInstruction<'a> {
                         addr,
                     ));
                 }
+            }
+            PhiCInstruction::NewSlice => {
+                let mut values = vec![];
+                for _ in 0..thread.stack.values.len() {
+                    let value = thread.stack.pop()?;
+                    values.push(value);
+                }
+                let type_decl = values[0].type_decl.clone();
+                for i in 1..values.len() {
+                    if !type_decl.is(&values[i].type_decl) {
+                        return Err(PhiCVMError::TypeError(format!(
+                            "Type '{}' is not assignable to type '{}'",
+                            values[i].type_decl.to_string(),
+                            type_decl.to_string()
+                        )));
+                    }
+                }
+                let array_slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                    StackSlotKind::ExplicitSlot,
+                    type_decl.layout().size() * values.len() as u32,
+                    1,
+                ));
+                for (i, value) in values.iter().rev().enumerate() {
+                    thread.builder.ins().stack_store(
+                        value.value,
+                        array_slot,
+                        i as i32 * type_decl.layout().size() as i32,
+                    );
+                }
+                let addr = thread.builder.ins().stack_addr(I64, array_slot, 0);
+                let slice_slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                    StackSlotKind::ExplicitSlot,
+                    16,
+                    1,
+                ));
+                thread.builder.ins().stack_store(addr, slice_slot, 0);
+                let len = thread.builder.ins().iconst(I64, values.len() as i64);
+                thread.builder.ins().stack_store(len, slice_slot, 8);
+                let addr = thread.builder.ins().stack_addr(I64, slice_slot, 0);
+                thread.stack.push(PhiCIRValue::new(
+                    PhiCIRType::Slice(Box::new(type_decl.clone())),
+                    addr,
+                ));
             }
             PhiCInstruction::NextScope => {
                 thread.vars.push(HashMap::new());
