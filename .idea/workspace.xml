@@ -20,11 +20,7 @@
     </cargoProject>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" afterDir="false" />
-    </list>
+    <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -363,7 +359,7 @@
       <workItem from="1772482263708" duration="4003000" />
       <workItem from="1772505691678" duration="2258000" />
       <workItem from="1772650992829" duration="978000" />
-      <workItem from="1772653951331" duration="1871000" />
+      <workItem from="1772653951331" duration="1901000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
