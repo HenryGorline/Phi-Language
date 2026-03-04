@@ -1,6 +1,6 @@
 use std::mem::transmute;
 
-use phic_frontend::{ast::phic_block::PhiCBlock, grammar::phic_parser::PhiCParser};
+use phic_compiler::{ast::phic_block::PhiCBlock, grammar::phic_parser::PhiCParser};
 use phic_ir::{indexmap::IndexMap, vm::{phic_vm::{PhiCVM, initialize_phi_module}, types::{phic_type::PhiCIRType, phic_value::PhiCIRValue}}};
 
 pub fn main() {
