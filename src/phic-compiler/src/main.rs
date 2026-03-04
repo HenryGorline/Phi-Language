@@ -4,7 +4,7 @@ use phic_compiler::{ast::phic_block::PhiCBlock, grammar::phic_parser::PhiCParser
 use phic_ir::{indexmap::IndexMap, vm::{phic_vm::{PhiCVM, initialize_phi_module}, types::{phic_type::PhiCIRType, phic_value::PhiCIRValue}}};
 
 pub fn main() {
-    let input = std::fs::read_to_string("Main.phi").unwrap();
+    let input = std::fs::read_to_string("Test.phi").unwrap();
     let mut parser = PhiCParser::new(&input);
     let mut jit = initialize_phi_module();
     let mut vm = PhiCVM::new();

@@ -1,6 +1,6 @@
 module Test;
 
-fun Add(span : [&]char) : char {
+fun Add(span : [char; 2]) : char {
     return span[0] << span[1];
 }
 fun Main() : int64 {

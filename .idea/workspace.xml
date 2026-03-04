@@ -23,22 +23,9 @@
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Main.phi" beforeDir="false" afterPath="$PROJECT_DIR$/Main.phi" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_ast_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_ast_error.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_block.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_func.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_member.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_lexer.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_parse_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parse_error.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/lib.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/phic_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/phic_error.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/debug_parser.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/debug_tokens.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/test_type_parsing.rs" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -379,7 +366,7 @@
       <workItem from="1772505691678" duration="2258000" />
       <workItem from="1772650992829" duration="978000" />
       <workItem from="1772653951331" duration="2140000" />
-      <workItem from="1772656927022" duration="67000" />
+      <workItem from="1772656927022" duration="368000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
