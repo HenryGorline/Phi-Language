@@ -21,7 +21,7 @@ pub enum PhiCIRType<'a>{
     Class(&'a str)
 }
 impl <'a>PhiCIRType<'a>{
-    pub fn layout(&self) -> PhiCIRLayout{
+    pub fn layout(&self) -> PhiCIRLayout<'a>{
         match self {
             PhiCIRType::Void => PhiCIRLayout::Value(I8),
             PhiCIRType::Bool => PhiCIRLayout::Value(I8),

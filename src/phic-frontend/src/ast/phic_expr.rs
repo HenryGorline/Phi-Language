@@ -1,4 +1,4 @@
-use phic_ir::vm::{phic_instruction::{PhiCInstruction, PhiCPushOperands}, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
+use phic_ir::vm::{phic_instruction::{PhiCInstruction, PhiCAccessOperands, PhiCPushOperands}, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
 use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone,Debug,PartialEq)]
@@ -14,7 +14,6 @@ pub enum PhiCExpr<'a>{
     Qualifier(&'a str),
     RefQualifier(&'a str),
     DeRefQualifier(&'a str),
-    MoveQualifier(&'a str),
     SpanQualifier(Box<PhiCExpr<'a>>,&'a str),
     Call(&'a str,Vec<PhiCExpr<'a>>),
     CallVirtual(&'a str,&'a str,Vec<PhiCExpr<'a>>),
@@ -54,17 +53,16 @@ impl<'a> PhiCExpr<'a>{
             PhiCExpr::Int16(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int16(*i as i16))),
             PhiCExpr::Int32(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int32(*i as i32))),
             PhiCExpr::Int64(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int64(*i))),
-            PhiCExpr::Qualifier(name) => segment.instructions.push(PhiCInstruction::Get(*name)),
-            PhiCExpr::RefQualifier(name) => segment.instructions.push(PhiCInstruction::GetRef(*name)),
+            PhiCExpr::Qualifier(name) => segment.instructions.push(PhiCInstruction::Get(*name,PhiCAccessOperands::Load)),
+            PhiCExpr::RefQualifier(name) => segment.instructions.push(PhiCInstruction::Get(*name,PhiCAccessOperands::Addr)),
             PhiCExpr::DeRefQualifier(name) => {
-                segment.instructions.push(PhiCInstruction::Get(*name));
-                segment.instructions.push(PhiCInstruction::GetPtr);
+                segment.instructions.push(PhiCInstruction::Get(*name,PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::LoadPtr);
             },
-            PhiCExpr::MoveQualifier(name) => segment.instructions.push(PhiCInstruction::Move(*name)),
             PhiCExpr::SpanQualifier(expr,name) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Get(*name));
-                segment.instructions.push(PhiCInstruction::GetArray);
+                segment.instructions.push(PhiCInstruction::Get(*name,PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::LoadArray(PhiCAccessOperands::Load));
             }
             PhiCExpr::Call(name,args) => {
                 for arg in args {
@@ -76,7 +74,7 @@ impl<'a> PhiCExpr<'a>{
                 for arg in args {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::Get(*name));
+                segment.instructions.push(PhiCInstruction::Get(*name,PhiCAccessOperands::Load));
                 segment.instructions.push(PhiCInstruction::CallVirtual(*method));
             }
             PhiCExpr::Instant(name,args) => {

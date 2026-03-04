@@ -5,7 +5,7 @@ use crate::ast::phic_block::PhiCBlock;
 use crate::ast::phic_expr::PhiCExpr;
 use crate::ast::phic_func::PhiCFunc;
 use crate::ast::phic_member::{PhiCMember, PhiCVMNode};
-use crate::ast::phic_stmt::{PhiCStmt, PhiCVarData};
+use crate::ast::phic_stmt::{PhiCStmt};
 use crate::grammar::phic_lexer::PhiCLexer;
 use crate::grammar::phic_parse_error::PhiCParseError;
 use crate::grammar::phic_token::{PhiCToken, PhiCTokenType};
@@ -227,34 +227,9 @@ impl<'a> PhiCParser<'a> {
         self.consume(PhiCTokenType::Var)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         self.consume(PhiCTokenType::Colon)?;
-        let type_decl = self.parse_type();
-        let assignment = self.parse_assignment();
+        let assignment = self.parse_assignment()?;
         self.consume(PhiCTokenType::Semicolon)?;
-
-        if let Ok(assignment) = assignment {
-            if let Ok(type_decl) = type_decl {
-                Ok(PhiCStmt::VarDecl(
-                    identifier.value.unwrap(),
-                    PhiCVarData::TypeValue(type_decl, assignment),
-                ))
-            } else {
-                Ok(PhiCStmt::VarDecl(
-                    identifier.value.unwrap(),
-                    PhiCVarData::Value(assignment),
-                ))
-            }
-        } else {
-            if let Ok(type_decl) = type_decl {
-                Ok(PhiCStmt::VarDecl(
-                    identifier.value.unwrap(),
-                    PhiCVarData::Type(type_decl),
-                ))
-            } else {
-                Err(PhiCParseError::UnexpectedToken(format!(
-                    "Expected statement, found end of input"
-                )))
-            }
-        }
+        Ok(PhiCStmt::VarDecl(identifier.value.unwrap(), assignment))
     }
     pub fn parse_val_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::Val)?;
@@ -574,11 +549,6 @@ impl<'a> PhiCParser<'a> {
     pub fn parse_qualifier(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         let current_token = &self.tokens[self.position];
         match current_token.token_type {
-            PhiCTokenType::Shl => {
-                self.consume(PhiCTokenType::Shl)?;
-                let identifier: PhiCToken<'_> = self.consume(PhiCTokenType::Identifier)?;
-                Ok(PhiCExpr::MoveQualifier(identifier.value.unwrap()))
-            }
             PhiCTokenType::Ref => {
                 self.consume(PhiCTokenType::Ref)?;
                 let identifier = self.consume(PhiCTokenType::Identifier)?;

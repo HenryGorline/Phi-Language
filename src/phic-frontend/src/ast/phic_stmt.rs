@@ -1,17 +1,16 @@
+use crate::ast::phic_ast_error::PhiCASTError;
 use crate::ast::phic_block::PhiCBlock;
 use crate::ast::phic_expr::PhiCExpr;
-use phic_ir::vm::phic_instruction::PhiCVarOperands;
-use phic_ir::vm::types::phic_type::PhiCIRType;
+use phic_ir::vm::phic_instruction::{PhiCAccessOperands, PhiCVarOperands};
 use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
-use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCStmt<'a> {
-    VarDecl(&'a str, PhiCVarData<'a>),
+    VarDecl(&'a str, PhiCExpr<'a>),
     ValDecl(&'a str, PhiCExpr<'a>),
     Assign(&'a str, PhiCExpr<'a>),
     DeRefAssign(&'a str, PhiCExpr<'a>),
-    SpanAssign(&'a str,PhiCExpr<'a>, PhiCExpr<'a>),
+    SpanAssign(&'a str, PhiCExpr<'a>, PhiCExpr<'a>),
     Return(PhiCExpr<'a>),
     Eval(PhiCExpr<'a>),
 
@@ -28,35 +27,36 @@ pub enum PhiCStmt<'a> {
         Vec<PhiCStmt<'a>>,
     ),
 }
-#[derive(Clone, Debug, PartialEq)]
-pub enum PhiCVarData<'a> {
-    Value(PhiCExpr<'a>),
-    Type(PhiCIRType<'a>),
-    TypeValue(PhiCIRType<'a>, PhiCExpr<'a>),
-}
 impl<'a> PhiCStmt<'a> {
+    pub fn compile_var_decl(&self, segment: &mut PhiCSegment<'a>, name: &'a str, expr: &PhiCExpr<'a>) -> Result<(), PhiCASTError> {
+        match expr {
+            PhiCExpr::Qualifier(other_name) => {
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Val(other_name));
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Var(name, PhiCVarOperands::Valued));
+            }
+            _ => {
+                expr.compile(segment)?;
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Var(name, PhiCVarOperands::Untyped(true)));
+            }
+        }
+        Ok(())
+    }
     pub fn compile(&self, segment: &mut PhiCSegment<'a>) -> Result<(), PhiCASTError> {
         match self {
-            PhiCStmt::VarDecl(name, var_data) => match var_data.clone() {
-                PhiCVarData::Value(expr) => {
-                    expr.compile(segment)?;
-                    segment.instructions.push(PhiCInstruction::Var(*name,PhiCVarOperands::Untyped(true)));
-                }
-                PhiCVarData::Type(type_) => {
-                    segment
-                        .instructions
-                        .push(PhiCInstruction::Var(name,PhiCVarOperands::Typed(type_, true)));
-                }
-                PhiCVarData::TypeValue(type_, expr) => {
-                    expr.compile(segment)?;
-                    segment
-                        .instructions
-                        .push(PhiCInstruction::Var(name,PhiCVarOperands::Typed(type_, true)));
-                }
-            },
-            PhiCStmt::ValDecl(name,expr) =>{
+            PhiCStmt::VarDecl(name, expr) => {
+                self.compile_var_decl(segment, name, expr)?;
+            }
+            PhiCStmt::ValDecl(name, expr) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Var(name,PhiCVarOperands::Untyped(false)));
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Var(name, PhiCVarOperands::Untyped(false)));
             }
             PhiCStmt::Assign(name, expr) => {
                 expr.compile(segment)?;
@@ -64,15 +64,18 @@ impl<'a> PhiCStmt<'a> {
             }
             PhiCStmt::DeRefAssign(name, expr) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Get(name));
-                segment.instructions.push(PhiCInstruction::SetPtr);
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Get(name, PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::StorePtr);
             }
-            PhiCStmt::SpanAssign(name,expr,value) => {
+            PhiCStmt::SpanAssign(name, expr, value) => {
                 expr.compile(segment)?;
                 value.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Get(name));
-                segment.instructions.push(PhiCInstruction::SetArray);
-
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Get(name, PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::StoreArray);
             }
             PhiCStmt::Return(expr) => {
                 expr.compile(segment)?;
