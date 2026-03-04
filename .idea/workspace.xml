@@ -21,25 +21,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change beforePath="$PROJECT_DIR$/.idea/PhiLanguage.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/PhiLanguage.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_ast_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_ast_error.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_block.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_func.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_func.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_member.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_lexer.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_parse_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parse_error.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/grammar/phic_token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/lib.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-frontend/src/phic_error.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/phic_error.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -87,6 +71,7 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "Cargo.Run phic-ast.executor": "Run",
+    "Cargo.Run phic-compiler.executor": "Run",
     "Cargo.Run phic-frontend.executor": "Run",
     "Cargo.Run phic-ir.executor": "Run",
     "Cargo.Run phic.executor": "Run",
@@ -160,9 +145,26 @@
       <command value="cargo clean" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run phic-frontend">
+  <component name="RunManager" selected="Cargo.Run phic-compiler">
     <configuration name="Run phic-ast" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="command" value="run --package phic-ast --bin phic-ast" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Run phic-compiler" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package phic-compiler --bin phic-compiler" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -230,38 +232,20 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="build [Phi-Language]" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="buildProfileId" value="dev" />
-      <option name="command" value="build" />
-      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-      <envs />
-      <option name="emulateTerminal" value="true" />
-      <option name="channel" value="DEFAULT" />
-      <option name="requiredFeatures" value="true" />
-      <option name="allFeatures" value="false" />
-      <option name="withSudo" value="false" />
-      <option name="buildTarget" value="REMOTE" />
-      <option name="backtrace" value="SHORT" />
-      <option name="isRedirectInput" value="false" />
-      <option name="redirectInputPath" value="" />
-      <method v="2">
-        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
-      </method>
-    </configuration>
     <list>
+      <item itemvalue="Cargo.Run phic-compiler" />
       <item itemvalue="Cargo.Run phic-ast" />
       <item itemvalue="Cargo.Run phic-frontend" />
       <item itemvalue="Cargo.Run phic-ir" />
       <item itemvalue="Cargo.Run phip" />
-      <item itemvalue="Cargo.build [Phi-Language]" />
     </list>
     <recent_temporary>
       <list>
+        <item itemvalue="Cargo.Run phic-compiler" />
+        <item itemvalue="Cargo.Run phic-ir" />
         <item itemvalue="Cargo.Run phic-frontend" />
         <item itemvalue="Cargo.Run phic-ast" />
-        <item itemvalue="Cargo.Run phic-ir" />
         <item itemvalue="Cargo.Run phip" />
-        <item itemvalue="Cargo.build [Phi-Language]" />
       </list>
     </recent_temporary>
   </component>
@@ -378,7 +362,8 @@
       <workItem from="1772423411639" duration="427000" />
       <workItem from="1772482263708" duration="4003000" />
       <workItem from="1772505691678" duration="2258000" />
-      <workItem from="1772650992829" duration="138000" />
+      <workItem from="1772650992829" duration="978000" />
+      <workItem from="1772653951331" duration="1871000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
