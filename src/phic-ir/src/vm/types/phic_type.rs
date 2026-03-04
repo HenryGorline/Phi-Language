@@ -18,6 +18,7 @@ pub enum PhiCIRType<'a>{
     Ptr(Box<PhiCIRType<'a>>),
     Array(Box<PhiCIRType<'a>>,usize),
     Slice(Box<PhiCIRType<'a>>),
+    Class(&'a str)
 }
 impl <'a>PhiCIRType<'a>{
     pub fn layout(&self) -> PhiCIRLayout{
@@ -34,7 +35,9 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Ref(_,_) => PhiCIRLayout::Ref,
             PhiCIRType::Ptr(_) => PhiCIRLayout::Ref,
             PhiCIRType::Array(_,_) => PhiCIRLayout::Ref,
-            PhiCIRType::Slice(_) => PhiCIRLayout::Ref
+            PhiCIRType::Slice(_) => PhiCIRLayout::Ref,
+            PhiCIRType::Class(name) => PhiCIRLayout::Object(name)
+
         }
     }
     pub fn to_string(&self) -> String {
@@ -52,6 +55,7 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Ptr(t) => format!("&{}",t.to_string()),
             PhiCIRType::Array(t,size) => format!("[{};{}]",t.to_string(),size),
             PhiCIRType::Slice(t) => format!("[]{}",t.to_string()),
+            PhiCIRType::Class(name) => name.to_string()
         }
     }
     pub fn is(&self, other:&PhiCIRType<'a>) -> bool{

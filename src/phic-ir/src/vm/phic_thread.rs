@@ -4,7 +4,7 @@ use cranelift::prelude::Block;
 use cranelift_jit::JITModule;
 use cranelift_module::Module;
 use crate::vm::func::phic_func_call::{PhiCIRFuncCall};
-use crate::vm::phic_module::PhiCModule;
+use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::{
     vm::{phic_segment::PhiCSegment},
@@ -71,22 +71,22 @@ impl<'a> PhiCThread<'a> {
     }
     pub fn get_func_call(
         &mut self,
-        vm: &PhiCModule<'a>,
+        vm: &PhiCVM<'a>,
         jit:&mut JITModule,
         name: &'a str,
     ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
         if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())
         } else {
-            let id = vm.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))?;
-            let return_types = vm.functions.get(&name).unwrap().return_types.clone();
+            let func = vm.peek_module()?.functions.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
+            let id = vm.peek_module()?.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
             let reference = jit.declare_func_in_func(*id, self.builder.func);
-            let call = PhiCIRFuncCall::new(reference,return_types);
+            let call = PhiCIRFuncCall::new(reference,func.parameters.clone(),func.return_types.clone());
             self.func_refs.insert(name, call.clone());
             Ok(call)
         }
     }
-    pub fn compile(&mut self,vm:&PhiCModule<'a>,jit:&mut JITModule) -> Result<(), PhiCVMError> {
+    pub fn compile(&mut self,vm:&PhiCVM<'a>,jit:&mut JITModule) -> Result<(), PhiCVMError> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             println!("{:?}",instruction);

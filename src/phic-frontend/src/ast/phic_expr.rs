@@ -1,4 +1,4 @@
-use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
+use phic_ir::vm::{phic_instruction::{PhiCInstruction, PhiCPushOperands}, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
 use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone,Debug,PartialEq)]
@@ -17,8 +17,11 @@ pub enum PhiCExpr<'a>{
     MoveQualifier(&'a str),
     SpanQualifier(Box<PhiCExpr<'a>>,&'a str),
     Call(&'a str,Vec<PhiCExpr<'a>>),
+    CallVirtual(&'a str,&'a str,Vec<PhiCExpr<'a>>),
+    Instant(&'a str,Vec<PhiCExpr<'a>>),
     New(PhiCIRType<'a>),
-    NewWith(Vec<PhiCExpr<'a>>),
+    NewStore(Box<PhiCExpr<'a>>),
+    NewArray(Vec<PhiCExpr<'a>>),
     NewSlice(Vec<PhiCExpr<'a>>),
     Add(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
@@ -43,14 +46,14 @@ pub enum PhiCExpr<'a>{
 impl<'a> PhiCExpr<'a>{
     pub fn compile(&self,segment:&mut PhiCSegment<'a>) -> Result<(),PhiCASTError>{
         match self {
-            PhiCExpr::Bool(b) => segment.instructions.push(PhiCInstruction::PushBool(*b)),
-            PhiCExpr::Char(c) => segment.instructions.push(PhiCInstruction::PushChar(*c)),
-            PhiCExpr::Float32(f) => segment.instructions.push(PhiCInstruction::PushFloat32(*f)),
-            PhiCExpr::Float64(f) => segment.instructions.push(PhiCInstruction::PushFloat64(*f)),
-            PhiCExpr::Int8(i) => segment.instructions.push(PhiCInstruction::PushInt8(*i)),
-            PhiCExpr::Int16(i) => segment.instructions.push(PhiCInstruction::PushInt16(*i)),
-            PhiCExpr::Int32(i) => segment.instructions.push(PhiCInstruction::PushInt32(*i)),
-            PhiCExpr::Int64(i) => segment.instructions.push(PhiCInstruction::PushInt64(*i)),
+            PhiCExpr::Bool(b) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Bool(*b))),
+            PhiCExpr::Char(c) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Char(*c))),
+            PhiCExpr::Float32(f) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Float32(*f))),
+            PhiCExpr::Float64(f) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Float64(*f))),
+            PhiCExpr::Int8(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int8(*i as i8))),
+            PhiCExpr::Int16(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int16(*i as i16))),
+            PhiCExpr::Int32(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int32(*i as i32))),
+            PhiCExpr::Int64(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int64(*i))),
             PhiCExpr::Qualifier(name) => segment.instructions.push(PhiCInstruction::Get(*name)),
             PhiCExpr::RefQualifier(name) => segment.instructions.push(PhiCInstruction::GetRef(*name)),
             PhiCExpr::DeRefQualifier(name) => {
@@ -69,14 +72,31 @@ impl<'a> PhiCExpr<'a>{
                 }
                 segment.instructions.push(PhiCInstruction::Call(*name));
             }
+            PhiCExpr::CallVirtual(name,method,args) => {
+                for arg in args {
+                    arg.compile(segment)?;
+                }
+                segment.instructions.push(PhiCInstruction::Get(*name));
+                segment.instructions.push(PhiCInstruction::CallVirtual(*method));
+            }
+            PhiCExpr::Instant(name,args) => {
+                for arg in args {
+                    arg.compile(segment)?;
+                }
+                segment.instructions.push(PhiCInstruction::Instant(*name));
+            }
             PhiCExpr::New(type_decl) => {
                 segment.instructions.push(PhiCInstruction::New(type_decl.clone(),1));
             }
-            PhiCExpr::NewWith(expr) => {
+            PhiCExpr::NewStore(expr) => {
+                expr.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::NewStore);
+            }
+            PhiCExpr::NewArray(expr) => {
                 for arg in expr {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::NewWith);
+                segment.instructions.push(PhiCInstruction::NewArray);
             }
             PhiCExpr::NewSlice(expr) => {
                 for arg in expr {

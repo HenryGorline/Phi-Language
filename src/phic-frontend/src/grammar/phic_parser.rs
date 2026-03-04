@@ -4,7 +4,7 @@ use phic_ir::vm::types::phic_type::PhiCIRType;
 use crate::ast::phic_block::PhiCBlock;
 use crate::ast::phic_expr::PhiCExpr;
 use crate::ast::phic_func::PhiCFunc;
-use crate::ast::phic_member::{PhiCMember, PhiCModuleNode};
+use crate::ast::phic_member::{PhiCMember, PhiCVMNode};
 use crate::ast::phic_stmt::{PhiCStmt, PhiCVarData};
 use crate::grammar::phic_lexer::PhiCLexer;
 use crate::grammar::phic_parse_error::PhiCParseError;
@@ -65,7 +65,7 @@ impl<'a> PhiCParser<'a> {
             Ok(None)
         }
     }
-    pub fn parse_module(&mut self) -> Result<PhiCModuleNode<'a>, PhiCParseError> {
+    pub fn parse_module(&mut self) -> Result<PhiCVMNode<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::Module)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         self.consume(PhiCTokenType::Semicolon)?;
@@ -74,7 +74,7 @@ impl<'a> PhiCParser<'a> {
             let member = self.parse_member()?;
             members.push(member);
         }
-        Ok(PhiCModuleNode::new(identifier.value.unwrap(), members))
+        Ok(PhiCVMNode::new(identifier.value.unwrap(), members))
     }
     pub fn parse_member(&mut self) -> Result<PhiCMember<'a>, PhiCParseError> {
         if let Ok(func) = self.parse_function() {
@@ -644,7 +644,7 @@ impl<'a> PhiCParser<'a> {
             }
         }
         self.consume(PhiCTokenType::CloseSquare)?;
-        Ok(PhiCExpr::NewWith(exprs))
+        Ok(PhiCExpr::NewArray(exprs))
     }
     pub fn parse_slice(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::And)?;
@@ -671,7 +671,7 @@ impl<'a> PhiCParser<'a> {
             self.consume(PhiCTokenType::OpenParen)?;
             let expr = self.parse_expression()?;
             self.consume(PhiCTokenType::CloseParen)?;
-            return Ok(PhiCExpr::NewWith(vec![expr]));
+            return Ok(PhiCExpr::NewStore(Box::new(expr)));
         } else {
             let type_decl = self.parse_type()?;
             Ok(PhiCExpr::New(type_decl))

@@ -3,7 +3,7 @@ use cranelift::prelude::{AbiParam, FunctionBuilder, InstBuilder, Signature, Valu
 use cranelift_jit::JITModule;
 use cranelift_module::{Linkage, Module};
 
-use crate::vm::{mem::phic_heap::PhiCHeap, phic_module::PhiCModule};
+use crate::vm::{mem::phic_heap::PhiCHeap, phic_vm::PhiCVM};
 
 pub extern "win64" fn phi_alloc(heap:*mut PhiCHeap,size: usize) -> *mut u8 {
     let heap = unsafe { &mut *heap };
@@ -20,7 +20,7 @@ pub extern "win64" fn phi_in_bounds(index:usize,length:usize) {
     }
 }
 pub fn call_phi_alloc(
-    vm: &mut PhiCModule,
+    vm: &mut PhiCVM,
     jit:&mut JITModule,
     builder: &mut FunctionBuilder,
     size: Value,
@@ -40,7 +40,7 @@ pub fn call_phi_alloc(
     return builder.inst_results(inst)[0];
 }
 pub fn call_phi_dealloc(
-    vm: &mut PhiCModule,
+    vm: &mut PhiCVM,
     jit:&mut JITModule,
     builder: &mut FunctionBuilder,
     ptr: Value,

@@ -1,5 +1,6 @@
 use crate::ast::phic_block::PhiCBlock;
 use crate::ast::phic_expr::PhiCExpr;
+use phic_ir::vm::phic_instruction::PhiCVarOperands;
 use phic_ir::vm::types::phic_type::PhiCIRType;
 use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
 use crate::ast::phic_ast_error::PhiCASTError;
@@ -39,23 +40,23 @@ impl<'a> PhiCStmt<'a> {
             PhiCStmt::VarDecl(name, var_data) => match var_data.clone() {
                 PhiCVarData::Value(expr) => {
                     expr.compile(segment)?;
-                    segment.instructions.push(PhiCInstruction::Var(None, name,true));
+                    segment.instructions.push(PhiCInstruction::Var(*name,PhiCVarOperands::Untyped(true)));
                 }
                 PhiCVarData::Type(type_) => {
                     segment
                         .instructions
-                        .push(PhiCInstruction::Var(Some(type_), name,true));
+                        .push(PhiCInstruction::Var(name,PhiCVarOperands::Typed(type_, true)));
                 }
                 PhiCVarData::TypeValue(type_, expr) => {
                     expr.compile(segment)?;
                     segment
                         .instructions
-                        .push(PhiCInstruction::Var(Some(type_), name,true));
+                        .push(PhiCInstruction::Var(name,PhiCVarOperands::Typed(type_, true)));
                 }
             },
             PhiCStmt::ValDecl(name,expr) =>{
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Var(None, name,false));
+                segment.instructions.push(PhiCInstruction::Var(name,PhiCVarOperands::Untyped(false)));
             }
             PhiCStmt::Assign(name, expr) => {
                 expr.compile(segment)?;

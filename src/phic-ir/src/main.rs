@@ -2,7 +2,7 @@ use indexmap::IndexMap;
 use phic_ir::vm::{
     phic_instruction::PhiCInstruction,
     phic_segment::PhiCSegment,
-    phic_module::{PhiCVM, initialize_phi_module},
+    phic_vm::{PhiCVM, initialize_phi_module},
     types::phic_type::PhiCIRType,
 };
 use std::mem::transmute;
