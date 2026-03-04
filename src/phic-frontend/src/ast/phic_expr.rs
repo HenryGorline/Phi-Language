@@ -1,4 +1,4 @@
-use phic_ir::vm::{phic_instruction::{PhiCInstruction, PhiCAccessOperands, PhiCPushOperands}, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
+use phic_ir::vm::{phic_instruction::{PhiCAccessOperands, PhiCInstruction, PhiCNewOperands, PhiCPushOperands}, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
 use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone,Debug,PartialEq)]
@@ -21,6 +21,7 @@ pub enum PhiCExpr<'a>{
     New(PhiCIRType<'a>),
     NewStore(Box<PhiCExpr<'a>>),
     NewArray(Vec<PhiCExpr<'a>>),
+    NewSpan(Vec<PhiCExpr<'a>>),
     NewSlice(Vec<PhiCExpr<'a>>),
     Add(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
@@ -84,23 +85,29 @@ impl<'a> PhiCExpr<'a>{
                 segment.instructions.push(PhiCInstruction::Instant(*name));
             }
             PhiCExpr::New(type_decl) => {
-                segment.instructions.push(PhiCInstruction::New(type_decl.clone(),1));
+                segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Typed(type_decl.clone(),1)));
             }
             PhiCExpr::NewStore(expr) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::NewStore);
+                segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Single));
             }
             PhiCExpr::NewArray(expr) => {
                 for arg in expr {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::NewArray);
+                segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Array));
+            }
+            PhiCExpr::NewSpan(expr) => {
+                for arg in expr {
+                    arg.compile(segment)?;
+                }
+                segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Span));
             }
             PhiCExpr::NewSlice(expr) => {
                 for arg in expr {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::NewSlice);
+                segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Slice));
             }
             PhiCExpr::Add(left,right) => {
                 right.compile(segment)?;

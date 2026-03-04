@@ -16,7 +16,8 @@ pub enum PhiCIRType<'a>{
 
     Ref(Box<PhiCIRType<'a>>,&'a str),
     Ptr(Box<PhiCIRType<'a>>),
-    Array(Box<PhiCIRType<'a>>,usize),
+    Span(Box<PhiCIRType<'a>>),
+    Array(Box<PhiCIRType<'a>>,u32),
     Slice(Box<PhiCIRType<'a>>),
     Class(&'a str)
 }
@@ -34,6 +35,7 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Int64 => PhiCIRLayout::Value(I64),
             PhiCIRType::Ref(_,_) => PhiCIRLayout::Ref,
             PhiCIRType::Ptr(_) => PhiCIRLayout::Ref,
+            PhiCIRType::Span(_) => PhiCIRLayout::Ref,
             PhiCIRType::Array(_,_) => PhiCIRLayout::Ref,
             PhiCIRType::Slice(_) => PhiCIRLayout::Ref,
             PhiCIRType::Class(name) => PhiCIRLayout::Object(name)
@@ -53,6 +55,7 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Int64 => "int64".to_string(),
             PhiCIRType::Ref(t,_) => format!("ref {}",t.to_string()),
             PhiCIRType::Ptr(t) => format!("&{}",t.to_string()),
+            PhiCIRType::Span(t) => format!("[&]{}",t.to_string()),
             PhiCIRType::Array(t,size) => format!("[{};{}]",t.to_string(),size),
             PhiCIRType::Slice(t) => format!("[]{}",t.to_string()),
             PhiCIRType::Class(name) => name.to_string()

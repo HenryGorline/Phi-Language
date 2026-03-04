@@ -24,10 +24,7 @@ pub enum PhiCInstruction<'a> {
     StorePtr,
     LoadArray(PhiCAccessOperands),
     StoreArray,
-    New(PhiCIRType<'a>, i64),
-    NewStore,
-    NewArray,
-    NewSlice,
+    New(PhiCNewOperands<'a>),
     NextScope,
     PrevScope,
 
@@ -80,12 +77,20 @@ pub enum PhiCPushOperands<'a> {
 pub enum PhiCVarOperands<'a> {
     Typed(PhiCIRType<'a>, bool),
     Untyped(bool),
-    Valued
+    Valued,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCAccessOperands {
     Load,
     Addr,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub enum PhiCNewOperands<'a> {
+    Typed(PhiCIRType<'a>, i64),
+    Single,
+    Array,
+    Span,
+    Slice,
 }
 impl<'a> PhiCInstruction<'a> {
     pub fn execute(
@@ -188,19 +193,20 @@ impl<'a> PhiCInstruction<'a> {
                             PhiCIRVar::new(value.type_decl.clone(), Some(slot), mutability),
                         );
                     } else {
-
                     }
                 }
                 PhiCVarOperands::Valued => {
                     let value = thread.stack.pop()?;
-                    if let Some(slot ) = value.slot {
+                    if let Some(slot) = value.slot {
                         thread.vars.last_mut().unwrap().insert(
                             name,
                             PhiCIRVar::new(value.type_decl.clone(), Some(slot), Some(true)),
                         );
-                    } 
-                    else {
-                        return Err(PhiCVMError::InvalidState(format!("Variable '{}' is uninitialized",name)))
+                    } else {
+                        return Err(PhiCVMError::InvalidState(format!(
+                            "Variable '{}' is uninitialized",
+                            name
+                        )));
                     }
                 }
             },
@@ -231,9 +237,10 @@ impl<'a> PhiCInstruction<'a> {
                     }
                     PhiCAccessOperands::Addr => {
                         let value = thread.builder.ins().stack_addr(I64, var.slot.unwrap(), 0);
-                        thread
-                            .stack
-                            .push(PhiCIRValue::new(PhiCIRType::Ref(Box::new(var.type_decl.clone()), name), value));
+                        thread.stack.push(PhiCIRValue::new(
+                            PhiCIRType::Ref(Box::new(var.type_decl.clone()), name),
+                            value,
+                        ));
                     }
                 }
             }
@@ -452,109 +459,144 @@ impl<'a> PhiCInstruction<'a> {
                     _ => {}
                 }
             }
-            PhiCInstruction::New(type_decl, length) => {
-                let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    type_decl.layout().size(vm)? * *length as u32,
-                    1,
-                ));
-                let addr = thread.builder.ins().stack_addr(I64, slot, 0);
-                thread.stack.push(PhiCIRValue::new(
-                    PhiCIRType::Ptr(Box::new(type_decl.clone())),
-                    addr,
-                ));
-            }
-            PhiCInstruction::NewStore => {
-                let value = thread.stack.pop()?;
-                let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    value.type_decl.layout().size(vm)?,
-                    1,
-                ));
-                thread.builder.ins().stack_store(value.value, slot, 0);
-                let addr = thread.builder.ins().stack_addr(I64, slot, 0);
-                thread.stack.push(PhiCIRValue::new(
-                    PhiCIRType::Ptr(Box::new(value.type_decl.clone())),
-                    addr,
-                ));
-            }
-            PhiCInstruction::NewArray => {
-                let mut values = vec![];
-                for _ in 0..thread.stack.values.len() {
-                    let value = thread.stack.pop()?;
-                    values.push(value);
+            PhiCInstruction::New(operands) => match operands {
+                PhiCNewOperands::Typed(type_decl, length) => {
+                    let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                        StackSlotKind::ExplicitSlot,
+                        type_decl.layout().size(vm)? * *length as u32,
+                        1,
+                    ));
+                    let addr = thread.builder.ins().stack_addr(I64, slot, 0);
+                    thread.stack.push(PhiCIRValue::new(
+                        PhiCIRType::Ptr(Box::new(type_decl.clone())),
+                        addr,
+                    ));
                 }
-                let type_decl = values[0].type_decl.clone();
-                for i in 1..values.len() {
-                    if !type_decl.is(&values[i].type_decl) {
-                        return Err(PhiCVMError::TypeError(format!(
-                            "Type '{}' is not assignable to type '{}'",
-                            values[i].type_decl.to_string(),
-                            type_decl.to_string()
-                        )));
+                PhiCNewOperands::Single => {
+                    let type_decl = thread.stack.pop()?.type_decl.clone();
+                    let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                        StackSlotKind::ExplicitSlot,
+                        type_decl.layout().size(vm)?,
+                        1,
+                    ));
+                    let addr = thread.builder.ins().stack_addr(I64, slot, 0);
+                    thread.stack.push(PhiCIRValue::new(
+                        PhiCIRType::Ptr(Box::new(type_decl.clone())),
+                        addr,
+                    ));
+                }
+                PhiCNewOperands::Array => {
+                    let mut values = vec![];
+                    for _ in 0..thread.stack.values.len() {
+                        let value = thread.stack.pop()?;
+                        values.push(value);
                     }
-                }
-                let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    type_decl.layout().size(vm)? * values.len() as u32,
-                    1,
-                ));
-                for (i, value) in values.iter().rev().enumerate() {
-                    thread.builder.ins().stack_store(
-                        value.value,
-                        slot,
-                        i as i32 * type_decl.layout().size(vm)? as i32,
-                    );
-                }
-                let addr = thread.builder.ins().stack_addr(I64, slot, 0);
-                thread.stack.push(PhiCIRValue::new(
-                    PhiCIRType::Array(Box::new(type_decl.clone()), values.len()),
-                    addr,
-                ));
-            }
-            PhiCInstruction::NewSlice => {
-                let mut values = vec![];
-                for _ in 0..thread.stack.values.len() {
-                    let value = thread.stack.pop()?;
-                    values.push(value);
-                }
-                let type_decl = values[0].type_decl.clone();
-                for i in 1..values.len() {
-                    if !type_decl.is(&values[i].type_decl) {
-                        return Err(PhiCVMError::TypeError(format!(
-                            "Type '{}' is not assignable to type '{}'",
-                            values[i].type_decl.to_string(),
-                            type_decl.to_string()
-                        )));
+                    let type_decl = values[0].type_decl.clone();
+                    for i in 1..values.len() {
+                        if !type_decl.is(&values[i].type_decl) {
+                            return Err(PhiCVMError::TypeError(format!(
+                                "Type '{}' is not assignable to type '{}'",
+                                values[i].type_decl.to_string(),
+                                type_decl.to_string()
+                            )));
+                        }
                     }
+                    let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                        StackSlotKind::ExplicitSlot,
+                        type_decl.layout().size(vm)? * values.len() as u32,
+                        1,
+                    ));
+                    for (i, value) in values.iter().rev().enumerate() {
+                        thread.builder.ins().stack_store(
+                            value.value,
+                            slot,
+                            i as i32 * type_decl.layout().size(vm)? as i32,
+                        );
+                    }
+                    let addr = thread.builder.ins().stack_addr(I64, slot, 0);
+                    thread.stack.push(PhiCIRValue::new(
+                        PhiCIRType::Array(Box::new(type_decl.clone()), values.len() as u32),
+                        addr,
+                    ));
                 }
-                let array_slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    type_decl.layout().size(vm)? * values.len() as u32,
-                    1,
-                ));
-                for (i, value) in values.iter().rev().enumerate() {
-                    thread.builder.ins().stack_store(
-                        value.value,
-                        array_slot,
-                        i as i32 * type_decl.layout().size(vm)? as i32,
-                    );
+                PhiCNewOperands::Span => {
+                    let mut values = vec![];
+                    for _ in 0..thread.stack.values.len() {
+                        let value = thread.stack.pop()?;
+                        values.push(value);
+                    }
+                    let type_decl = values[0].type_decl.clone();
+                    for i in 1..values.len() {
+                        if !type_decl.is(&values[i].type_decl) {
+                            return Err(PhiCVMError::TypeError(format!(
+                                "Type '{}' is not assignable to type '{}'",
+                                values[i].type_decl.to_string(),
+                                type_decl.to_string()
+                            )));
+                        }
+                    }
+                    let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                        StackSlotKind::ExplicitSlot,
+                        type_decl.layout().size(vm)? * values.len() as u32,
+                        1,
+                    ));
+                    for (i, value) in values.iter().rev().enumerate() {
+                        thread.builder.ins().stack_store(
+                            value.value,
+                            slot,
+                            i as i32 * type_decl.layout().size(vm)? as i32,
+                        );
+                    }
+                    let addr = thread.builder.ins().stack_addr(I64, slot, 0);
+                    thread.stack.push(PhiCIRValue::new(
+                        PhiCIRType::Span(Box::new(type_decl.clone())),
+                        addr,
+                    ));
                 }
-                let addr = thread.builder.ins().stack_addr(I64, array_slot, 0);
-                let slice_slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
-                    StackSlotKind::ExplicitSlot,
-                    16,
-                    1,
-                ));
-                thread.builder.ins().stack_store(addr, slice_slot, 0);
-                let len = thread.builder.ins().iconst(I64, values.len() as i64);
-                thread.builder.ins().stack_store(len, slice_slot, 8);
-                let addr = thread.builder.ins().stack_addr(I64, slice_slot, 0);
-                thread.stack.push(PhiCIRValue::new(
-                    PhiCIRType::Slice(Box::new(type_decl.clone())),
-                    addr,
-                ));
-            }
+                PhiCNewOperands::Slice => {
+                    let mut values = vec![];
+                    for _ in 0..thread.stack.values.len() {
+                        let value = thread.stack.pop()?;
+                        values.push(value);
+                    }
+                    let type_decl = values[0].type_decl.clone();
+                    for i in 1..values.len() {
+                        if !type_decl.is(&values[i].type_decl) {
+                            return Err(PhiCVMError::TypeError(format!(
+                                "Type '{}' is not assignable to type '{}'",
+                                values[i].type_decl.to_string(),
+                                type_decl.to_string()
+                            )));
+                        }
+                    }
+                    let array_slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                        StackSlotKind::ExplicitSlot,
+                        type_decl.layout().size(vm)? * values.len() as u32,
+                        1,
+                    ));
+                    for (i, value) in values.iter().rev().enumerate() {
+                        thread.builder.ins().stack_store(
+                            value.value,
+                            array_slot,
+                            i as i32 * type_decl.layout().size(vm)? as i32,
+                        );
+                    }
+                    let addr = thread.builder.ins().stack_addr(I64, array_slot, 0);
+                    let slice_slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
+                        StackSlotKind::ExplicitSlot,
+                        16,
+                        1,
+                    ));
+                    thread.builder.ins().stack_store(addr, slice_slot, 0);
+                    let len = thread.builder.ins().iconst(I64, values.len() as i64);
+                    thread.builder.ins().stack_store(len, slice_slot, 8);
+                    let addr = thread.builder.ins().stack_addr(I64, slice_slot, 0);
+                    thread.stack.push(PhiCIRValue::new(
+                        PhiCIRType::Slice(Box::new(type_decl.clone())),
+                        addr,
+                    ));
+                }
+            },
             PhiCInstruction::NextScope => {
                 thread.vars.push(HashMap::new());
             }
