@@ -707,7 +707,7 @@ impl<'a> PhiCInstruction<'a> {
                     .brif(value.value, then_block, &[], else_block, &[]);
             }
             PhiCInstruction::Call(name) => {
-                let reference = thread.get_func_call(vm, jit, *name)?;
+                let reference = thread.get_func_call(vm, jit, name)?;
                 let mut values = vec![];
                 for (value, param) in thread.stack.values.iter().zip(reference.params.iter()) {
                     if !param.1.is(&value.type_decl) {

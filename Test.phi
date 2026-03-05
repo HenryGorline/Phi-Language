@@ -7,5 +7,5 @@ class Hold(x : int64){
 }
 fun Main() : int64 {
     var hold := Hold(10);
-    return holdf();
+    return hold.Increment();
 }

@@ -75,11 +75,11 @@ impl<'a> PhiCThread<'a> {
         jit:&mut JITModule,
         name: &'a str,
     ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
-        if let Some(cached_reference) = self.func_refs.get(&name) {
+        if let Some(cached_reference) = self.func_refs.get(name) {
             Ok(cached_reference.clone())
         } else {
-            let func = vm.peek_module()?.functions.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
-            let id = vm.peek_module()?.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
+            let func = vm.peek_module()?.functions.get(name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
+            let id = vm.peek_module()?.function_ids.get(name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
             let reference = jit.declare_func_in_func(*id, self.builder.func);
             let call = PhiCIRFuncCall::new(reference,func.parameters.clone(),func.return_types.clone());
             self.func_refs.insert(name, call.clone());

@@ -37,7 +37,10 @@ impl<'a> PhiCImpl<'a> {
         );
         module.declare_function(jit, class.name, constructor.parameters, constructor.return_types, constructor.segment)?;
         for (name, func) in &self.functions {
+            let method_name = format!("{}.{}", class.name, name);
+            let method_name: &str = unsafe { std::mem::transmute::<&str, &'a str>(method_name.as_str()) };
             let mut func = func.clone();
+            func.name = method_name;
             let mut new_params = IndexMap::new();
             new_params.insert("this", PhiCIRType::Class(class.name));
             new_params.extend(
@@ -46,7 +49,8 @@ impl<'a> PhiCImpl<'a> {
                     .map(|(name, type_)| (*name, type_.clone())),
             );
             func.parameters = new_params;
-            module.declare_function(jit, name, func.parameters, func.return_types, func.segment)?;
+            module.declare_function(jit, method_name, func.parameters, func.return_types, func.segment)?;
+            println!("{:?}",module.modules.last().unwrap().functions);
         }
         Ok(())
     }

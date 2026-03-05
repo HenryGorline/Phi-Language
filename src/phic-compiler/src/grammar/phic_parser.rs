@@ -596,7 +596,12 @@ impl<'a> PhiCParser<'a> {
             Ok(new)
         } else if current_token.token_type == PhiCTokenType::Identifier
             && self.position + 1 < self.tokens.len()
-            && self.tokens[self.position + 1].token_type == PhiCTokenType::OpenParen
+            && (self.tokens[self.position + 1].token_type == PhiCTokenType::OpenParen
+                || (self.tokens[self.position + 1].token_type == PhiCTokenType::Dot
+                    && self.position + 2 < self.tokens.len()
+                    && self.tokens[self.position + 2].token_type == PhiCTokenType::Identifier
+                    && self.position + 3 < self.tokens.len()
+                    && self.tokens[self.position + 3].token_type == PhiCTokenType::OpenParen))
         {
             self.parse_call()
         } else if let Ok(qualifier) = self.parse_qualifier() {

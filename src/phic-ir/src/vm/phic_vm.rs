@@ -94,7 +94,7 @@ impl<'a> PhiCVM<'a>{
         }
         new_segment.instructions.extend(segment.instructions);
 
-        let func = PhiCIRFunc::new(identifier, params, return_types, new_segment.clone());
+        let func = PhiCIRFunc::new(&identifier, params, return_types, new_segment.clone());
         let mut thread = PhiCThread::new(func.return_types.clone(), function_builder, new_segment);
 
         thread.compile(self, jit)?;
@@ -113,6 +113,7 @@ impl<'a> PhiCVM<'a>{
         let class = PhiCIRClass::new(identifier,properties, implementation);
         self.peek_module_mut()?.classes.insert(identifier, class.clone());
         class.setup(jit,self)?;
+        self.peek_module_mut()?.classes.insert(identifier, class.clone());
         Ok(())
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc<'a>, PhiCVMError> {
