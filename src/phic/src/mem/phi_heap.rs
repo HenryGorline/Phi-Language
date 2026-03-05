@@ -1,6 +1,6 @@
 use std::{
     alloc::{Layout, alloc_zeroed, dealloc},
-    collections::HashMap,
+    collections::IndexMap,
     ptr::NonNull,
 };
 
@@ -8,12 +8,12 @@ use crate::{mem::phi_mem_block::PhiMemBlock, types::phi_type::PhiType};
 
 #[derive(Debug)]
 pub struct PhiHeap {
-    reference_map: HashMap<NonNull<u8>, PhiMemBlock>,
+    reference_map: IndexMap<NonNull<u8>, PhiMemBlock>,
 }
 impl PhiHeap {
     pub fn new() -> Self {
         PhiHeap {
-            reference_map: HashMap::new(),
+            reference_map: IndexMap::new(),
         }
     }
     pub fn alloc_layout(&mut self, layout: Layout) -> NonNull<u8> {

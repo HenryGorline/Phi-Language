@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use cranelift::codegen::ir::FuncRef;
 use cranelift::frontend::FunctionBuilder;
 use cranelift_jit::JITModule;
@@ -11,7 +10,7 @@ pub struct PhiFuncContext{
     pub context_type: PhiContextType,
     pub return_type: PhiType,
     pub symbols:PhiSymbolTable,
-    pub func_refs: HashMap<String,FuncRef>
+    pub func_refs: IndexMap<String,FuncRef>
 }
 impl PhiFuncContext{
     pub fn new(context_type: PhiContextType,return_type:PhiType,symbols: PhiSymbolTable) -> PhiFuncContext {
@@ -19,7 +18,7 @@ impl PhiFuncContext{
             context_type,
             return_type,
             symbols,
-            func_refs: HashMap::new()
+            func_refs: IndexMap::new()
         }
     }
 }

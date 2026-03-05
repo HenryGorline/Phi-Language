@@ -10,7 +10,7 @@ use cranelift::prelude::{
     FloatCC, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind, TrapCode, Value,
 };
 use cranelift_jit::JITModule;
-use std::collections::HashMap;
+use indexmap::IndexMap;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCInstruction<'a> {
@@ -658,7 +658,7 @@ impl<'a> PhiCInstruction<'a> {
                 }
             },
             PhiCInstruction::NextScope => {
-                thread.vars.push(HashMap::new());
+                thread.vars.push(IndexMap::new());
             }
             PhiCInstruction::PrevScope => {
                 thread.vars.pop();

@@ -1,8 +1,8 @@
-use std::collections::HashMap;
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::Block;
 use cranelift_jit::JITModule;
 use cranelift_module::Module;
+use indexmap::IndexMap;
 use crate::vm::func::phic_func_call::{PhiCIRFuncCall};
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
@@ -15,10 +15,10 @@ use crate::vm::mem::phic_stack::{PhiCStack};
 
 pub struct PhiCThread<'a> {
     pub stack: PhiCStack<'a>,
-    pub vars: Vec<HashMap<&'a str, PhiCIRVar<'a>>>,
-    pub labels: HashMap<&'a str, Block>,
+    pub vars: Vec<IndexMap<&'a str, PhiCIRVar<'a>>>,
+    pub labels: IndexMap<&'a str, Block>,
     pub return_types:Vec<PhiCIRType<'a>>,
-    pub func_refs: HashMap<&'a str, PhiCIRFuncCall<'a>>,
+    pub func_refs: IndexMap<&'a str, PhiCIRFuncCall<'a>>,
     pub error_handler: Option<&'a str>,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment<'a>,
@@ -33,11 +33,11 @@ impl<'a> PhiCThread<'a> {
     ) -> PhiCThread<'a> {
         PhiCThread {
             stack: PhiCStack::new(),
-            vars: vec![HashMap::new()],
-            labels: HashMap::new(),
+            vars: vec![IndexMap::new()],
+            labels: IndexMap::new(),
             segment,
             return_types,
-            func_refs: HashMap::new(),
+            func_refs: IndexMap::new(),
             error_handler: None,
             builder,
             pc: 0,

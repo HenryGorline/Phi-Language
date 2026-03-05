@@ -1,13 +1,14 @@
-use std::{alloc::Layout, collections::HashMap};
+use std::{alloc::Layout};
+use indexmap::IndexMap;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCHeap {
-    pub blocks: HashMap<*mut u8,Layout>
+    pub blocks: IndexMap<*mut u8,Layout>
 }
 impl PhiCHeap {
     pub fn new() -> Self {
         PhiCHeap {
-            blocks: HashMap::new()
+            blocks: IndexMap::new()
         }
     }
     pub fn alloc(&mut self, size: usize) -> *mut u8 {
