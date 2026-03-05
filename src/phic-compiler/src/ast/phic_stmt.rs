@@ -11,6 +11,7 @@ pub enum PhiCStmt<'a> {
     Assign(&'a str, PhiCExpr<'a>),
     DeRefAssign(&'a str, PhiCExpr<'a>),
     SpanAssign(&'a str, PhiCExpr<'a>, PhiCExpr<'a>),
+    ObjectAssign(&'a str, &'a str, PhiCExpr<'a>),
     Return(PhiCExpr<'a>),
     Eval(PhiCExpr<'a>),
 
@@ -76,6 +77,15 @@ impl<'a> PhiCStmt<'a> {
                     .instructions
                     .push(PhiCInstruction::Get(name, PhiCAccessOperands::Load));
                 segment.instructions.push(PhiCInstruction::StoreArray);
+            }
+            PhiCStmt::ObjectAssign(name, field, expr) => {
+                expr.compile(segment)?;
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Get(name, PhiCAccessOperands::Load));
+                segment
+                    .instructions
+                    .push(PhiCInstruction::SetProperty(field));
             }
             PhiCStmt::Return(expr) => {
                 expr.compile(segment)?;

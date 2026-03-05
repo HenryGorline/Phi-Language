@@ -1,8 +1,8 @@
 module Test;
 
-fun Add(span : [char; 2]) : char {
-    return span[0] << span[1];
-}
+class Hold(x : int64)
 fun Main() : int64 {
-    return 0;
+    var hold := Hold(10);
+    hold.x = 20;
+    return hold.x;
 }

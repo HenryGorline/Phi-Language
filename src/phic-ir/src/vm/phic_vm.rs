@@ -13,8 +13,7 @@ use cranelift::codegen::settings;
 use cranelift::prelude::{
     AbiParam, Configurable, FunctionBuilder, FunctionBuilderContext, Signature,
 };
-use cranelift_module::{FuncId, Linkage, Module, default_libcall_names};
-use std::collections::HashMap;
+use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
@@ -110,9 +109,10 @@ impl<'a> PhiCVM<'a>{
 
         Ok(())
     }
-    pub fn declare_class(&mut self, identifier: &'a str, properties: IndexMap<&'a str,PhiCIRType<'a>>,implementation: PhiCImpl<'a>)-> Result<(), PhiCVMError> {
+    pub fn declare_class(&mut self, jit:&mut JITModule,identifier: &'a str, properties: IndexMap<&'a str,PhiCIRType<'a>>,implementation: PhiCImpl<'a>)-> Result<(), PhiCVMError> {
         let class = PhiCIRClass::new(identifier,properties, implementation);
-        self.peek_module_mut()?.classes.insert(identifier, class);
+        self.peek_module_mut()?.classes.insert(identifier, class.clone());
+        class.setup(jit,self)?;
         Ok(())
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc<'a>, PhiCVMError> {

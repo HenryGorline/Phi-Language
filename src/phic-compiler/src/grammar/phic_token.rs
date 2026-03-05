@@ -63,7 +63,8 @@ pub enum PhiCTokenType{
     For,
 
     New,
-    Ref
+    Ref,
+    Class
 }
 
 impl<'a> PhiCToken<'a>{

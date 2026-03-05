@@ -17,6 +17,7 @@ pub enum PhiCExpr<'a>{
     SpanQualifier(Box<PhiCExpr<'a>>,&'a str),
     Call(&'a str,Vec<PhiCExpr<'a>>),
     CallVirtual(&'a str,&'a str,Vec<PhiCExpr<'a>>),
+    ObjectQualifier(&'a str,&'a str),
     Instant(&'a str,Vec<PhiCExpr<'a>>),
     New(PhiCIRType<'a>),
     NewStore(Box<PhiCExpr<'a>>),
@@ -83,6 +84,10 @@ impl<'a> PhiCExpr<'a>{
                     arg.compile(segment)?;
                 }
                 segment.instructions.push(PhiCInstruction::Instant(*name));
+            }
+            PhiCExpr::ObjectQualifier(name, field) => {
+                segment.instructions.push(PhiCInstruction::Get(*name,PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::GetProperty(*field));
             }
             PhiCExpr::New(type_decl) => {
                 segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Typed(type_decl.clone(),1)));
