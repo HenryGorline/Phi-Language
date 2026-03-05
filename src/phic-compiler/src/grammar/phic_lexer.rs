@@ -74,6 +74,7 @@ impl<'a> PhiCLexer<'a> {
             "for" => PhiCToken::new(PhiCTokenType::For, None),
             "new" => PhiCToken::new(PhiCTokenType::New, None),
             "ref" => PhiCToken::new(PhiCTokenType::Ref, None),
+            "record" => PhiCToken::new(PhiCTokenType::Record, None),
             "class" => PhiCToken::new(PhiCTokenType::Class, None),
             _ => PhiCToken::new(PhiCTokenType::Identifier, Some(value)),
         }

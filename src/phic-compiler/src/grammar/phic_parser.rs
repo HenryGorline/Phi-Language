@@ -78,8 +78,8 @@ impl<'a> PhiCParser<'a> {
     pub fn parse_member(&mut self) -> Result<PhiCMember<'a>, PhiCParseError> {
         if let Ok(func) = self.parse_function() {
             Ok(PhiCMember::Function(func.0, func.1, func.2, func.3))
-        } else if let Ok(class) = self.parse_class() {
-            Ok(PhiCMember::Class(class.0, class.1, class.2))
+        } else if let Ok(class) = self.parse_record() {
+            Ok(PhiCMember::Record(class.0, class.1, class.2))
         } else {
             Err(PhiCParseError::UnexpectedToken(
                 "Expected function definition".to_string(),
@@ -123,7 +123,7 @@ impl<'a> PhiCParser<'a> {
             statements,
         ))
     }
-    pub fn parse_class(
+    pub fn parse_record(
         &mut self,
     ) -> Result<
         (

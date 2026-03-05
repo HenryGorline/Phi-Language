@@ -64,6 +64,7 @@ pub enum PhiCTokenType{
 
     New,
     Ref,
+    Record,
     Class
 }
 
