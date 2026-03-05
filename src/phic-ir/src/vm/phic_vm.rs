@@ -110,15 +110,22 @@ impl<'a> PhiCVM<'a>{
         Ok(())
     }
     pub fn declare_record(&mut self, jit:&mut JITModule,identifier: &'a str, properties: IndexMap<&'a str,PhiCIRType<'a>>,implementation: PhiCIRClass<'a>)-> Result<(), PhiCVMError> {
-        let class = PhiCIRRecord::new(identifier,properties, implementation);
-        self.peek_module_mut()?.records.insert(identifier, class.clone());
-        class.setup(jit,self)?;
+        let record = PhiCIRRecord::new(identifier,properties, implementation);
+        self.peek_module_mut()?.records.insert(identifier, record.clone());
+        record.setup(jit,self)?;
+        Ok(())
+    }
+    pub fn declare_class(&mut self,identifier:&'a str,class: PhiCIRClass<'a>)-> Result<(), PhiCVMError> {
+        self.peek_module_mut()?.classes.insert(identifier, class);
         Ok(())
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc<'a>, PhiCVMError> {
         self.peek_module()?.functions.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
     }
     pub fn get_record(&self, name: &str) -> Result<PhiCIRRecord<'a>, PhiCVMError> {
-        self.peek_module()?.records.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Class '{}' not found", name)))
+        self.peek_module()?.records.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Record '{}' not found", name)))
+    }
+    pub fn get_class(&self, name: &str) -> Result<PhiCIRClass<'a>, PhiCVMError> {
+        self.peek_module()?.classes.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Class '{}' not found", name)))
     }
 }

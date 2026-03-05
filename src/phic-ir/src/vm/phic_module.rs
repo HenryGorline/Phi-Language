@@ -12,6 +12,7 @@ pub struct PhiCIRModule<'a> {
     pub function_ids: HashMap<&'a str, FuncId>,
     
     pub records: HashMap<&'a str, PhiCIRRecord<'a>>,
+    pub classes: HashMap<&'a str, PhiCIRClass<'a>>,
 }
 impl <'a> PhiCIRModule<'a> {
     pub fn new(name: &'a str) -> Self {
@@ -20,6 +21,7 @@ impl <'a> PhiCIRModule<'a> {
             functions: HashMap::new(),
             function_ids: HashMap::new(),
             records: HashMap::new(),
+            classes: HashMap::new(),
         }
     }
 }

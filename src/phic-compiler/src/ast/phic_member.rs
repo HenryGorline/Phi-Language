@@ -12,6 +12,7 @@ pub struct PhiCVMNode<'a> {
 pub enum PhiCMember<'a> {
     Function(&'a str, IndexMap<&'a str, PhiCIRType<'a>>, PhiCIRType<'a>, PhiCBlock<'a>),
     Record(&'a str, IndexMap<&'a str, PhiCIRType<'a>>,IndexMap<&'a str, (IndexMap<&'a str, PhiCIRType<'a>>, PhiCIRType<'a>,PhiCBlock<'a>)>),
+    Class(&'a str, IndexMap<&'a str, (IndexMap<&'a str, PhiCIRType<'a>>, PhiCIRType<'a>,PhiCBlock<'a>)>),
 }
 impl <'a>PhiCVMNode<'a> {
     pub fn new(name: &'a str,members: Vec<PhiCMember<'a>>) -> Self {
@@ -29,6 +30,14 @@ impl <'a>PhiCVMNode<'a> {
                     vm.declare_function(jit,name,parameters.clone(),vec![return_type.clone()],segment).map_err(|e|PhiCError::VM(e))?;
                 }
                 PhiCMember::Record(name,properties,implementations) => {
+                    let mut functions = IndexMap::new();
+                    for (name, (parameters, return_type, block)) in implementations.iter() {
+                        let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
+                        functions.insert(*name,PhiCIRFunc::new(name,parameters.clone(),vec![return_type.clone()],segment));
+                    }
+                    vm.declare_record(jit, name, properties.clone(), PhiCIRClass::new(functions)).map_err(|e|PhiCError::VM(e))?;
+                }
+                PhiCMember::Class(name,implementations) => {
                     let mut functions = IndexMap::new();
                     for (name, (parameters, return_type, block)) in implementations.iter() {
                         let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
