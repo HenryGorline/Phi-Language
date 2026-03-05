@@ -1,6 +1,6 @@
 module Test;
 
-class Hold(x : int64){
+record Hold(x : int64){
     fun Increment():int64 {
         return this.x + 1;
     }
