@@ -1,5 +1,5 @@
 use phic_ir::{cranelift_jit::JITModule, indexmap::IndexMap, vm::{func::phic_func::PhiCIRFunc, object::phic_impl::PhiCImpl, phic_vm::PhiCVM, types::phic_type::PhiCIRType}};
-
+use phic_ir::vm::object::phic_class::PhiCIRClass;
 use crate::{ast::{phic_block::PhiCBlock}, phic_error::PhiCError};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -33,7 +33,7 @@ impl <'a>PhiCVMNode<'a> {
                         let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
                         functions.insert(*name,PhiCIRFunc::new(name,parameters.clone(),vec![return_type.clone()],segment));
                     }
-                    vm.declare_class(jit, name, properties.clone(), PhiCImpl::new(functions)).map_err(|e|PhiCError::VM(e))?;
+                    vm.declare_class(jit, name, properties.clone(), PhiCIRClass::new(functions)).map_err(|e|PhiCError::VM(e))?;
                 }
             }
         }

@@ -21,10 +21,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_record.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_impl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_impl.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/test_parse.phi" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -69,45 +75,46 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Cargo.Run phic-ast.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phic-compiler.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phic-frontend.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phic-ir.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phic.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run phip.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run rml.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-core.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-tests.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Run ule-vm-default.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Tests in 'phiruntime'.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.build [Phi-Language].executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.build.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.clean [Phi-Language].executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.clean.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.install.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/PhiLanguage&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
-    &quot;org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon&quot;: &quot;&quot;,
-    &quot;org.rust.disableDetachedFileInspectionC:/Users/steve/Documents/GitHub/Phi-Language/src/phic-ast/src/compiler/phic_compiler.rs&quot;: &quot;true&quot;,
-    &quot;org.rust.disableDetachedFileInspectionC:/Users/steve/Stuff/Phi-Language/src/phic-frontend/src/grammar/phic_lexer.rs&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;editor.preferences.inline.completion&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Cargo.Run phic-ast.executor": "Run",
+    "Cargo.Run phic-compiler.executor": "Run",
+    "Cargo.Run phic-frontend.executor": "Run",
+    "Cargo.Run phic-ir.executor": "Run",
+    "Cargo.Run phic.executor": "Run",
+    "Cargo.Run phip.executor": "Run",
+    "Cargo.Run rml.executor": "Run",
+    "Cargo.Run ule-core.executor": "Run",
+    "Cargo.Run ule-tests.executor": "Run",
+    "Cargo.Run ule-vm-default.executor": "Run",
+    "Cargo.Tests in 'phiruntime'.executor": "Run",
+    "Cargo.build [Phi-Language].executor": "Run",
+    "Cargo.build.executor": "Run",
+    "Cargo.clean [Phi-Language].executor": "Run",
+    "Cargo.clean.executor": "Run",
+    "Cargo.install.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.rust.reset.selective.auto.import": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "C:/Users/steve/Stuff/PhiLanguage",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
+    "org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon": "",
+    "org.rust.disableDetachedFileInspectionC:/Users/steve/Documents/GitHub/Phi-Language/src/phic-ast/src/compiler/phic_compiler.rs": "true",
+    "org.rust.disableDetachedFileInspectionC:/Users/steve/Documents/GitHub/Phi-Language/src/phic-ir/src/vm/object/phic_class.rs": "true",
+    "org.rust.disableDetachedFileInspectionC:/Users/steve/Stuff/Phi-Language/src/phic-frontend/src/grammar/phic_lexer.rs": "true",
+    "settings.editor.selected.configurable": "editor.preferences.inline.completion",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-frontend\src\grammar" />
@@ -371,6 +378,7 @@
       <workItem from="1772662927456" duration="5110000" />
       <workItem from="1772706504844" duration="3030000" />
       <workItem from="1772714357302" duration="2733000" />
+      <workItem from="1772725199957" duration="532000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

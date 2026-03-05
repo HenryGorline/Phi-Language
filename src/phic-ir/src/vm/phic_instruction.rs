@@ -735,7 +735,7 @@ impl<'a> PhiCInstruction<'a> {
                 let value = thread.stack.pop()?;
                 match value.type_decl.clone() {
                     PhiCIRType::Class(class_name) => {
-                        let class = vm.get_class(&class_name)?;
+                        let class = vm.get_record(&class_name)?;
                         let method = vm.get_function(&format!("{}.{}", class.name, name))?;
                         let reference = thread.get_func_call(vm, jit, method.name)?;
                         let mut values = vec![value.value];
@@ -773,7 +773,7 @@ impl<'a> PhiCInstruction<'a> {
                 }
             }
             PhiCInstruction::Instant(name) => {
-                let class = vm.get_class(name)?;
+                let class = vm.get_record(name)?;
                 let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
                     StackSlotKind::ExplicitSlot,
                     class.size(vm)?,
@@ -788,7 +788,7 @@ impl<'a> PhiCInstruction<'a> {
                 let value = thread.stack.pop()?;
                 match value.type_decl.clone() {
                     PhiCIRType::Class(name) => {
-                        let class = vm.get_class(&name)?;
+                        let class = vm.get_record(&name)?;
                         let field = class.offset(vm,field_name)?;
                         let offset = thread.builder.ins().iadd_imm(value.value, field.1 as i64);
                         let loaded = thread.builder.ins().load(
@@ -815,7 +815,7 @@ impl<'a> PhiCInstruction<'a> {
                 let value = thread.stack.pop()?;
                 match obj.type_decl.clone() {
                     PhiCIRType::Class(name) => {
-                        let class = vm.get_class(&name)?;
+                        let class = vm.get_record(&name)?;
                         let field = class.offset(vm,field_name)?;
                         if !field.0.is(&value.type_decl) {
                             return Err(PhiCVMError::TypeError(format!(

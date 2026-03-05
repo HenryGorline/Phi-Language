@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use cranelift_module::FuncId;
 
 use crate::vm::{func::phic_func::PhiCIRFunc, object::phic_class::PhiCIRClass};
+use crate::vm::object::phic_record::PhiCIRRecord;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCIRModule<'a> {
@@ -10,7 +11,7 @@ pub struct PhiCIRModule<'a> {
     pub functions: HashMap<&'a str, PhiCIRFunc<'a>>,
     pub function_ids: HashMap<&'a str, FuncId>,
     
-    pub classes: HashMap<&'a str, PhiCIRClass<'a>>,
+    pub records: HashMap<&'a str, PhiCIRRecord<'a>>,
 }
 impl <'a> PhiCIRModule<'a> {
     pub fn new(name: &'a str) -> Self {
@@ -18,7 +19,7 @@ impl <'a> PhiCIRModule<'a> {
             name,
             functions: HashMap::new(),
             function_ids: HashMap::new(),
-            classes: HashMap::new(),
+            records: HashMap::new(),
         }
     }
 }

@@ -2,8 +2,6 @@ use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::func::phic_func::PhiCIRFunc;
 use crate::vm::mem::phic_heap::PhiCHeap;
-use crate::vm::object::phic_class::PhiCIRClass;
-use crate::vm::object::phic_impl::PhiCImpl;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc, phi_in_bounds};
 use crate::vm::phic_module::PhiCIRModule;
 use crate::vm::phic_segment::PhiCSegment;
@@ -15,6 +13,8 @@ use cranelift::prelude::{
 };
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
+use crate::vm::object::phic_class::PhiCIRClass;
+use crate::vm::object::phic_record::PhiCIRRecord;
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
 
@@ -109,16 +109,16 @@ impl<'a> PhiCVM<'a>{
 
         Ok(())
     }
-    pub fn declare_class(&mut self, jit:&mut JITModule,identifier: &'a str, properties: IndexMap<&'a str,PhiCIRType<'a>>,implementation: PhiCImpl<'a>)-> Result<(), PhiCVMError> {
-        let class = PhiCIRClass::new(identifier,properties, implementation);
-        self.peek_module_mut()?.classes.insert(identifier, class.clone());
+    pub fn declare_record(&mut self, jit:&mut JITModule,identifier: &'a str, properties: IndexMap<&'a str,PhiCIRType<'a>>,implementation: PhiCIRClass<'a>)-> Result<(), PhiCVMError> {
+        let class = PhiCIRRecord::new(identifier,properties, implementation);
+        self.peek_module_mut()?.records.insert(identifier, class.clone());
         class.setup(jit,self)?;
         Ok(())
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc<'a>, PhiCVMError> {
         self.peek_module()?.functions.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
     }
-    pub fn get_class(&self, name: &str) -> Result<PhiCIRClass<'a>, PhiCVMError> {
-        self.peek_module()?.classes.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Class '{}' not found", name)))
+    pub fn get_record(&self, name: &str) -> Result<PhiCIRRecord<'a>, PhiCVMError> {
+        self.peek_module()?.records.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Class '{}' not found", name)))
     }
 }

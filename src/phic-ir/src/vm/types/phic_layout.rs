@@ -21,7 +21,7 @@ impl <'a> PhiCIRLayout<'a>{
             PhiCIRLayout::Value(t) => Ok(t.bytes()),
             PhiCIRLayout::Ref => Ok(8),
             PhiCIRLayout::Object(name) => {
-                let class = module.get_class(name).unwrap();
+                let class = module.get_record(name).unwrap();
                 class.size(module)
             }
         }
