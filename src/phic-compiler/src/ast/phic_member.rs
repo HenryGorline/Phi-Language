@@ -1,4 +1,4 @@
-use phic_ir::{cranelift_jit::JITModule, indexmap::IndexMap, vm::{object::{phic_impl::PhiCImpl}, phic_vm::PhiCVM, types::phic_type::PhiCIRType}};
+use phic_ir::{cranelift_jit::JITModule, indexmap::IndexMap, vm::{func::phic_func::PhiCIRFunc, object::phic_impl::PhiCImpl, phic_vm::PhiCVM, types::phic_type::PhiCIRType}};
 
 use crate::{ast::{phic_block::PhiCBlock}, phic_error::PhiCError};
 
@@ -10,7 +10,7 @@ pub struct PhiCVMNode<'a> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCMember<'a> {
     Function(&'a str, IndexMap<&'a str, PhiCIRType<'a>>, PhiCIRType<'a>, PhiCBlock<'a>),
-    Class(&'a str, IndexMap<&'a str, PhiCIRType<'a>>),
+    Class(&'a str, IndexMap<&'a str, PhiCIRType<'a>>,IndexMap<&'a str, (IndexMap<&'a str, PhiCIRType<'a>>, PhiCIRType<'a>,PhiCBlock<'a>)>),
 }
 impl <'a>PhiCVMNode<'a> {
     pub fn new(name: &'a str,members: Vec<PhiCMember<'a>>) -> Self {
@@ -27,7 +27,12 @@ impl <'a>PhiCVMNode<'a> {
                     let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
                     vm.declare_function(jit,name,parameters.clone(),vec![return_type.clone()],segment).map_err(|e|PhiCError::VM(e))?;
                 }
-                PhiCMember::Class(name,properties) => {
+                PhiCMember::Class(name,properties,implementations) => {
+                    let mut functions = IndexMap::new();
+                    for (name, (parameters, return_type, block)) in implementations.iter() {
+                        let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
+                        functions.insert(name,PhiCIRFunc::new(name,parameters.clone(),vec![return_type.clone()],segment));
+                    }
                     vm.declare_class(jit, name, properties.clone(), PhiCImpl::new(IndexMap::new())).map_err(|e|PhiCError::VM(e))?;
                 }
             }

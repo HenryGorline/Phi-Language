@@ -39,7 +39,7 @@ impl<'a> PhiCImpl<'a> {
         for (name, func) in &self.functions {
             let mut func = func.clone();
             let mut new_params = IndexMap::new();
-            new_params.insert(class.name, PhiCIRType::Class(class.name));
+            new_params.insert("this", PhiCIRType::Class(class.name));
             new_params.extend(
                 func.parameters
                     .iter()
