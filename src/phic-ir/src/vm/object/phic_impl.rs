@@ -39,6 +39,7 @@ impl<'a> PhiCImpl<'a> {
         for (name, func) in &self.functions {
             let method_name = format!("{}.{}", class.name, name);
             let method_name: &str = unsafe { std::mem::transmute::<&str, &'a str>(method_name.as_str()) };
+            println!("{}", method_name);
             let mut func = func.clone();
             func.name = method_name;
             let mut new_params = IndexMap::new();

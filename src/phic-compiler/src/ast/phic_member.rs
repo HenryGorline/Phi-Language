@@ -31,9 +31,9 @@ impl <'a>PhiCVMNode<'a> {
                     let mut functions = IndexMap::new();
                     for (name, (parameters, return_type, block)) in implementations.iter() {
                         let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
-                        functions.insert(name,PhiCIRFunc::new(name,parameters.clone(),vec![return_type.clone()],segment));
+                        functions.insert(*name,PhiCIRFunc::new(name,parameters.clone(),vec![return_type.clone()],segment));
                     }
-                    vm.declare_class(jit, name, properties.clone(), PhiCImpl::new(IndexMap::new())).map_err(|e|PhiCError::VM(e))?;
+                    vm.declare_class(jit, name, properties.clone(), PhiCImpl::new(functions)).map_err(|e|PhiCError::VM(e))?;
                 }
             }
         }

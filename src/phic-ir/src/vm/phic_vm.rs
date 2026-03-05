@@ -113,7 +113,6 @@ impl<'a> PhiCVM<'a>{
         let class = PhiCIRClass::new(identifier,properties, implementation);
         self.peek_module_mut()?.classes.insert(identifier, class.clone());
         class.setup(jit,self)?;
-        self.peek_module_mut()?.classes.insert(identifier, class.clone());
         Ok(())
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc<'a>, PhiCVMError> {
