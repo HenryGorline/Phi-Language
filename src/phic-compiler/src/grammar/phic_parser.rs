@@ -80,7 +80,9 @@ impl<'a> PhiCParser<'a> {
             Ok(PhiCMember::Function(func.0, func.1, func.2, func.3))
         } else if let Ok(class) = self.parse_record() {
             Ok(PhiCMember::Record(class.0, class.1, class.2))
-        } else {
+        } else if let Ok(class) = self.parse_class() {
+            Ok(PhiCMember::Class(class.0,class.1))
+        }else {
             Err(PhiCParseError::UnexpectedToken(
                 "Expected function definition".to_string(),
             ))
@@ -140,7 +142,7 @@ impl<'a> PhiCParser<'a> {
         ),
         PhiCParseError,
     > {
-        self.consume(PhiCTokenType::Class)?;
+        self.consume(PhiCTokenType::Record)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         self.consume(PhiCTokenType::OpenParen)?;
         let mut properties: IndexMap<&str, PhiCIRType<'_>> = IndexMap::new();
@@ -167,6 +169,35 @@ impl<'a> PhiCParser<'a> {
         }
         self.consume(PhiCTokenType::CloseBrace)?;
         Ok((identifier.value.unwrap(), properties, functions))
+    }
+    pub fn parse_class(
+        &mut self,
+    ) -> Result<
+        (
+            &'a str,
+            IndexMap<
+                &'a str,
+                (
+                    IndexMap<&'a str, PhiCIRType<'a>>,
+                    PhiCIRType<'a>,
+                    PhiCBlock<'a>,
+                ),
+            >,
+        ),
+        PhiCParseError,
+    > {
+        self.consume(PhiCTokenType::Class)?;
+        let identifier = self.consume(PhiCTokenType::Identifier)?;
+        self.consume(PhiCTokenType::OpenBrace)?;
+        let mut functions = IndexMap::new();
+        while self.position < self.tokens.len()
+            && self.tokens[self.position].token_type != PhiCTokenType::CloseBrace
+        {
+            let func = self.parse_function()?;
+            functions.insert(func.0, (func.1, func.2, func.3));
+        }
+        self.consume(PhiCTokenType::CloseBrace)?;
+        Ok((identifier.value.unwrap(), functions))
     }
     pub fn parse_type_qualifier(&mut self) -> Result<PhiCIRType<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::Colon)?;

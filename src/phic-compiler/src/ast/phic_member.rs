@@ -43,7 +43,7 @@ impl <'a>PhiCVMNode<'a> {
                         let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
                         functions.insert(*name,PhiCIRFunc::new(name,parameters.clone(),vec![return_type.clone()],segment));
                     }
-                    vm.declare_record(jit, name, properties.clone(), PhiCIRClass::new(functions)).map_err(|e|PhiCError::VM(e))?;
+                    vm.declare_class(name, PhiCIRClass::new(functions)).map_err(|e|PhiCError::VM(e))?;
                 }
             }
         }
