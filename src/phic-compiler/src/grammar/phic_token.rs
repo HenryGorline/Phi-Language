@@ -65,7 +65,10 @@ pub enum PhiCTokenType{
     New,
     Ref,
     Record,
-    Class
+    Class,
+
+    Get,
+    Set
 }
 
 impl PhiCToken{

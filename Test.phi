@@ -1,12 +1,20 @@
 module Test;
+record Engine(horsepower : int64){
 
-record Hold(x : int64) of {
-    fun Increment():int64 {
-        return this.x + 1;
+}
+record Car(engine: Engine){
+    var Horsepower : int64 {
+        get{
+            var engine := this.engine;
+            return engine.horsepower;
+        }
+        set {
+            var engine := this.engine;
+            engine.horsepower = value;
+        }
     }
 }
-
 fun Main() : int64 {
-    var hold := Hold(10);
-    return hold.Increment();
+    var hold := Car(Engine(1000));
+    return 0;
 }

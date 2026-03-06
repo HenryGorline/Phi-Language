@@ -3,7 +3,7 @@ use phic_ir::vm::types::phic_type::PhiCIRType;
 
 use crate::ast::phic_block::PhiCBlock;
 use crate::ast::phic_expr::PhiCExpr;
-use crate::ast::phic_member::{PhiCMember, PhiCVMNode};
+use crate::ast::phic_member::{PhiCClassMember, PhiCMember, PhiCVMNode};
 use crate::ast::phic_stmt::PhiCStmt;
 use crate::grammar::phic_lexer::PhiCLexer;
 use crate::grammar::phic_parse_error::PhiCParseError;
@@ -22,10 +22,7 @@ impl PhiCParser {
             position: 0,
         }
     }
-    pub fn consume(
-        &mut self,
-        expected_type: PhiCTokenType,
-    ) -> Result<PhiCToken, PhiCParseError> {
+    pub fn consume(&mut self, expected_type: PhiCTokenType) -> Result<PhiCToken, PhiCParseError> {
         if self.position >= self.tokens.len() {
             return Err(PhiCParseError::UnexpectedToken(format!(
                 "Expected {:?} but reached end of input",
@@ -80,9 +77,7 @@ impl PhiCParser {
             Ok(PhiCMember::Function(func.0, func.1, func.2, func.3))
         } else if let Ok(class) = self.parse_record() {
             Ok(PhiCMember::Record(class.0, class.1, class.2))
-        } else if let Ok(class) = self.parse_class() {
-            Ok(PhiCMember::Class(class.0,class.1))
-        }else {
+        } else {
             Err(PhiCParseError::UnexpectedToken(
                 "Expected function definition".to_string(),
             ))
@@ -90,15 +85,7 @@ impl PhiCParser {
     }
     pub fn parse_function(
         &mut self,
-    ) -> Result<
-        (
-            String,
-            IndexMap<String, PhiCIRType>,
-            PhiCIRType,
-            PhiCBlock,
-        ),
-        PhiCParseError,
-    > {
+    ) -> Result<(String, IndexMap<String, PhiCIRType>, PhiCIRType, PhiCBlock), PhiCParseError> {
         self.consume(PhiCTokenType::Fun)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         self.consume(PhiCTokenType::OpenParen)?;
@@ -131,14 +118,7 @@ impl PhiCParser {
         (
             String,
             IndexMap<String, PhiCIRType>,
-            IndexMap<
-                String,
-                (
-                    IndexMap<String, PhiCIRType>,
-                    PhiCIRType,
-                    PhiCBlock,
-                ),
-            >,
+            Vec<PhiCClassMember>,
         ),
         PhiCParseError,
     > {
@@ -159,30 +139,51 @@ impl PhiCParser {
             }
         }
         self.consume(PhiCTokenType::CloseParen)?;
+        let implementation = self.parse_implementation()?;
+        Ok((identifier.value.unwrap(), properties, implementation))
+    }
+    pub fn parse_implementation(&mut self) -> Result<Vec<PhiCClassMember>, PhiCParseError> {
         self.consume(PhiCTokenType::OpenBrace)?;
-        let mut functions = IndexMap::new();
+        let mut functions = Vec::new();
         while self.position < self.tokens.len()
             && self.tokens[self.position].token_type != PhiCTokenType::CloseBrace
         {
-            let func = self.parse_function()?;
-            functions.insert(func.0, (func.1, func.2, func.3));
+            let token = self.tokens[self.position].clone();
+            if token.token_type == PhiCTokenType::Fun {
+                let function = self.parse_function()?;
+                functions.push(PhiCClassMember::Function(function.0, function.1, function.2, function.3));
+            }
+            if token.token_type == PhiCTokenType::Var {
+                let function = self.parse_explicit_property()?;
+                functions.push(function);
+            }
         }
         self.consume(PhiCTokenType::CloseBrace)?;
-        Ok((identifier.value.unwrap(), properties, functions))
+        Ok(functions)
+    }
+    pub fn parse_explicit_property(&mut self) -> Result<PhiCClassMember, PhiCParseError> {
+        self.consume(PhiCTokenType::Var)?;
+        let identifier = self.consume(PhiCTokenType::Identifier)?;
+        let type_decl = self.parse_type_qualifier()?;
+        self.consume(PhiCTokenType::OpenBrace)?;
+        self.consume(PhiCTokenType::Get)?;
+        let getter = self.parse_block()?;
+        self.consume(PhiCTokenType::Set)?;
+        let setter = self.parse_block()?;
+        self.consume(PhiCTokenType::CloseBrace)?;
+        Ok(PhiCClassMember::ExplicitProperty(
+            identifier.value.unwrap(),
+            type_decl,
+            getter,
+            setter,
+        ))
     }
     pub fn parse_class(
         &mut self,
     ) -> Result<
         (
             String,
-            IndexMap<
-                String,
-                (
-                    IndexMap<String, PhiCIRType>,
-                    PhiCIRType,
-                    PhiCBlock,
-                ),
-            >,
+            IndexMap<String, (IndexMap<String, PhiCIRType>, PhiCIRType, PhiCBlock)>,
         ),
         PhiCParseError,
     > {
@@ -265,6 +266,10 @@ impl PhiCParser {
                     let inner_type = self.parse_type()?;
                     Ok(PhiCIRType::Slice(Box::new(inner_type)))
                 }
+            }
+            PhiCTokenType::Identifier => {
+                let identifier = self.consume(PhiCTokenType::Identifier)?;
+                Ok(PhiCIRType::Class(identifier.value.unwrap()))
             }
             _ => Err(PhiCParseError::UnexpectedToken(format!(
                 "Expected type, found {:?}",
@@ -720,7 +725,11 @@ impl PhiCParser {
             }
 
             self.consume(PhiCTokenType::CloseParen)?;
-            Ok(PhiCExpr::CallVirtual(identifier.value.unwrap(), field.value.unwrap(), expr))
+            Ok(PhiCExpr::CallVirtual(
+                identifier.value.unwrap(),
+                field.value.unwrap(),
+                expr,
+            ))
         } else {
             self.consume(PhiCTokenType::OpenParen)?;
             let mut expr = vec![];
