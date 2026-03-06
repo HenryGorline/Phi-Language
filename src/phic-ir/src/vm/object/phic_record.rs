@@ -1,6 +1,7 @@
 use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 
+use crate::vm::object::phic_access::PhiCAccess;
 use crate::vm::{
     phic_vm::PhiCVM, phic_vm_error::PhiCVMError,
     types::phic_type::PhiCIRType,
@@ -10,13 +11,13 @@ use crate::vm::object::phic_class::PhiCIRClass;
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCIRRecord {
     pub name: String,
-    pub properties: IndexMap<String, PhiCIRType>,
+    pub properties: IndexMap<String, (PhiCAccess, PhiCIRType)>,
     pub class: PhiCIRClass,
 }
 impl PhiCIRRecord {
     pub fn new(
         name: String,
-        properties: IndexMap<String, PhiCIRType>,
+        properties: IndexMap<String, (PhiCAccess, PhiCIRType)>,
         class: PhiCIRClass,
     ) -> Self {
         PhiCIRRecord {
@@ -28,7 +29,7 @@ impl PhiCIRRecord {
     pub fn size(&self, module: &PhiCVM) -> Result<u32, PhiCVMError> {
         let mut size = 0;
         for property in &self.properties {
-            size += property.1.layout().size(module)?;
+            size += property.1.1.layout().size(module)?;
         }
         Ok(size)
     }
@@ -44,9 +45,9 @@ impl PhiCIRRecord {
         let mut offset = 0;
         for property in &self.properties {
             if *property.0 == property_name {
-                return Ok((property.1.clone(), offset));
+                return Ok((property.1.1.clone(), offset));
             }
-            offset += property.1.layout().size(vm)?;
+            offset += property.1.1.layout().size(vm)?;
         }
         Err(PhiCVMError::InvalidIdentifier(
             format!("Property '{}' not found in class '{}'", property_name, self.name),

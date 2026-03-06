@@ -2,10 +2,11 @@ use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::func::phic_func::PhiCIRFunc;
 use crate::vm::mem::phic_heap::PhiCHeap;
+use crate::vm::object::phic_access::PhiCAccess;
 use crate::vm::phic_functions::{phi_alloc, phi_dealloc, phi_in_bounds};
 use crate::vm::phic_module::PhiCIRModule;
 use crate::vm::phic_segment::PhiCSegment;
-use crate::vm::phic_thread::PhiCThread;
+use crate::vm::phic_thread::{PhiCThread, PhiCThreadContext};
 use crate::vm::phic_vm_error::PhiCVMError;
 use cranelift::codegen::settings;
 use cranelift::prelude::{
@@ -62,7 +63,8 @@ impl PhiCVM{
         identifier: String,
         params: IndexMap<String,PhiCIRType>,
         return_types: Vec<PhiCIRType>,
-        segment: PhiCSegment
+        segment: PhiCSegment,
+        context:PhiCThreadContext
     ) -> Result<(), PhiCVMError> {
         let mut new_segment = PhiCSegment::new(vec![]);
 
@@ -95,7 +97,7 @@ impl PhiCVM{
         new_segment.instructions.extend(segment.instructions);
 
         let func = PhiCIRFunc::new(identifier.clone(), params, return_types, new_segment.clone());
-        let mut thread = PhiCThread::new(func.return_types.clone(), function_builder, new_segment);
+        let mut thread = PhiCThread::new(func.return_types.clone(), context,function_builder, new_segment);
 
         thread.compile(self, jit)?;
         
@@ -109,7 +111,7 @@ impl PhiCVM{
 
         Ok(())
     }
-    pub fn declare_record(&mut self, jit:&mut JITModule,identifier: String, properties: IndexMap<String,PhiCIRType>,implementation: PhiCIRClass)-> Result<(), PhiCVMError> {
+    pub fn declare_record(&mut self, jit:&mut JITModule,identifier: String, properties: IndexMap<String,(PhiCAccess,PhiCIRType)>,implementation: PhiCIRClass)-> Result<(), PhiCVMError> {
         let record = PhiCIRRecord::new(identifier.clone(),properties, implementation);
         self.peek_module_mut()?.records.insert(identifier, record.clone());
         record.setup(jit,self)?;

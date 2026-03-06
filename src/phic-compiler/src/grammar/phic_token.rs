@@ -67,6 +67,8 @@ pub enum PhiCTokenType{
     Record,
     Class,
 
+    Public,
+    Private,
     Get,
     Set
 }

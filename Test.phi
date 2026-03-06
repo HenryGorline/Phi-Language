@@ -1,20 +1,11 @@
 module Test;
-record Engine(horsepower : int64){
 
-}
-record Car(engine: Engine){
-    var Horsepower : int64 {
-        get{
-            var engine := this.engine;
-            return engine.horsepower;
-        }
-        set {
-            var engine := this.engine;
-            engine.horsepower = value;
-        }
+record Engine(){
+    private fun Task() : int64 {
+        return 0;
     }
 }
 fun Main() : int64 {
-    var hold := Car(Engine(1000));
-    return 0;
+    var engine := Engine();
+    return engine.Task();
 }

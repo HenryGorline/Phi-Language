@@ -12,7 +12,7 @@ pub enum PhiCStmt {
     DeRefAssign(String, PhiCExpr),
     SpanAssign(String, PhiCExpr, PhiCExpr),
     ObjectAssign(String, String, PhiCExpr),
-    Return(PhiCExpr),
+    Return(Option<PhiCExpr>),
     Eval(PhiCExpr),
 
     If(
@@ -88,7 +88,9 @@ impl PhiCStmt {
                     .push(PhiCInstruction::SetProperty(field.clone()));
             }
             PhiCStmt::Return(expr) => {
-                expr.compile(segment)?;
+                if let Some(expr) = expr {
+                    expr.compile(segment)?;
+                }
                 segment.instructions.push(PhiCInstruction::Return);
             }
             PhiCStmt::Eval(expr) => {

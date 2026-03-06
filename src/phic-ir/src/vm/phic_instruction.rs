@@ -1,6 +1,7 @@
 use crate::vm::mem::phic_var::PhiCIRVar;
+use crate::vm::object::phic_access::PhiCAccess;
 use crate::vm::phic_functions::call_phi_in_bounds;
-use crate::vm::phic_thread::PhiCThread;
+use crate::vm::phic_thread::{PhiCThread, PhiCThreadContext};
 use crate::vm::phic_vm::PhiCVM;
 use crate::vm::phic_vm_error::PhiCVMError;
 use crate::vm::types::phic_type::PhiCIRType;
@@ -736,7 +737,24 @@ impl PhiCInstruction {
                 match value.type_decl.clone() {
                     PhiCIRType::Class(class_name) => {
                         let class = vm.get_record(&class_name)?;
-                        let method = vm.get_function(&format!("{}.{}", class.name, name))?;
+                        let method =
+                            vm.get_function(&format!("{}.{}", class.name, name.clone()))?;
+                        if class.class.functions.get(name).unwrap().0 == PhiCAccess::Private {
+                            if let PhiCThreadContext::Global = thread.context.clone() {
+                                return Err(PhiCVMError::TypeError(format!(
+                                    "Method '{}' is private",
+                                    name
+                                )));
+                            }
+                            if let PhiCThreadContext::Class(class_name) = &thread.context {
+                                if *class_name != class.name {
+                                    return Err(PhiCVMError::TypeError(format!(
+                                        "Method '{}' is private",
+                                        name
+                                    )));
+                                }
+                            }
+                        }
                         let reference = thread.get_func_call(vm, jit, method.name)?;
                         let mut values = vec![value.value];
                         for (value, param) in
@@ -789,17 +807,51 @@ impl PhiCInstruction {
                 match value.type_decl.clone() {
                     PhiCIRType::Class(name) => {
                         let class = vm.get_record(&name)?;
-                        let field = class.offset(vm,field_name.clone())?;
-                        let offset = thread.builder.ins().iadd_imm(value.value, field.1 as i64);
-                        let loaded = thread.builder.ins().load(
-                            field.0.layout().raw(),
-                            MemFlags::new(),
-                            offset,
-                            0,
-                        );
-                        thread
-                            .stack
-                            .push(PhiCIRValue::new(field.0.clone(), loaded));
+                        if class.class.property_decls.contains_key(field_name) {
+                            if class.class.property_decls.get(field_name).unwrap().0
+                                == PhiCAccess::Private
+                            {
+                                if let PhiCThreadContext::Global = thread.context.clone() {
+                                    return Err(PhiCVMError::TypeError(format!(
+                                        "Property '{}' is private",
+                                        name
+                                    )));
+                                }
+                                if let PhiCThreadContext::Class(class_name) = &thread.context {
+                                    if *class_name != class.name {
+                                        return Err(PhiCVMError::TypeError(format!(
+                                            "Property '{}' is private",
+                                            name
+                                        )));
+                                    }
+                                }
+                            }
+                            let getter = vm.get_function(&format!("{}.Get", field_name))?;
+                            let reference = thread.get_func_call(vm, jit, getter.name.clone())?;
+                            let call = thread
+                                .builder
+                                .ins()
+                                .call(reference.func_ref, &[value.value]);
+                            thread.stack.clear();
+                            let results = thread.builder.inst_results(call).to_vec();
+                            for (type_decl, value) in
+                                reference.return_types.iter().zip(results.iter())
+                            {
+                                thread
+                                    .stack
+                                    .push(PhiCIRValue::new(type_decl.clone(), *value));
+                            }
+                        } else {
+                            let field = class.offset(vm, field_name.clone())?;
+                            let offset = thread.builder.ins().iadd_imm(value.value, field.1 as i64);
+                            let loaded = thread.builder.ins().load(
+                                field.0.layout().raw(),
+                                MemFlags::new(),
+                                offset,
+                                0,
+                            );
+                            thread.stack.push(PhiCIRValue::new(field.0.clone(), loaded));
+                        }
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError(format!(
@@ -816,19 +868,56 @@ impl PhiCInstruction {
                 match obj.type_decl.clone() {
                     PhiCIRType::Class(name) => {
                         let class = vm.get_record(&name)?;
-                        let field = class.offset(vm,field_name.clone())?;
-                        if !field.0.is(&value.type_decl) {
-                            return Err(PhiCVMError::TypeError(format!(
-                                "Type {} is not assignable to field type '{}'",
-                                value.type_decl.to_string(),
-                                field.0.to_string()
-                            )));
+                        if class.class.property_decls.contains_key(field_name) {
+                            if class.class.property_decls.get(field_name).unwrap().0
+                                == PhiCAccess::Private
+                            {
+                                if let PhiCThreadContext::Global = thread.context.clone() {
+                                    return Err(PhiCVMError::TypeError(format!(
+                                        "Property '{}' is private",
+                                        name
+                                    )));
+                                }
+                                if let PhiCThreadContext::Class(class_name) = &thread.context {
+                                    if *class_name != class.name {
+                                        return Err(PhiCVMError::TypeError(format!(
+                                            "Property '{}' is private",
+                                            name
+                                        )));
+                                    }
+                                }
+                            }
+                            let setter = vm.get_function(&format!("{}.Set", field_name))?;
+
+                            let reference = thread.get_func_call(vm, jit, setter.name.clone())?;
+                            let call = thread
+                                .builder
+                                .ins()
+                                .call(reference.func_ref, &[obj.value, value.value]);
+                            thread.stack.clear();
+                            let results = thread.builder.inst_results(call).to_vec();
+                            for (type_decl, value) in
+                                reference.return_types.iter().zip(results.iter())
+                            {
+                                thread
+                                    .stack
+                                    .push(PhiCIRValue::new(type_decl.clone(), *value));
+                            }
+                        } else {
+                            let field = class.offset(vm, field_name.clone())?;
+                            if !field.0.is(&value.type_decl) {
+                                return Err(PhiCVMError::TypeError(format!(
+                                    "Type {} is not assignable to field type '{}'",
+                                    value.type_decl.to_string(),
+                                    field.0.to_string()
+                                )));
+                            }
+                            let offset = thread.builder.ins().iadd_imm(obj.value, field.1 as i64);
+                            thread
+                                .builder
+                                .ins()
+                                .store(MemFlags::new(), value.value, offset, 0);
                         }
-                        let offset = thread.builder.ins().iadd_imm(obj.value, field.1 as i64);
-                        thread
-                            .builder
-                            .ins()
-                            .store(MemFlags::new(), value.value, offset, 0);
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError(format!(

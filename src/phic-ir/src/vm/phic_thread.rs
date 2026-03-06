@@ -12,14 +12,18 @@ use crate::{
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::mem::phic_var::{PhiCIRVar};
 use crate::vm::mem::phic_stack::{PhiCStack};
-
+#[derive(Clone, Debug, PartialEq)]
+pub enum PhiCThreadContext {
+    Global,
+    Class(String)
+}
 pub struct PhiCThread<'a> {
     pub stack: PhiCStack,
     pub vars: Vec<IndexMap<String, PhiCIRVar>>,
     pub labels: IndexMap<String, Block>,
     pub return_types:Vec<PhiCIRType>,
     pub func_refs: IndexMap<String, PhiCIRFuncCall>,
-    pub error_handler: Option<String>,
+    pub context: PhiCThreadContext,
     pub builder: FunctionBuilder<'a>,
     pub segment: PhiCSegment,
 
@@ -28,17 +32,18 @@ pub struct PhiCThread<'a> {
 impl <'a>PhiCThread<'a> {
     pub fn new(
         return_types: Vec<PhiCIRType>,
+        context: PhiCThreadContext,
         builder: FunctionBuilder<'a>,
         segment: PhiCSegment,
-    ) -> PhiCThread {
+    ) -> PhiCThread<'a> {
         PhiCThread {
             stack: PhiCStack::new(),
             vars: vec![IndexMap::new()],
             labels: IndexMap::new(),
             segment,
             return_types,
+            context,
             func_refs: IndexMap::new(),
-            error_handler: None,
             builder,
             pc: 0,
         }
@@ -90,17 +95,7 @@ impl <'a>PhiCThread<'a> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             println!("{:?}",instruction);
-            let result = instruction.execute(vm,jit,self);
-            match result {
-                Ok(_) => {}
-                Err(e) => {
-                    if let Some(_) = self.error_handler {
-                        
-                    } else {
-                        return Err(e);
-                    }
-                }
-            }
+            let result = instruction.execute(vm,jit,self)?;
             self.pc += 1;
         }
         Ok(())

@@ -1,4 +1,5 @@
 use phic_ir::indexmap::IndexMap;
+use phic_ir::vm::object::phic_access::PhiCAccess;
 use phic_ir::vm::types::phic_type::PhiCIRType;
 
 use crate::ast::phic_block::PhiCBlock;
@@ -114,24 +115,25 @@ impl PhiCParser {
     }
     pub fn parse_record(
         &mut self,
-    ) -> Result<
-        (
-            String,
-            IndexMap<String, PhiCIRType>,
-            Vec<PhiCClassMember>,
-        ),
-        PhiCParseError,
-    > {
+    ) -> Result<(String, IndexMap<String, (PhiCAccess, PhiCIRType)>, Vec<PhiCClassMember>), PhiCParseError> {
         self.consume(PhiCTokenType::Record)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
+        let properties = self.parse_properties()?;
+        let implementation = self.parse_implementation()?;
+        Ok((identifier.value.unwrap(), properties, implementation))
+    }
+    pub fn parse_properties(
+        &mut self,
+    ) -> Result<IndexMap<String, (PhiCAccess, PhiCIRType)>, PhiCParseError> {
         self.consume(PhiCTokenType::OpenParen)?;
-        let mut properties: IndexMap<String, PhiCIRType> = IndexMap::new();
+        let mut properties: IndexMap<String, (PhiCAccess, PhiCIRType)> = IndexMap::new();
         while self.position < self.tokens.len()
             && self.tokens[self.position].token_type != PhiCTokenType::CloseParen
         {
+            let access = self.parse_access_modifier()?;
             let identifier = self.consume(PhiCTokenType::Identifier)?;
             let type_decl = self.parse_type_qualifier()?;
-            properties.insert(identifier.value.unwrap(), type_decl);
+            properties.insert(identifier.value.unwrap(), (access, type_decl));
             if self.position < self.tokens.len()
                 && self.tokens[self.position].token_type == PhiCTokenType::Comma
             {
@@ -139,8 +141,21 @@ impl PhiCParser {
             }
         }
         self.consume(PhiCTokenType::CloseParen)?;
-        let implementation = self.parse_implementation()?;
-        Ok((identifier.value.unwrap(), properties, implementation))
+        Ok(properties)
+    }
+    pub fn parse_access_modifier(&mut self) -> Result<PhiCAccess, PhiCParseError> {
+        let token = &self.tokens[self.position];
+        if token.token_type == PhiCTokenType::Public {
+            self.consume(PhiCTokenType::Public)?;
+            Ok(PhiCAccess::Public)
+        } else if token.token_type == PhiCTokenType::Private {
+            self.consume(PhiCTokenType::Private)?;
+            Ok(PhiCAccess::Private)
+        } else {
+            Err(PhiCParseError::UnexpectedToken(
+                "Expected access modifier".to_string(),
+            ))
+        }
     }
     pub fn parse_implementation(&mut self) -> Result<Vec<PhiCClassMember>, PhiCParseError> {
         self.consume(PhiCTokenType::OpenBrace)?;
@@ -149,19 +164,30 @@ impl PhiCParser {
             && self.tokens[self.position].token_type != PhiCTokenType::CloseBrace
         {
             let token = self.tokens[self.position].clone();
-            if token.token_type == PhiCTokenType::Fun {
-                let function = self.parse_function()?;
-                functions.push(PhiCClassMember::Function(function.0, function.1, function.2, function.3));
-            }
-            if token.token_type == PhiCTokenType::Var {
-                let function = self.parse_explicit_property()?;
-                functions.push(function);
+            if token.token_type == PhiCTokenType::Public || token.token_type == PhiCTokenType::Private {
+                let access = self.parse_access_modifier()?;
+                let token = self.tokens[self.position].clone();
+                if token.token_type == PhiCTokenType::Fun {
+                    let function = self.parse_function()?;
+                    functions.push(PhiCClassMember::Function(
+                        access,
+                        function.0,
+                        function.1,
+                        function.2,
+                        function.3,
+                    ));
+                }
+                if token.token_type == PhiCTokenType::Var {
+                    let function = self.parse_explicit_property()?;
+                    functions.push(function);
+                }
             }
         }
         self.consume(PhiCTokenType::CloseBrace)?;
         Ok(functions)
     }
     pub fn parse_explicit_property(&mut self) -> Result<PhiCClassMember, PhiCParseError> {
+        let access = self.parse_access_modifier()?;
         self.consume(PhiCTokenType::Var)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         let type_decl = self.parse_type_qualifier()?;
@@ -172,6 +198,7 @@ impl PhiCParser {
         let setter = self.parse_block()?;
         self.consume(PhiCTokenType::CloseBrace)?;
         Ok(PhiCClassMember::ExplicitProperty(
+            access,
             identifier.value.unwrap(),
             type_decl,
             getter,
@@ -382,9 +409,13 @@ impl PhiCParser {
     }
     pub fn parse_return_statement(&mut self) -> Result<PhiCStmt, PhiCParseError> {
         self.consume(PhiCTokenType::Return)?;
-        let expr = self.parse_expression()?;
+        let expr = self.parse_expression();
         self.consume(PhiCTokenType::Semicolon)?;
-        Ok(PhiCStmt::Return(expr))
+        if let Ok(expr) = expr {
+            Ok(PhiCStmt::Return(Some(expr)))
+        } else {
+            Ok(PhiCStmt::Return(None))
+        }
     }
     pub fn parse_if_statement(&mut self) -> Result<PhiCStmt, PhiCParseError> {
         self.consume(PhiCTokenType::If)?;

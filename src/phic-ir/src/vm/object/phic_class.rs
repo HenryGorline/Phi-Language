@@ -1,7 +1,9 @@
 use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 
+use crate::vm::object::phic_access::PhiCAccess;
 use crate::vm::object::phic_record::PhiCIRRecord;
+use crate::vm::phic_thread::PhiCThreadContext;
 use crate::vm::{
     func::{phic_func::PhiCIRFunc, phic_property_decl::PhiCIRPropertyDecl},
     phic_instruction::{PhiCAccessOperands, PhiCInstruction, PhiCVarOperands},
@@ -13,13 +15,13 @@ use crate::vm::{
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCIRClass {
-    pub functions: IndexMap<String, PhiCIRFunc>,
-    pub property_decls: IndexMap<String, PhiCIRPropertyDecl>,
+    pub functions: IndexMap<String, (PhiCAccess, PhiCIRFunc)>,
+    pub property_decls: IndexMap<String, (PhiCAccess, PhiCIRPropertyDecl)>,
 }
 impl PhiCIRClass {
     pub fn new(
-        functions: IndexMap<String, PhiCIRFunc>,
-        property_decls: IndexMap<String, PhiCIRPropertyDecl>,
+        functions: IndexMap<String, (PhiCAccess, PhiCIRFunc)>,
+        property_decls: IndexMap<String, (PhiCAccess, PhiCIRPropertyDecl)>,
     ) -> Self {
         PhiCIRClass {
             functions,
@@ -54,7 +56,11 @@ impl PhiCIRClass {
         segment.insert(PhiCInstruction::Return);
         let constructor = PhiCIRFunc::new(
             record.name.clone(),
-            record.properties.clone(),
+            record
+                .properties
+                .iter()
+                .map(|(name, property)| (name.clone(), property.1.clone()))
+                .collect(),
             vec![PhiCIRType::Class(record.name.clone())],
             segment,
         );
@@ -64,14 +70,15 @@ impl PhiCIRClass {
             constructor.parameters,
             constructor.return_types,
             constructor.segment,
+                PhiCThreadContext::Class(record.name.clone()),
         )?;
         for property in &self.property_decls {
             let getter_name = format!("{}.Get", property.0);
             let func = PhiCIRFunc::new(
                 getter_name.clone(),
                 IndexMap::from([(String::from("this"), PhiCIRType::Class(record.name.clone()))]),
-                vec![property.1.type_decl.clone()],
-                property.1.getter.clone(),
+                vec![property.1.1.type_decl.clone()],
+                property.1.1.getter.clone(),
             );
             module.declare_function(
                 jit,
@@ -79,16 +86,17 @@ impl PhiCIRClass {
                 func.parameters,
                 func.return_types,
                 func.segment,
+                PhiCThreadContext::Class(record.name.clone()),
             )?;
             let setter_name = format!("{}.Set", property.0);
             let func = PhiCIRFunc::new(
                 setter_name.clone(),
                 IndexMap::from([
                     (String::from("this"), PhiCIRType::Class(record.name.clone())),
-                    (String::from("value"), property.1.type_decl.clone()),
+                    (String::from("value"), property.1.1.type_decl.clone()),
                 ]),
                 vec![PhiCIRType::Void],
-                property.1.setter.clone(),
+                property.1.1.setter.clone(),
             );
             module.declare_function(
                 jit,
@@ -96,26 +104,28 @@ impl PhiCIRClass {
                 func.parameters,
                 func.return_types,
                 func.segment,
+                PhiCThreadContext::Class(record.name.clone()),
             )?;
         }
         for (name, func) in &self.functions {
             let method_name = format!("{}.{}", record.name, name);
             let mut func = func.clone();
-            func.name = method_name.clone();
+            func.1.name = method_name.clone();
             let mut new_params = IndexMap::new();
             new_params.insert(String::from("this"), PhiCIRType::Class(record.name.clone()));
             new_params.extend(
-                func.parameters
+                func.1.parameters
                     .iter()
                     .map(|(name, type_)| (name.clone(), type_.clone())),
             );
-            func.parameters = new_params;
+            func.1.parameters = new_params;
             module.declare_function(
                 jit,
                 method_name,
-                func.parameters,
-                func.return_types,
-                func.segment,
+                func.1.parameters,
+                func.1.return_types,
+                func.1.segment,
+                PhiCThreadContext::Class(record.name.clone()),
             )?;
             println!("{:?}", module.modules.last().unwrap().functions);
         }
