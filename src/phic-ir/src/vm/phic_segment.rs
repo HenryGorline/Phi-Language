@@ -2,14 +2,14 @@
 use crate::vm::{phic_instruction::PhiCInstruction};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PhiCSegment<'a> {
-    pub instructions: Vec<PhiCInstruction<'a>>,
+pub struct PhiCSegment {
+    pub instructions: Vec<PhiCInstruction>,
 }
-impl<'a> PhiCSegment<'a> {
-    pub fn new(instructions: Vec<PhiCInstruction<'a>>) -> Self {
+impl PhiCSegment {
+    pub fn new(instructions: Vec<PhiCInstruction>) -> Self {
         PhiCSegment { instructions }
     }
-    pub fn insert(&mut self,instruction:PhiCInstruction<'a>) {
+    pub fn insert(&mut self,instruction:PhiCInstruction) {
         self.instructions.push(instruction);
     }
 }

@@ -5,7 +5,7 @@ use phic_ir::{indexmap::IndexMap, vm::{phic_vm::{PhiCVM, initialize_phi_module},
 
 pub fn main() {
     let input = std::fs::read_to_string("Test.phi").unwrap();
-    let mut parser = PhiCParser::new(&input);
+    let mut parser = PhiCParser::new(input);
     let mut jit = initialize_phi_module();
     let mut vm = PhiCVM::new();
     let module = parser.parse_module().unwrap();

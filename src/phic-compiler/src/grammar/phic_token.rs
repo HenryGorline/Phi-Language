@@ -1,7 +1,7 @@
 #[derive(Clone,Debug,PartialEq)]
-pub struct PhiCToken<'a>{
+pub struct PhiCToken{
     pub token_type: PhiCTokenType,
-    pub value: Option<&'a str>,
+    pub value: Option<String>,
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCTokenType{
@@ -68,11 +68,11 @@ pub enum PhiCTokenType{
     Class
 }
 
-impl<'a> PhiCToken<'a>{
-    pub fn new(token_type: PhiCTokenType, value: Option<&'a str>) -> PhiCToken<'a> {
+impl PhiCToken{
+    pub fn new(token_type: PhiCTokenType, value: Option<String>) -> PhiCToken {
         PhiCToken { token_type, value }
     }
-    pub fn empty(token_type: PhiCTokenType) -> PhiCToken<'a> {
+    pub fn empty(token_type: PhiCTokenType) -> PhiCToken {
         PhiCToken { token_type, value: None }
     }
 }

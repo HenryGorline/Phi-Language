@@ -4,14 +4,14 @@ use crate::ast::phic_ast_error::PhiCASTError;
 use crate::ast::phic_stmt::PhiCStmt;
 
 #[derive(Clone,Debug,PartialEq)]
-pub struct PhiCBlock<'a>{
-    pub statements: Vec<PhiCStmt<'a>>
+pub struct PhiCBlock{
+    pub statements: Vec<PhiCStmt>
 }
-impl<'a> PhiCBlock<'a> {
-    pub fn new(statements: Vec<PhiCStmt<'a>>) -> PhiCBlock<'a> {
+impl PhiCBlock {
+    pub fn new(statements: Vec<PhiCStmt>) -> PhiCBlock {
         PhiCBlock{statements}
     }
-    pub fn compile(&self) -> Result<PhiCSegment<'a>,PhiCASTError>{
+    pub fn compile(&self) -> Result<PhiCSegment,PhiCASTError>{
         let mut segment = PhiCSegment::new(vec![]);
         for stmt in &self.statements {
             stmt.compile(&mut segment)?;

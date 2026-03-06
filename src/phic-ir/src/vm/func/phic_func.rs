@@ -4,14 +4,14 @@ use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::phic_segment::PhiCSegment;
 
 #[derive(Clone,Debug,PartialEq)]
-pub struct PhiCIRFunc<'a>{
-    pub name: &'a str,
-    pub parameters: IndexMap<&'a str,PhiCIRType<'a>>,
-    pub return_types: Vec<PhiCIRType<'a>>,
-    pub segment:PhiCSegment<'a>
+pub struct PhiCIRFunc{
+    pub name: String,
+    pub parameters: IndexMap<String,PhiCIRType>,
+    pub return_types: Vec<PhiCIRType>,
+    pub segment:PhiCSegment
 }
-impl <'a>PhiCIRFunc<'a>{
-    pub fn new(name:&'a str,parameters:IndexMap<&'a str,PhiCIRType<'a>>,return_types:Vec<PhiCIRType<'a>>,segment:PhiCSegment<'a>) -> Self {
+impl PhiCIRFunc{
+    pub fn new(name:String,parameters:IndexMap<String,PhiCIRType>,return_types:Vec<PhiCIRType>,segment:PhiCSegment) -> Self {
         PhiCIRFunc{
             name,
             parameters,

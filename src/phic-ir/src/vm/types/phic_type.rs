@@ -3,7 +3,7 @@ use cranelift::prelude::types::{F32, F64, I8, I16, I32, I64};
 use crate::vm::types::phic_layout::PhiCIRLayout;
 
 #[derive(Clone,Debug,PartialEq)]
-pub enum PhiCIRType<'a>{
+pub enum PhiCIRType{
     Void,
     Bool,
     Char,
@@ -14,15 +14,15 @@ pub enum PhiCIRType<'a>{
     Int32,
     Int64,
 
-    Ref(Box<PhiCIRType<'a>>,&'a str),
-    Ptr(Box<PhiCIRType<'a>>),
-    Span(Box<PhiCIRType<'a>>),
-    Array(Box<PhiCIRType<'a>>,u32),
-    Slice(Box<PhiCIRType<'a>>),
-    Class(&'a str)
+    Ref(Box<PhiCIRType>,String),
+    Ptr(Box<PhiCIRType>),
+    Span(Box<PhiCIRType>),
+    Array(Box<PhiCIRType>,u32),
+    Slice(Box<PhiCIRType>),
+    Class(String)
 }
-impl <'a>PhiCIRType<'a>{
-    pub fn layout(&self) -> PhiCIRLayout<'a>{
+impl PhiCIRType{
+    pub fn layout(&self) -> PhiCIRLayout{
         match self {
             PhiCIRType::Void => PhiCIRLayout::Value(I8),
             PhiCIRType::Bool => PhiCIRLayout::Value(I8),
@@ -38,7 +38,7 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Span(_) => PhiCIRLayout::Ref,
             PhiCIRType::Array(_,_) => PhiCIRLayout::Ref,
             PhiCIRType::Slice(_) => PhiCIRLayout::Ref,
-            PhiCIRType::Class(name) => PhiCIRLayout::Object(name)
+            PhiCIRType::Class(name) => PhiCIRLayout::Object(name.clone())
 
         }
     }
@@ -61,7 +61,7 @@ impl <'a>PhiCIRType<'a>{
             PhiCIRType::Class(name) => name.to_string()
         }
     }
-    pub fn is(&self, other:&PhiCIRType<'a>) -> bool{
+    pub fn is(&self, other:&PhiCIRType) -> bool{
         match (self,other) {
             (PhiCIRType::Array(left, left_index), PhiCIRType::Array(right, right_index)) => left.is(right) && left_index == right_index,
             (PhiCIRType::Slice(left), PhiCIRType::Slice(right)) => left.is(right),

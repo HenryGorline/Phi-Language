@@ -1,15 +1,15 @@
 use crate::grammar::phic_token::{PhiCToken, PhiCTokenType};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PhiCLexer<'a> {
-    input: &'a str,
+pub struct PhiCLexer {
+    input: String,
     position: usize,
 }
-impl<'a> PhiCLexer<'a> {
-    pub fn new(input: &'a str) -> Self {
+impl PhiCLexer {
+    pub fn new(input: String) -> Self {
         Self { input, position: 0 }
     }
-    pub fn tokenize(&mut self) -> Vec<PhiCToken<'a>> {
+    pub fn tokenize(&mut self) -> Vec<PhiCToken> {
         let mut tokens = Vec::new();
         while self.position < self.input.len() {
             let char = self.current_char();
@@ -44,7 +44,7 @@ impl<'a> PhiCLexer<'a> {
             self.position += 1;
         }
     }
-    pub fn scan_keyword(&mut self) -> PhiCToken<'a> {
+    pub fn scan_keyword(&mut self) -> PhiCToken {
         let start = self.position;
         while self.position < self.input.len()
             && (self.current_char().is_alphanumeric() || self.current_char() == '_')
@@ -62,8 +62,8 @@ impl<'a> PhiCLexer<'a> {
             "int16" => PhiCToken::new(PhiCTokenType::Int16, None),
             "int32" => PhiCToken::new(PhiCTokenType::Int32, None),
             "int64" => PhiCToken::new(PhiCTokenType::Int64, None),
-            "true" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(value)),
-            "false" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(value)),
+            "true" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(String::from("true"))),
+            "false" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(String::from("false"))),
             "module" => PhiCToken::new(PhiCTokenType::Module, None),
             "fun" => PhiCToken::new(PhiCTokenType::Fun, None),
             "var" => PhiCToken::new(PhiCTokenType::Var, None),
@@ -76,10 +76,10 @@ impl<'a> PhiCLexer<'a> {
             "ref" => PhiCToken::new(PhiCTokenType::Ref, None),
             "record" => PhiCToken::new(PhiCTokenType::Record, None),
             "class" => PhiCToken::new(PhiCTokenType::Class, None),
-            _ => PhiCToken::new(PhiCTokenType::Identifier, Some(value)),
+            _ => PhiCToken::new(PhiCTokenType::Identifier, Some(String::from(value))),
         }
     }
-    pub fn scan_char(&mut self) -> PhiCToken<'a> {
+    pub fn scan_char(&mut self) -> PhiCToken {
         let start = self.position;
         if self.current_char() != '\'' {
             self.next();
@@ -102,9 +102,9 @@ impl<'a> PhiCLexer<'a> {
         }
         self.next();
         let value = &self.input[start..self.position];
-        PhiCToken::new(PhiCTokenType::CharLiteral, Some(value))
+        PhiCToken::new(PhiCTokenType::CharLiteral, Some(String::from(value)))
     }
-    pub fn scan_number(&mut self) -> PhiCToken<'a> {
+    pub fn scan_number(&mut self) -> PhiCToken {
         let start = self.position;
         let mut has_dot = false;
         while self.position < self.input.len()
@@ -117,12 +117,12 @@ impl<'a> PhiCLexer<'a> {
         }
         let value = &self.input[start..self.position];
         if has_dot {
-            PhiCToken::new(PhiCTokenType::FloatLiteral, Some(value))
+            PhiCToken::new(PhiCTokenType::FloatLiteral, Some(String::from(value)))
         } else {
-            PhiCToken::new(PhiCTokenType::IntLiteral, Some(value))
+            PhiCToken::new(PhiCTokenType::IntLiteral, Some(String::from(value)))
         }
     }
-    pub fn scan_operator(&mut self) -> PhiCToken<'a> {
+    pub fn scan_operator(&mut self) -> PhiCToken {
         let char = self.current_char();
         match char {
             '(' => {

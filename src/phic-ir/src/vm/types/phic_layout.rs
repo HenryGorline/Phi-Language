@@ -3,12 +3,12 @@ use cranelift::prelude::{Type, types::I64};
 use crate::vm::{phic_vm::PhiCVM, phic_vm_error::PhiCVMError};
 
 #[derive(Clone,Debug,PartialEq)]
-pub enum PhiCIRLayout<'a> {
+pub enum PhiCIRLayout {
     Value(Type),
     Ref,
-    Object(&'a str)
+    Object(String)
 }
-impl <'a> PhiCIRLayout<'a>{
+impl PhiCIRLayout{
     pub fn raw(&self) -> Type{
         match self {
             PhiCIRLayout::Value(t) => t.clone(),

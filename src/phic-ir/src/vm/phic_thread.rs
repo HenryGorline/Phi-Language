@@ -14,23 +14,23 @@ use crate::vm::mem::phic_var::{PhiCIRVar};
 use crate::vm::mem::phic_stack::{PhiCStack};
 
 pub struct PhiCThread<'a> {
-    pub stack: PhiCStack<'a>,
-    pub vars: Vec<IndexMap<&'a str, PhiCIRVar<'a>>>,
-    pub labels: IndexMap<&'a str, Block>,
-    pub return_types:Vec<PhiCIRType<'a>>,
-    pub func_refs: IndexMap<&'a str, PhiCIRFuncCall<'a>>,
-    pub error_handler: Option<&'a str>,
+    pub stack: PhiCStack,
+    pub vars: Vec<IndexMap<String, PhiCIRVar>>,
+    pub labels: IndexMap<String, Block>,
+    pub return_types:Vec<PhiCIRType>,
+    pub func_refs: IndexMap<String, PhiCIRFuncCall>,
+    pub error_handler: Option<String>,
     pub builder: FunctionBuilder<'a>,
-    pub segment: PhiCSegment<'a>,
+    pub segment: PhiCSegment,
 
     pub pc: usize,
 }
-impl<'a> PhiCThread<'a> {
+impl <'a>PhiCThread<'a> {
     pub fn new(
-        return_types: Vec<PhiCIRType<'a>>,
+        return_types: Vec<PhiCIRType>,
         builder: FunctionBuilder<'a>,
-        segment: PhiCSegment<'a>,
-    ) -> PhiCThread<'a> {
+        segment: PhiCSegment,
+    ) -> PhiCThread {
         PhiCThread {
             stack: PhiCStack::new(),
             vars: vec![IndexMap::new()],
@@ -43,9 +43,9 @@ impl<'a> PhiCThread<'a> {
             pc: 0,
         }
     }
-    pub fn get_or_create_label(&mut self, name:&'a str) -> Block {
-        if self.labels.contains_key(name) {
-            self.labels[name]
+    pub fn get_or_create_label(&mut self, name:String) -> Block {
+        if self.labels.contains_key(&name) {
+            *self.labels.get(&name).unwrap()
         } else {
             let block = self.builder.create_block();
             self.labels.insert(name, block);
@@ -53,40 +53,40 @@ impl<'a> PhiCThread<'a> {
         }
 
     }
-    pub fn get_var(&self, name: &'a str) -> Result<PhiCIRVar<'a>, PhiCVMError> {
+    pub fn get_var(&self, name: String) -> Result<PhiCIRVar, PhiCVMError> {
         for var_map in self.vars.iter().rev() {
-            if var_map.contains_key(name) {
-                return Ok(var_map.get(name).unwrap().clone());
+            if var_map.contains_key(&name) {
+                return Ok(var_map.get(&name).unwrap().clone());
             }
         }
         Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
     }
-    pub fn get_var_mut(&mut self, name: &'a str) -> Result<&mut PhiCIRVar<'a>, PhiCVMError> {
+    pub fn get_var_mut(&mut self, name: String) -> Result<&mut PhiCIRVar, PhiCVMError> {
         for var_map in self.vars.iter_mut().rev() {
-            if var_map.contains_key(name) {
-                return Ok(var_map.get_mut(name).unwrap());
+            if var_map.contains_key(&name) {
+                return Ok(var_map.get_mut(&name).unwrap());
             }
         }
         Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
     }
     pub fn get_func_call(
         &mut self,
-        vm: &PhiCVM<'a>,
+        vm: &PhiCVM,
         jit:&mut JITModule,
-        name: &'a str,
-    ) -> Result<PhiCIRFuncCall<'a>, PhiCVMError> {
-        if let Some(cached_reference) = self.func_refs.get(name) {
+        name: String,
+    ) -> Result<PhiCIRFuncCall, PhiCVMError> {
+        if let Some(cached_reference) = self.func_refs.get(&name) {
             Ok(cached_reference.clone())
         } else {
-            let func = vm.peek_module()?.functions.get(name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
-            let id = vm.peek_module()?.function_ids.get(name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
+            let func = vm.peek_module()?.functions.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
+            let id = vm.peek_module()?.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
             let reference = jit.declare_func_in_func(*id, self.builder.func);
             let call = PhiCIRFuncCall::new(reference,func.parameters.clone(),func.return_types.clone());
             self.func_refs.insert(name, call.clone());
             Ok(call)
         }
     }
-    pub fn compile(&mut self,vm:&PhiCVM<'a>,jit:&mut JITModule) -> Result<(), PhiCVMError> {
+    pub fn compile(&mut self,vm:&PhiCVM,jit:&mut JITModule) -> Result<(), PhiCVMError> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             println!("{:?}",instruction);

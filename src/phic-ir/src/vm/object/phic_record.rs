@@ -8,16 +8,16 @@ use crate::vm::{
 use crate::vm::object::phic_class::PhiCIRClass;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PhiCIRRecord<'a> {
-    pub name: &'a str,
-    pub properties: IndexMap<&'a str, PhiCIRType<'a>>,
-    pub class: PhiCIRClass<'a>,
+pub struct PhiCIRRecord {
+    pub name: String,
+    pub properties: IndexMap<String, PhiCIRType>,
+    pub class: PhiCIRClass,
 }
-impl<'a> PhiCIRRecord<'a> {
+impl PhiCIRRecord {
     pub fn new(
-        name: &'a str,
-        properties: IndexMap<&'a str, PhiCIRType<'a>>,
-        class: PhiCIRClass<'a>,
+        name: String,
+        properties: IndexMap<String, PhiCIRType>,
+        class: PhiCIRClass,
     ) -> Self {
         PhiCIRRecord {
             name,
@@ -32,15 +32,15 @@ impl<'a> PhiCIRRecord<'a> {
         }
         Ok(size)
     }
-    pub fn setup(&self, jit: &mut JITModule, vm: &mut PhiCVM<'a>) -> Result<(), PhiCVMError> {
+    pub fn setup(&self, jit: &mut JITModule, vm: &mut PhiCVM) -> Result<(), PhiCVMError> {
         self.class.setup(self, vm, jit)?;
         Ok(())
     }
     pub fn offset(
         &self,
-        vm: &PhiCVM<'a>,
-        property_name: &'a str,
-    ) -> Result<(PhiCIRType<'a>, u32), PhiCVMError> {
+        vm: &PhiCVM,
+        property_name: String,
+    ) -> Result<(PhiCIRType, u32), PhiCVMError> {
         let mut offset = 0;
         for property in &self.properties {
             if *property.0 == property_name {

@@ -3,13 +3,13 @@ use indexmap::IndexMap;
 use crate::vm::types::phic_type::PhiCIRType;
 
 #[derive(Clone,Debug,PartialEq)]
-pub struct PhiCIRFuncCall<'a>{
+pub struct PhiCIRFuncCall{
     pub func_ref:FuncRef,
-    pub params:IndexMap<&'a str,PhiCIRType<'a>>,
-    pub return_types:Vec<PhiCIRType<'a>>,
+    pub params:IndexMap<String,PhiCIRType>,
+    pub return_types:Vec<PhiCIRType>,
 }
-impl <'a>PhiCIRFuncCall<'a> {
-    pub fn new(func_ref:FuncRef,params:IndexMap<&'a str,PhiCIRType<'a>>,return_types:Vec<PhiCIRType<'a>>) -> Self {
+impl PhiCIRFuncCall{
+    pub fn new(func_ref:FuncRef,params:IndexMap<String,PhiCIRType>,return_types:Vec<PhiCIRType>) -> Self {
         PhiCIRFuncCall{func_ref,params,return_types}
     }
 }
