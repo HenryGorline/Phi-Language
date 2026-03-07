@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-indexmap = "2.1"
+indexmap = "2.13.0"
 cranelift = "0.129.0"
 cranelift-module = "0.129.0"
 cranelift-native = "0.129.0"

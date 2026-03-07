@@ -21,21 +21,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_access.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Test.phi" beforeDir="false" afterPath="$PROJECT_DIR$/Test.phi" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_block.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_block.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_record.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_record.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_access.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_access.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -177,6 +169,7 @@
       </method>
     </configuration>
     <configuration name="Run phic-compiler" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="buildProfileId" value="dev" />
       <option name="command" value="run --package phic-compiler --bin phic-compiler" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
@@ -227,9 +220,8 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="Run phip" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="buildProfileId" value="dev" />
-      <option name="command" value="run --package phip --bin phip" />
+    <configuration name="clean" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="clean" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -246,19 +238,19 @@
       </method>
     </configuration>
     <list>
+      <item itemvalue="Cargo.clean" />
       <item itemvalue="Cargo.Run phic-ast" />
       <item itemvalue="Cargo.Run phic-compiler" />
       <item itemvalue="Cargo.Run phic-frontend" />
       <item itemvalue="Cargo.Run phic-ir" />
-      <item itemvalue="Cargo.Run phip" />
     </list>
     <recent_temporary>
       <list>
         <item itemvalue="Cargo.Run phic-compiler" />
+        <item itemvalue="Cargo.clean" />
         <item itemvalue="Cargo.Run phic-ir" />
         <item itemvalue="Cargo.Run phic-frontend" />
         <item itemvalue="Cargo.Run phic-ast" />
-        <item itemvalue="Cargo.Run phip" />
       </list>
     </recent_temporary>
   </component>
@@ -386,7 +378,11 @@
       <workItem from="1772725199957" duration="1369000" />
       <workItem from="1772739475488" duration="325000" />
       <workItem from="1772759419306" duration="5446000" />
-      <workItem from="1772825608643" duration="2704000" />
+      <workItem from="1772825608643" duration="2817000" />
+      <workItem from="1772838458459" duration="617000" />
+      <workItem from="1772843843740" duration="301000" />
+      <workItem from="1772847254042" duration="828000" />
+      <workItem from="1772851368429" duration="330000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -562,6 +558,11 @@
           <url>file://$PROJECT_DIR$/src/phic-compiler/src/main.rs</url>
           <line>4</line>
           <option name="timeStamp" value="10" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
+          <url>file://$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_func.rs</url>
+          <line>7</line>
+          <option name="timeStamp" value="11" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

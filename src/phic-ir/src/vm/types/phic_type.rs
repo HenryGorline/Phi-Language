@@ -2,7 +2,7 @@
 use cranelift::prelude::types::{F32, F64, I8, I16, I32, I64};
 use crate::vm::types::phic_layout::PhiCIRLayout;
 
-#[derive(Clone,Debug,PartialEq)]
+#[derive(Clone,Debug,PartialEq,Hash)]
 pub enum PhiCIRType{
     Void,
     Bool,

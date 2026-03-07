@@ -1,11 +1,8 @@
 module Test;
 
 record Engine(){
-    private fun Task() : int64 {
-        return 0;
-    }
 }
 fun Main() : int64 {
     var engine := Engine();
-    return engine.Task();
+    return 0;
 }
