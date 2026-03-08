@@ -95,7 +95,7 @@ impl <'a>PhiCThread<'a> {
         while self.pc < self.segment.instructions.len() {
             let instruction = self.segment.instructions[self.pc].clone();
             println!("{:?}",instruction);
-            let result = instruction.execute(vm,jit,self)?;
+            instruction.execute(vm,jit,self)?;
             self.pc += 1;
         }
         Ok(())

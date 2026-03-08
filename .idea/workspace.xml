@@ -21,13 +21,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_extern_func.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Test.phi" beforeDir="false" afterPath="$PROJECT_DIR$/Test.phi" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_access.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_access.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/func/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/func/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -382,7 +386,10 @@
       <workItem from="1772838458459" duration="617000" />
       <workItem from="1772843843740" duration="301000" />
       <workItem from="1772847254042" duration="828000" />
-      <workItem from="1772851368429" duration="330000" />
+      <workItem from="1772851368429" duration="482000" />
+      <workItem from="1772902334101" duration="126000" />
+      <workItem from="1772905606971" duration="1064000" />
+      <workItem from="1772924777045" duration="1946000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -556,7 +563,7 @@
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/phic-compiler/src/main.rs</url>
-          <line>4</line>
+          <line>10</line>
           <option name="timeStamp" value="10" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">

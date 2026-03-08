@@ -94,8 +94,8 @@ impl PhiCParser {
         while self.position < self.tokens.len()
             && self.tokens[self.position].token_type != PhiCTokenType::CloseParen
         {
-            let identifier = self.consume(PhiCTokenType::Identifier)?;
             let type_decl = self.parse_type()?;
+            let identifier = self.consume(PhiCTokenType::Identifier)?;
             arguments.insert(identifier.value.unwrap(), type_decl);
             if self.position < self.tokens.len()
                 && self.tokens[self.position].token_type == PhiCTokenType::Comma

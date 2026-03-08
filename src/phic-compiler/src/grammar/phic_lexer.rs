@@ -80,6 +80,7 @@ impl PhiCLexer {
             "set" => PhiCToken::new(PhiCTokenType::Set, None),
             "public" => PhiCToken::new(PhiCTokenType::Public, None),
             "private" => PhiCToken::new(PhiCTokenType::Private, None),
+            "extern" => PhiCToken::new(PhiCTokenType::Extern, None),
             _ => PhiCToken::new(PhiCTokenType::Identifier, Some(String::from(value))),
         }
     }

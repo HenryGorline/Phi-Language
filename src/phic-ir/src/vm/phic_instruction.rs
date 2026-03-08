@@ -8,9 +8,10 @@ use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::types::phic_value::PhiCIRValue;
 use cranelift::prelude::types::{I8, I16, I32, I64};
 use cranelift::prelude::{
-    FloatCC, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind, TrapCode, Value,
+    AbiParam, FloatCC, InstBuilder, IntCC, MemFlags, Signature, StackSlotData, StackSlotKind, TrapCode, Value
 };
 use cranelift_jit::JITModule;
+use cranelift_module::{Linkage, Module};
 use indexmap::IndexMap;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -35,7 +36,7 @@ pub enum PhiCInstruction {
     Label(String),
     Jump(String),
     Branch(String, String),
-    Call(String),
+    Call(String, PhiCCallOperands),
 
     CallVirtual(String),
     Instant(String),
@@ -93,6 +94,11 @@ pub enum PhiCNewOperands {
     Array,
     Span,
     Slice,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub enum PhiCCallOperands {
+    Default,
+    Extern,
 }
 impl PhiCInstruction {
     pub fn execute(
@@ -707,31 +713,65 @@ impl PhiCInstruction {
                     .ins()
                     .brif(value.value, then_block, &[], else_block, &[]);
             }
-            PhiCInstruction::Call(name) => {
-                let reference = thread.get_func_call(vm, jit, name.clone())?;
-                let mut values = vec![];
-                for (value, param) in thread.stack.values.iter().zip(reference.params.iter()) {
-                    if !param.1.is(&value.type_decl) {
-                        return Err(PhiCVMError::TypeError(format!(
-                            "Parameter type '{}' is not assignable to type '{}'",
-                            param.1.to_string(),
-                            value.type_decl.to_string()
-                        )));
+            PhiCInstruction::Call(name, operands) => match operands {
+                PhiCCallOperands::Default => {
+                    let reference = thread.get_func_call(vm, jit, name.clone())?;
+                    let mut values = vec![];
+                    for (value, param) in thread.stack.values.iter().zip(reference.params.iter()) {
+                        if !param.1.is(&value.type_decl) {
+                            return Err(PhiCVMError::TypeError(format!(
+                                "Parameter type '{}' is not assignable to type '{}'",
+                                param.1.to_string(),
+                                value.type_decl.to_string()
+                            )));
+                        }
+                        values.push(value.value);
                     }
-                    values.push(value.value);
+                    let call = thread
+                        .builder
+                        .ins()
+                        .call(reference.func_ref, values.as_slice());
+                    thread.stack.clear();
+                    let results = thread.builder.inst_results(call).to_vec();
+                    for (type_decl, value) in reference.return_types.iter().zip(results.iter()) {
+                        thread
+                            .stack
+                            .push(PhiCIRValue::new(type_decl.clone(), *value));
+                    }
                 }
-                let call = thread
-                    .builder
-                    .ins()
-                    .call(reference.func_ref, values.as_slice());
-                thread.stack.clear();
-                let results = thread.builder.inst_results(call).to_vec();
-                for (type_decl, value) in reference.return_types.iter().zip(results.iter()) {
-                    thread
-                        .stack
-                        .push(PhiCIRValue::new(type_decl.clone(), *value));
+                PhiCCallOperands::Extern => {
+                    let mut values = vec![];
+                    let extern_function = vm.get_extern_function(&name)?;
+                    let mut signature = Signature::new(jit.isa().default_call_conv());
+                    for (value, param) in thread.stack.values.iter().zip(extern_function.parameters.iter()) {
+                        if !param.1.is(&value.type_decl) {
+                            return Err(PhiCVMError::TypeError(format!(
+                                "Parameter type '{}' is not assignable to type '{}'",
+                                param.1.to_string(),
+                                value.type_decl.to_string()
+                            )));
+                        }
+                        values.push(value.value);
+                        signature.params.push(AbiParam::new(param.1.layout().raw()));
+                    }
+                    let func = jit
+                        .declare_function(&name, Linkage::Import, &signature)
+                        .unwrap();
+                    let func_ref = jit.declare_func_in_func(func, thread.builder.func);
+                    let call = thread
+                        .builder
+                        .ins()
+                        .call(func_ref, values.as_slice());
+                    thread.stack.clear();
+                    let results = thread.builder.inst_results(call).to_vec();
+                    for (type_decl, value) in extern_function.return_types.iter().zip(results.iter()) {
+                        thread
+                            .stack
+                            .push(PhiCIRValue::new(type_decl.clone(), *value));
+                    }
+
                 }
-            }
+            },
             PhiCInstruction::CallVirtual(name) => {
                 let value = thread.stack.pop()?;
                 match value.type_decl.clone() {

@@ -1,4 +1,4 @@
-use phic_ir::vm::{phic_instruction::{PhiCAccessOperands, PhiCInstruction, PhiCNewOperands, PhiCPushOperands}, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
+use phic_ir::vm::{phic_instruction::{PhiCAccessOperands, PhiCCallOperands, PhiCInstruction, PhiCNewOperands, PhiCPushOperands}, phic_segment::PhiCSegment, types::phic_type::PhiCIRType};
 use crate::ast::phic_ast_error::PhiCASTError;
 
 #[derive(Clone,Debug,PartialEq)]
@@ -16,6 +16,7 @@ pub enum PhiCExpr{
     DeRefQualifier(String),
     SpanQualifier(Box<PhiCExpr>,String),
     Call(String,Vec<PhiCExpr>),
+    ExternCall(String,Vec<PhiCExpr>),
     CallVirtual(String,String,Vec<PhiCExpr>),
     ObjectQualifier(String,String),
     Instant(String,Vec<PhiCExpr>),
@@ -70,7 +71,13 @@ impl PhiCExpr{
                 for arg in args {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::Call(name.clone()));
+                segment.instructions.push(PhiCInstruction::Call(name.clone(),PhiCCallOperands::Default));
+            }
+            PhiCExpr::ExternCall(name,args) => {
+                for arg in args {
+                    arg.compile(segment)?;
+                }
+                segment.instructions.push(PhiCInstruction::Call(name.clone(),PhiCCallOperands::Extern));
             }
             PhiCExpr::CallVirtual(name,method,args) => {
                 for arg in args {

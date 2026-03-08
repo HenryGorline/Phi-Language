@@ -69,6 +69,7 @@ pub enum PhiCTokenType{
 
     Public,
     Private,
+    Extern,
     Get,
     Set
 }

@@ -1,8 +1,9 @@
 module Test;
 
-record Engine(){
+fun Add(int64 x, int64 y) int64 {
+    return x + y;
 }
-fun Main() : int64 {
-    var engine := Engine();
-    return 0;
+fun Main() int64 {
+    var x := extern Print('C');
+    return Add(2,3);
 }

@@ -1,9 +1,10 @@
 use cranelift_jit::{JITBuilder, JITModule};
 
+use crate::vm::func::phic_extern_func::PhiCIRExternFunc;
 use crate::vm::func::phic_func::PhiCIRFunc;
 use crate::vm::mem::phic_heap::PhiCHeap;
 use crate::vm::object::phic_access::PhiCAccess;
-use crate::vm::phic_functions::{phi_alloc, phi_dealloc, phi_in_bounds};
+use crate::vm::phic_functions::{phi_in_bounds, phi_print};
 use crate::vm::phic_module::PhiCIRModule;
 use crate::vm::phic_segment::PhiCSegment;
 use crate::vm::phic_thread::{PhiCThread, PhiCThreadContext};
@@ -19,7 +20,7 @@ use crate::vm::object::phic_record::PhiCIRRecord;
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
 
-pub fn initialize_phi_module() -> JITModule {
+pub fn phi_jit(vm:&PhiCVM) -> JITModule {
     let mut flag_builder = settings::builder();
     flag_builder.set("use_colocated_libcalls", "false").unwrap();
     flag_builder.set("is_pic", "false").unwrap();
@@ -30,22 +31,26 @@ pub fn initialize_phi_module() -> JITModule {
         .finish(settings::Flags::new(flag_builder))
         .unwrap();
     let mut builder = JITBuilder::with_isa(isa, default_libcall_names());
-    builder.symbol("phi_alloc", phi_alloc as *const u8);
-    builder.symbol("phi_dealloc", phi_dealloc as *const u8);
     builder.symbol("phi_in_bounds", phi_in_bounds as *const u8);
+    for external in vm.externs.values() {
+        builder.symbol(&external.name, external.ptr);
+    }
     JITModule::new(builder)
 }
 pub struct PhiCVM {
+    pub externs: IndexMap<String,PhiCIRExternFunc>,
     pub modules: Vec<PhiCIRModule>,
     pub heap:PhiCHeap
 }
 impl PhiCVM{
     pub fn new() -> Self {
+        let mut externs = IndexMap::new();
+        externs.insert("Print", PhiCIRExternFunc::new("Print".to_string(),IndexMap::new(),vec![],phi_print as *const u8));
         let vm = PhiCVM {
+            externs: IndexMap::new(),
             modules: Vec::new(),
             heap: PhiCHeap::new(),
         };
-
         vm
     }
     pub fn declare_module(&mut self, name:String) {
@@ -120,6 +125,9 @@ impl PhiCVM{
     pub fn declare_class(&mut self,identifier:String,class: PhiCIRClass)-> Result<(), PhiCVMError> {
         self.peek_module_mut()?.classes.insert(identifier, class);
         Ok(())
+    }
+    pub fn get_extern_function(&self, name: &str) -> Result<PhiCIRExternFunc, PhiCVMError> {
+        self.externs.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc, PhiCVMError> {
         self.peek_module()?.functions.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
