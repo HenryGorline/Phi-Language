@@ -64,12 +64,11 @@ pub enum PhiCTokenType{
 
     New,
     Ref,
-    Record,
+    Struct,
     Class,
 
     Public,
     Private,
-    Extern,
     Get,
     Set
 }

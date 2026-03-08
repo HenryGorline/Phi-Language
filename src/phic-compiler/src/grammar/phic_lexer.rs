@@ -74,13 +74,12 @@ impl PhiCLexer {
             "for" => PhiCToken::new(PhiCTokenType::For, None),
             "new" => PhiCToken::new(PhiCTokenType::New, None),
             "ref" => PhiCToken::new(PhiCTokenType::Ref, None),
-            "record" => PhiCToken::new(PhiCTokenType::Record, None),
+            "struct" => PhiCToken::new(PhiCTokenType::Struct, None),
             "class" => PhiCToken::new(PhiCTokenType::Class, None),
             "get" => PhiCToken::new(PhiCTokenType::Get, None),
             "set" => PhiCToken::new(PhiCTokenType::Set, None),
             "public" => PhiCToken::new(PhiCTokenType::Public, None),
             "private" => PhiCToken::new(PhiCTokenType::Private, None),
-            "extern" => PhiCToken::new(PhiCTokenType::Extern, None),
             _ => PhiCToken::new(PhiCTokenType::Identifier, Some(String::from(value))),
         }
     }
@@ -96,18 +95,27 @@ impl PhiCLexer {
         }
         let char_content = self.current_char();
         self.next();
+        
+        // Handle escape sequences
         if char_content == '\\' {
             if self.position >= self.input.len() {
                 return PhiCToken::empty(PhiCTokenType::Identifier);
             }
             self.next();
+            if self.position >= self.input.len() || self.current_char() != '\'' {
+                return PhiCToken::empty(PhiCTokenType::Identifier);
+            }
+            self.next();
+            let value = &self.input[start..self.position];
+            PhiCToken::new(PhiCTokenType::CharLiteral, Some(String::from(value)))
+        } else {
+            if self.position >= self.input.len() || self.current_char() != '\'' {
+                return PhiCToken::empty(PhiCTokenType::Identifier);
+            }
+            self.next();
+            let value = &self.input[start..self.position];
+            PhiCToken::new(PhiCTokenType::CharLiteral, Some(String::from(value)))
         }
-        if self.position >= self.input.len() || self.current_char() != '\'' {
-            return PhiCToken::empty(PhiCTokenType::Identifier);
-        }
-        self.next();
-        let value = &self.input[start..self.position];
-        PhiCToken::new(PhiCTokenType::CharLiteral, Some(String::from(value)))
     }
     pub fn scan_number(&mut self) -> PhiCToken {
         let start = self.position;

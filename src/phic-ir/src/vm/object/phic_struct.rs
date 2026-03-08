@@ -9,18 +9,18 @@ use crate::vm::{
 use crate::vm::object::phic_class::PhiCIRClass;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PhiCIRRecord {
+pub struct PhiCIRStruct {
     pub name: String,
     pub properties: IndexMap<String, (PhiCAccess, PhiCIRType)>,
     pub class: PhiCIRClass,
 }
-impl PhiCIRRecord {
+impl PhiCIRStruct {
     pub fn new(
         name: String,
         properties: IndexMap<String, (PhiCAccess, PhiCIRType)>,
         class: PhiCIRClass,
     ) -> Self {
-        PhiCIRRecord {
+        PhiCIRStruct {
             name,
             properties,
             class,

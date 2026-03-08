@@ -76,8 +76,8 @@ impl PhiCParser {
     pub fn parse_member(&mut self) -> Result<PhiCMember, PhiCParseError> {
         if let Ok(func) = self.parse_function() {
             Ok(PhiCMember::Function(func.0, func.1, func.2, func.3))
-        } else if let Ok(class) = self.parse_record() {
-            Ok(PhiCMember::Record(class.0, class.1, class.2))
+        } else if let Ok(class) = self.parse_struct() {
+            Ok(PhiCMember::Struct(class.0, class.1, class.2))
         } else {
             Err(PhiCParseError::UnexpectedToken(
                 "Expected function definition".to_string(),
@@ -113,7 +113,7 @@ impl PhiCParser {
             statements,
         ))
     }
-    pub fn parse_record(
+    pub fn parse_struct(
         &mut self,
     ) -> Result<
         (
@@ -123,7 +123,7 @@ impl PhiCParser {
         ),
         PhiCParseError,
     > {
-        self.consume(PhiCTokenType::Record)?;
+        self.consume(PhiCTokenType::Struct)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         let properties = self.parse_properties()?;
         let implementation = self.parse_implementation()?;

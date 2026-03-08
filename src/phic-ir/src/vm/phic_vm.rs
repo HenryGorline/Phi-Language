@@ -16,7 +16,7 @@ use cranelift::prelude::{
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 use crate::vm::object::phic_class::PhiCIRClass;
-use crate::vm::object::phic_record::PhiCIRRecord;
+use crate::vm::object::phic_struct::PhiCIRStruct;
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
 
@@ -45,9 +45,12 @@ pub struct PhiCVM {
 impl PhiCVM{
     pub fn new() -> Self {
         let mut externs = IndexMap::new();
-        externs.insert("Print", PhiCIRExternFunc::new("Print".to_string(),IndexMap::new(),vec![],phi_print as *const u8));
+        externs.insert(String::from("Print"), PhiCIRExternFunc::new("Print".to_string(),IndexMap::from([(
+            "char".to_string(),
+            PhiCIRType::Char
+        )]),vec![],phi_print as *const u8));
         let vm = PhiCVM {
-            externs: IndexMap::new(),
+            externs,
             modules: Vec::new(),
             heap: PhiCHeap::new(),
         };
@@ -116,9 +119,9 @@ impl PhiCVM{
 
         Ok(())
     }
-    pub fn declare_record(&mut self, jit:&mut JITModule,identifier: String, properties: IndexMap<String,(PhiCAccess,PhiCIRType)>,implementation: PhiCIRClass)-> Result<(), PhiCVMError> {
-        let record = PhiCIRRecord::new(identifier.clone(),properties, implementation);
-        self.peek_module_mut()?.records.insert(identifier, record.clone());
+    pub fn declare_struct(&mut self, jit:&mut JITModule,identifier: String, properties: IndexMap<String,(PhiCAccess,PhiCIRType)>,implementation: PhiCIRClass)-> Result<(), PhiCVMError> {
+        let record = PhiCIRStruct::new(identifier.clone(),properties, implementation);
+        self.peek_module_mut()?.structs.insert(identifier, record.clone());
         record.setup(jit,self)?;
         Ok(())
     }
@@ -127,13 +130,13 @@ impl PhiCVM{
         Ok(())
     }
     pub fn get_extern_function(&self, name: &str) -> Result<PhiCIRExternFunc, PhiCVMError> {
-        self.externs.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
+        self.externs.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("External function '{}' not found", name)))
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc, PhiCVMError> {
         self.peek_module()?.functions.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
     }
-    pub fn get_record(&self, name: &str) -> Result<PhiCIRRecord, PhiCVMError> {
-        self.peek_module()?.records.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Record '{}' not found", name)))
+    pub fn get_struct(&self, name: &str) -> Result<PhiCIRStruct, PhiCVMError> {
+        self.peek_module()?.structs.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Record '{}' not found", name)))
     }
     pub fn get_class(&self, name: &str) -> Result<PhiCIRClass, PhiCVMError> {
         self.peek_module()?.classes.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Class '{}' not found", name)))

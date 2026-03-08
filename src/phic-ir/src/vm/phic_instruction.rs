@@ -8,7 +8,8 @@ use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::types::phic_value::PhiCIRValue;
 use cranelift::prelude::types::{I8, I16, I32, I64};
 use cranelift::prelude::{
-    AbiParam, FloatCC, InstBuilder, IntCC, MemFlags, Signature, StackSlotData, StackSlotKind, TrapCode, Value
+    AbiParam, FloatCC, InstBuilder, IntCC, MemFlags, Signature, StackSlotData, StackSlotKind,
+    TrapCode, Value,
 };
 use cranelift_jit::JITModule;
 use cranelift_module::{Linkage, Module};
@@ -36,7 +37,7 @@ pub enum PhiCInstruction {
     Label(String),
     Jump(String),
     Branch(String, String),
-    Call(String, PhiCCallOperands),
+    Call(String),
 
     CallVirtual(String),
     Instant(String),
@@ -95,11 +96,7 @@ pub enum PhiCNewOperands {
     Span,
     Slice,
 }
-#[derive(Clone, Debug, PartialEq)]
-pub enum PhiCCallOperands {
-    Default,
-    Extern,
-}
+
 impl PhiCInstruction {
     pub fn execute(
         &self,
@@ -713,8 +710,8 @@ impl PhiCInstruction {
                     .ins()
                     .brif(value.value, then_block, &[], else_block, &[]);
             }
-            PhiCInstruction::Call(name, operands) => match operands {
-                PhiCCallOperands::Default => {
+            PhiCInstruction::Call(name) => {
+                if !vm.externs.contains_key(name) {
                     let reference = thread.get_func_call(vm, jit, name.clone())?;
                     let mut values = vec![];
                     for (value, param) in thread.stack.values.iter().zip(reference.params.iter()) {
@@ -738,12 +735,16 @@ impl PhiCInstruction {
                             .stack
                             .push(PhiCIRValue::new(type_decl.clone(), *value));
                     }
-                }
-                PhiCCallOperands::Extern => {
+                } else {
                     let mut values = vec![];
                     let extern_function = vm.get_extern_function(&name)?;
                     let mut signature = Signature::new(jit.isa().default_call_conv());
-                    for (value, param) in thread.stack.values.iter().zip(extern_function.parameters.iter()) {
+                    for (value, param) in thread
+                        .stack
+                        .values
+                        .iter()
+                        .zip(extern_function.parameters.iter())
+                    {
                         if !param.1.is(&value.type_decl) {
                             return Err(PhiCVMError::TypeError(format!(
                                 "Parameter type '{}' is not assignable to type '{}'",
@@ -758,25 +759,23 @@ impl PhiCInstruction {
                         .declare_function(&name, Linkage::Import, &signature)
                         .unwrap();
                     let func_ref = jit.declare_func_in_func(func, thread.builder.func);
-                    let call = thread
-                        .builder
-                        .ins()
-                        .call(func_ref, values.as_slice());
+                    let call = thread.builder.ins().call(func_ref, values.as_slice());
                     thread.stack.clear();
                     let results = thread.builder.inst_results(call).to_vec();
-                    for (type_decl, value) in extern_function.return_types.iter().zip(results.iter()) {
+                    for (type_decl, value) in
+                        extern_function.return_types.iter().zip(results.iter())
+                    {
                         thread
                             .stack
                             .push(PhiCIRValue::new(type_decl.clone(), *value));
                     }
-
                 }
-            },
+            }
             PhiCInstruction::CallVirtual(name) => {
                 let value = thread.stack.pop()?;
                 match value.type_decl.clone() {
                     PhiCIRType::Class(class_name) => {
-                        let class = vm.get_record(&class_name)?;
+                        let class = vm.get_struct(&class_name)?;
                         let method =
                             vm.get_function(&format!("{}.{}", class.name, name.clone()))?;
                         if class.class.functions.get(name).unwrap().0 == PhiCAccess::Private {
@@ -831,7 +830,7 @@ impl PhiCInstruction {
                 }
             }
             PhiCInstruction::Instant(name) => {
-                let class = vm.get_record(name)?;
+                let class = vm.get_struct(name)?;
                 let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
                     StackSlotKind::ExplicitSlot,
                     class.size(vm)?,
@@ -846,7 +845,7 @@ impl PhiCInstruction {
                 let value = thread.stack.pop()?;
                 match value.type_decl.clone() {
                     PhiCIRType::Class(name) => {
-                        let class = vm.get_record(&name)?;
+                        let class = vm.get_struct(&name)?;
                         if class.class.property_decls.contains_key(field_name) {
                             if class.class.property_decls.get(field_name).unwrap().0
                                 == PhiCAccess::Private
@@ -907,7 +906,7 @@ impl PhiCInstruction {
                 let value = thread.stack.pop()?;
                 match obj.type_decl.clone() {
                     PhiCIRType::Class(name) => {
-                        let class = vm.get_record(&name)?;
+                        let class = vm.get_struct(&name)?;
                         if class.class.property_decls.contains_key(field_name) {
                             if class.class.property_decls.get(field_name).unwrap().0
                                 == PhiCAccess::Private

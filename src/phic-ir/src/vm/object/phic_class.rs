@@ -2,7 +2,7 @@ use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 
 use crate::vm::object::phic_access::PhiCAccess;
-use crate::vm::object::phic_record::PhiCIRRecord;
+use crate::vm::object::phic_struct::{PhiCIRStruct};
 use crate::vm::phic_thread::PhiCThreadContext;
 use crate::vm::{
     func::{phic_func::PhiCIRFunc, phic_property_decl::PhiCIRPropertyDecl},
@@ -30,7 +30,7 @@ impl PhiCIRClass {
     }
     pub fn setup(
         &self,
-        record: &PhiCIRRecord,
+        record: &PhiCIRStruct,
         module: &mut PhiCVM,
         jit: &mut JITModule,
     ) -> Result<(), PhiCVMError> {
