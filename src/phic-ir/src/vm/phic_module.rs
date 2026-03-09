@@ -23,4 +23,13 @@ impl  PhiCIRModule {
             classes: IndexMap::new(),
         }
     }
+    pub fn of(name: String, functions: IndexMap<String, PhiCIRFunc>, structs: IndexMap<String, PhiCIRStruct>, classes: IndexMap<String, PhiCIRClass>) -> Self {
+        PhiCIRModule {
+            name,
+            functions,
+            function_ids: IndexMap::new(),
+            structs,
+            classes,
+        }
+    }
 }

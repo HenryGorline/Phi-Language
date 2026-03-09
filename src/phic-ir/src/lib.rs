@@ -1,3 +1,4 @@
+pub mod assembly;
 pub mod vm;
 
 pub use indexmap;

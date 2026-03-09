@@ -345,13 +345,13 @@ impl PhiCParser {
             Ok(token)
         } else if let Ok(token) = self.parse_val_statement() {
             Ok(token)
-        } else if let Ok(token) = self.parse_object_assign_statement() {
+        } else if let Ok(token) = self.parse_assign_statement() {
             Ok(token)
         } else if let Ok(token) = self.parse_deref_assign_statement() {
             Ok(token)
         } else if let Ok(token) = self.parse_span_assign_statement() {
             Ok(token)
-        } else if let Ok(token) = self.parse_assign_statement() {
+        } else if let Ok(token) = self.parse_object_assign_statement() {
             Ok(token)
         } else {
             Err(PhiCParseError::UnexpectedToken(format!(
@@ -476,59 +476,57 @@ impl PhiCParser {
     }
     pub fn parse_for_statement(&mut self) -> Result<PhiCStmt, PhiCParseError> {
         self.consume(PhiCTokenType::For)?;
-        let statement = if self.position < self.tokens.len() {
+        let mut statement = None;
+        let mut condition = None;
+        let mut increment = None;
+        if self.position < self.tokens.len() {
             let next_token = &self.tokens[self.position];
             match next_token.token_type {
-                PhiCTokenType::Var | PhiCTokenType::Val => Some(self.parse_symbol_statement()?),
+                PhiCTokenType::Var | PhiCTokenType::Val => {
+                    statement = Some(self.parse_symbol_statement()?);
+                }
                 PhiCTokenType::Identifier => {
                     if self.position + 1 < self.tokens.len()
                         && self.tokens[self.position + 1].token_type == PhiCTokenType::Assign
                     {
-                        Some(self.parse_symbol_statement()?)
-                    } else {
-                        None
+                        // Parse assignment without semicolon for for loop initialization
+                        let identifier = self.consume(PhiCTokenType::Identifier)?;
+                        self.consume(PhiCTokenType::Assign)?;
+                        let expr = self.parse_expression()?;
+                        statement = Some(PhiCStmt::Assign(identifier.value.unwrap(), expr));
                     }
                 }
-                _ => None,
+                _ => {}
             }
-        } else {
-            None
-        };
-        let condition = self.parse_expression()?;
-        self.consume(PhiCTokenType::Semicolon)?;
-        let increment = if self.position < self.tokens.len() {
-            let next_token = &self.tokens[self.position];
-            match next_token.token_type {
-                PhiCTokenType::Identifier => {
-                    if self.position + 1 < self.tokens.len()
-                        && self.tokens[self.position + 1].token_type == PhiCTokenType::Assign
-                    {
-                        Some(self.parse_symbol_statement()?)
-                    } else {
-                        None
-                    }
-                }
-                _ => None,
-            }
-        } else {
-            None
-        };
-        let block = self.parse_block()?;
-        if let Some(statement) = statement {
-            Ok(PhiCStmt::For(
-                Some(Box::new(statement)),
-                condition,
-                increment.map(|a| Box::new(a)),
-                block.statements,
-            ))
-        } else {
-            Ok(PhiCStmt::For(
-                None,
-                condition,
-                increment.map(|a| Box::new(a)),
-                block.statements,
-            ))
         }
+        condition = Some(self.parse_expression()?);
+        if self.position < self.tokens.len()
+            && self.tokens[self.position].token_type == PhiCTokenType::Semicolon
+        {
+            self.consume(PhiCTokenType::Semicolon)?;
+            if self.position < self.tokens.len() {
+                let next_token = &self.tokens[self.position];
+                match next_token.token_type {
+                    PhiCTokenType::Identifier => {
+                        if self.position + 1 < self.tokens.len()
+                            && self.tokens[self.position + 1].token_type == PhiCTokenType::Assign
+                        {
+                            increment = Some(self.parse_symbol_statement()?);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        let block = self.parse_block()?;
+
+        Ok(PhiCStmt::For(
+            statement.map(|s| Box::new(s)),
+            condition.unwrap(),
+            increment.map(|a| Box::new(a)),
+            block.statements,
+        ))
     }
     pub fn parse_expression(&mut self) -> Result<PhiCExpr, PhiCParseError> {
         self.parse_add_expression()
@@ -844,8 +842,23 @@ impl PhiCParser {
         Ok(PhiCExpr::Bool(bool.value.unwrap() == "true"))
     }
     pub fn parse_char(&mut self) -> Result<PhiCExpr, PhiCParseError> {
-        let char = self.consume(PhiCTokenType::CharLiteral)?;
-        Ok(PhiCExpr::Char(char.value.unwrap().chars().nth(1).unwrap()))
+        let char_token = self.consume(PhiCTokenType::CharLiteral)?;
+        let char_str = char_token.value.unwrap();
+        if char_str.len() >= 3 && char_str.chars().nth(1) == Some('\\') {
+            let escaped_char = match char_str.chars().nth(2) {
+                Some('n') => '\n',
+                Some('t') => '\t',
+                Some('r') => '\r',
+                Some('\\') => '\\',
+                Some('\'') => '\'',
+                Some('0') => '\0',
+                Some(c) => c,
+                None => return Err(PhiCParseError::UnexpectedToken("Invalid escape sequence".to_string())),
+            };
+            Ok(PhiCExpr::Char(escaped_char))
+        } else {
+            Ok(PhiCExpr::Char(char_str.chars().nth(1).unwrap()))
+        }
     }
     pub fn parse_float(&mut self) -> Result<PhiCExpr, PhiCParseError> {
         let float = self.consume(PhiCTokenType::FloatLiteral)?;

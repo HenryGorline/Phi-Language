@@ -4,12 +4,13 @@ struct String(private [&]char chars){
     public fun Len() int64 {
         var chars := this.chars;
         var i := 0;
-        for chars[i] != '\0'{
+        for chars[i] != '\0' {
             i = i + 1;
         }
         return i;
     }
 }
 fun Main() int64 {
-    return 0;
+    var string := String(&['H','i','\0']);
+    return string.Len();
 }

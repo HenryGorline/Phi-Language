@@ -140,7 +140,7 @@ impl PhiCStmt {
                     .push(PhiCInstruction::Jump(String::from("loopStart")));
                 segment
                     .instructions
-                    .push(PhiCInstruction::Label(String::from("loopEnd")));
+                    .push(PhiCInstruction::Label(String::from("loopStart")));
                 cond.compile(segment)?;
                 segment
                     .instructions
