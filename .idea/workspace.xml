@@ -21,18 +21,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/mod.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/phic_assembler_lexer.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/phic_assembler_parser.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/phic_assembler_token.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Test.phi" beforeDir="false" afterPath="$PROJECT_DIR$/Test.phi" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/assembly/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/assembly/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -244,11 +233,11 @@
       </method>
     </configuration>
     <list>
-      <item itemvalue="Cargo.clean" />
       <item itemvalue="Cargo.Run phic-ast" />
       <item itemvalue="Cargo.Run phic-compiler" />
       <item itemvalue="Cargo.Run phic-frontend" />
       <item itemvalue="Cargo.Run phic-ir" />
+      <item itemvalue="Cargo.clean" />
     </list>
     <recent_temporary>
       <list>
@@ -399,7 +388,9 @@
       <workItem from="1773013023189" duration="1578000" />
       <workItem from="1773019700265" duration="2117000" />
       <workItem from="1773027038286" duration="1232000" />
-      <workItem from="1773087182722" duration="716000" />
+      <workItem from="1773087182722" duration="1389000" />
+      <workItem from="1773095208905" duration="549000" />
+      <workItem from="1773176018255" duration="127000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
