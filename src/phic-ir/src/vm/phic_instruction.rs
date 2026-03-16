@@ -1,5 +1,4 @@
 use crate::vm::mem::phic_var::PhiCIRVar;
-use crate::vm::object::phic_access::PhiCAccess;
 use crate::vm::phic_functions::call_phi_in_bounds;
 use crate::vm::phic_thread::{PhiCThread, PhiCThreadContext};
 use crate::vm::phic_vm::PhiCVM;
@@ -39,10 +38,10 @@ pub enum PhiCInstruction {
     Branch(String, String),
     Call(String),
 
-    CallVirtual(String),
+    CallVirtual(String,String),
     Instant(String),
-    GetProperty(String),
-    SetProperty(String),
+    GetObject(String,String),
+    SetObject(String,String),
     As(PhiCIRType),
     Add,
     Sub,
@@ -745,10 +744,10 @@ impl PhiCInstruction {
                     let reference = thread.get_func_call(vm, jit, &name)?;
                     let mut values = vec![];
                     for (value, param) in thread.stack.values.iter().zip(reference.params.iter()) {
-                        if !param.1.is(&value.type_decl) {
+                        if !param.1.type_decl.is(&value.type_decl) {
                             return Err(PhiCVMError::TypeError(format!(
                                 "Parameter type '{}' is not assignable to type '{}'",
-                                param.1.to_string(),
+                                param.1.type_decl.to_string(),
                                 value.type_decl.to_string()
                             )));
                         }
@@ -801,39 +800,31 @@ impl PhiCInstruction {
                     }
                 }
             }
-            PhiCInstruction::CallVirtual(name) => {
-                let value = thread.stack.pop()?;
-                match value.type_decl.clone() {
+            PhiCInstruction::CallVirtual(var_name,method_name) => {
+                let var = thread.get_var(var_name)?;
+                match var.type_decl.clone() {
                     PhiCIRType::Class(class_name) => {
                         let class = vm.get_class(&class_name)?;
                         let method =
-                            vm.get_function(&format!("{}.{}", class.name, name.clone()))?;
-                        if class.class.functions.get(name).unwrap().0 == PhiCAccess::Private {
-                            if let PhiCThreadContext::Global = thread.context.clone() {
-                                return Err(PhiCVMError::TypeError(format!(
-                                    "Method '{}' is private",
-                                    name
-                                )));
-                            }
-                            if let PhiCThreadContext::Class(class_name) = &thread.context {
-                                if *class_name != class.name {
-                                    return Err(PhiCVMError::TypeError(format!(
-                                        "Method '{}' is private",
-                                        name
-                                    )));
-                                }
-                            }
+                            vm.get_function(&format!("{}.{}", class.name, method_name.clone()))?;
+                        if var.mutability.is_none() && method.segment.is_mutator() {
+                            return Err(PhiCVMError::InvalidState(format!(
+                                "Cannot call mutator method '{}' on immutable variable '{}'",
+                                method.name,
+                                var_name
+                            )));
                         }
                         let reference = thread.get_func_call(vm, jit, &method.name)?;
-                        let mut values = vec![value.value];
+                        let var_value = thread.builder.ins().stack_load(var.type_decl.layout().raw(), var.slot.unwrap(), 0);
+                        let mut values = vec![var_value];
                         for (value, param) in
                             thread.stack.values.iter().zip(reference.params.iter())
                         {
-                            if !param.1.is(&value.type_decl) {
+                            if !param.1.type_decl.is(&value.type_decl) {
                                 return Err(PhiCVMError::TypeError(format!(
                                     "Type {} is not assignable to parameter type '{}'",
                                     value.type_decl.to_string(),
-                                    param.1.to_string()
+                                    param.1.type_decl.to_string()
                                 )));
                             }
                             values.push(value.value);
@@ -853,8 +844,8 @@ impl PhiCInstruction {
                     }
                     _ => {
                         return Err(PhiCVMError::TypeError(format!(
-                            "Method '{}' is not callable",
-                            name
+                            "Variable '{}' is not callable",
+                            var_name
                         )));
                     }
                 }
@@ -871,36 +862,19 @@ impl PhiCInstruction {
                     .stack
                     .push(PhiCIRValue::new(PhiCIRType::Class(name.clone()), addr));
             }
-            PhiCInstruction::GetProperty(field_name) => {
-                let value = thread.stack.pop()?;
-                match value.type_decl.clone() {
+            PhiCInstruction::GetObject(var_name,field_name) => {
+                let var = thread.get_var(var_name)?;
+                match var.type_decl.clone() {
                     PhiCIRType::Class(name) => {
+                        let var_value = thread.builder.ins().stack_load(var.type_decl.layout().raw(), var.slot.unwrap(), 0);
                         let class = vm.get_class(&name)?;
                         if class.class.property_decls.contains_key(field_name) {
-                            if class.class.property_decls.get(field_name).unwrap().0
-                                == PhiCAccess::Private
-                            {
-                                if let PhiCThreadContext::Global = thread.context.clone() {
-                                    return Err(PhiCVMError::TypeError(format!(
-                                        "Property '{}' is private",
-                                        name
-                                    )));
-                                }
-                                if let PhiCThreadContext::Class(class_name) = &thread.context {
-                                    if *class_name != class.name {
-                                        return Err(PhiCVMError::TypeError(format!(
-                                            "Property '{}' is private",
-                                            name
-                                        )));
-                                    }
-                                }
-                            }
                             let getter = vm.get_function(&format!("{}.Get", field_name))?;
                             let reference = thread.get_func_call(vm, jit, &getter.name)?;
                             let call = thread
                                 .builder
                                 .ins()
-                                .call(reference.func_ref, &[value.value]);
+                                .call(reference.func_ref, &[var_value]);
                             thread.stack.clear();
                             let results = thread.builder.inst_results(call).to_vec();
                             for (type_decl, value) in
@@ -912,7 +886,7 @@ impl PhiCInstruction {
                             }
                         } else {
                             let field = class.offset(vm, field_name.clone())?;
-                            let offset = thread.builder.ins().iadd_imm(value.value, field.1 as i64);
+                            let offset = thread.builder.ins().iadd_imm(var_value, field.1 as i64);
                             let loaded = thread.builder.ins().load(
                                 field.0.layout().raw(),
                                 MemFlags::new(),
@@ -926,43 +900,32 @@ impl PhiCInstruction {
                         return Err(PhiCVMError::TypeError(format!(
                             "Cannot get property '{}' from type '{}'",
                             field_name,
-                            value.type_decl.to_string()
+                            var.type_decl.to_string()
                         )));
                     }
                 }
             }
-            PhiCInstruction::SetProperty(field_name) => {
-                let obj = thread.stack.pop()?;
+            PhiCInstruction::SetObject(var_name,field_name) => {
+                let var = thread.get_var(var_name)?;
+                if var.mutability.is_none() {
+                    return Err(PhiCVMError::InvalidState(format!(
+                        "Variable '{}' is not mutable",
+                        var_name
+                    )));
+                }
                 let value = thread.stack.pop()?;
-                match obj.type_decl.clone() {
+                match var.type_decl.clone() {
                     PhiCIRType::Class(name) => {
                         let class = vm.get_class(&name)?;
+                        let var_value = thread.builder.ins().stack_load(var.type_decl.layout().raw(), var.slot.unwrap(), 0);
                         if class.class.property_decls.contains_key(field_name) {
-                            if class.class.property_decls.get(field_name).unwrap().0
-                                == PhiCAccess::Private
-                            {
-                                if let PhiCThreadContext::Global = thread.context.clone() {
-                                    return Err(PhiCVMError::TypeError(format!(
-                                        "Property '{}' is private",
-                                        name
-                                    )));
-                                }
-                                if let PhiCThreadContext::Class(class_name) = &thread.context {
-                                    if *class_name != class.name {
-                                        return Err(PhiCVMError::TypeError(format!(
-                                            "Property '{}' is private",
-                                            name
-                                        )));
-                                    }
-                                }
-                            }
                             let setter = vm.get_function(&format!("{}.Set", field_name))?;
 
                             let reference = thread.get_func_call(vm, jit, &setter.name)?;
                             let call = thread
                                 .builder
                                 .ins()
-                                .call(reference.func_ref, &[obj.value, value.value]);
+                                .call(reference.func_ref, &[var_value, value.value]);
                             thread.stack.clear();
                             let results = thread.builder.inst_results(call).to_vec();
                             for (type_decl, value) in
@@ -981,7 +944,7 @@ impl PhiCInstruction {
                                     field.0.to_string()
                                 )));
                             }
-                            let offset = thread.builder.ins().iadd_imm(obj.value, field.1 as i64);
+                            let offset = thread.builder.ins().iadd_imm(var_value, field.1 as i64);
                             thread
                                 .builder
                                 .ins()
@@ -992,7 +955,7 @@ impl PhiCInstruction {
                         return Err(PhiCVMError::TypeError(format!(
                             "Cannot set property '{}' on type '{}'",
                             field_name,
-                            obj.type_decl.to_string()
+                            var.type_decl.to_string()
                         )));
                     }
                 }

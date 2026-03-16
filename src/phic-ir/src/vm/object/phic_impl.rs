@@ -1,7 +1,7 @@
 use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 
-use crate::vm::object::phic_access::PhiCAccess;
+use crate::vm::func::phic_parameter::PhiCIRParameter;
 use crate::vm::phic_thread::PhiCThreadContext;
 use crate::vm::{
     func::{phic_func::PhiCIRFunc, phic_property_decl::PhiCIRPropertyDecl},
@@ -15,13 +15,13 @@ use crate::vm::object::phic_class::PhiCIRClass;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCIRImpl {
-    pub functions: IndexMap<String, (PhiCAccess, PhiCIRFunc)>,
-    pub property_decls: IndexMap<String, (PhiCAccess, PhiCIRPropertyDecl)>,
+    pub functions: IndexMap<String, PhiCIRFunc>,
+    pub property_decls: IndexMap<String, PhiCIRPropertyDecl>,
 }
 impl PhiCIRImpl {
     pub fn new(
-        functions: IndexMap<String, (PhiCAccess, PhiCIRFunc)>,
-        property_decls: IndexMap<String, (PhiCAccess, PhiCIRPropertyDecl)>,
+        functions: IndexMap<String, PhiCIRFunc>,
+        property_decls: IndexMap<String, PhiCIRPropertyDecl>,
     ) -> Self {
         PhiCIRImpl {
             functions,
@@ -36,21 +36,17 @@ impl PhiCIRImpl {
     ) -> Result<(), PhiCVMError> {
         let mut segment = PhiCSegment::new(vec![
             PhiCInstruction::Instant(record.name.to_string()),
-            PhiCInstruction::Var(record.name.to_string(), PhiCVarOperands::Untyped(false)),
+            PhiCInstruction::Var(String::from("this"), PhiCVarOperands::Untyped(true)),
         ]);
         for property in &record.properties {
             segment.insert(PhiCInstruction::Get(
                 property.0.to_string(),
                 PhiCAccessOperands::Load,
             ));
-            segment.insert(PhiCInstruction::Get(
-                record.name.to_string(),
-                PhiCAccessOperands::Load,
-            ));
-            segment.insert(PhiCInstruction::SetProperty(property.0.to_string()));
+            segment.insert(PhiCInstruction::SetObject(String::from("this"),property.0.to_string()));
         }
         segment.insert(PhiCInstruction::Get(
-            record.name.to_string(),
+            String::from("this"),
             PhiCAccessOperands::Load,
         ));
         segment.insert(PhiCInstruction::Return);
@@ -59,7 +55,7 @@ impl PhiCIRImpl {
             record
                 .properties
                 .iter()
-                .map(|(name, property)| (name.to_string(), property.1.clone()))
+                .map(|(name, property)| (name.to_string(), PhiCIRParameter::new(property.type_decl.clone(), false)))
                 .collect(),
             vec![PhiCIRType::Class(record.name.to_string())],
             segment,
@@ -76,9 +72,9 @@ impl PhiCIRImpl {
             let getter_name = format!("{}.Get", property.0);
             let func = PhiCIRFunc::new(
                 getter_name.clone(),
-                IndexMap::from([("this".to_string(), PhiCIRType::Class(record.name.to_string()))]),
-                vec![property.1.1.type_decl.clone()],
-                property.1.1.getter.clone(),
+                IndexMap::from([("this".to_string(), PhiCIRParameter::new(PhiCIRType::Class(record.name.to_string()), true))    ]),
+                vec![property.1.type_decl.clone()],
+                property.1.getter.clone(),
             );
             module.declare_function(
                 jit,
@@ -92,11 +88,11 @@ impl PhiCIRImpl {
             let func = PhiCIRFunc::new(
                 setter_name.clone(),
                 IndexMap::from([
-                    ("this".to_string(), PhiCIRType::Class(record.name.to_string())),
-                    ("value".to_string(), property.1.1.type_decl.clone()),
+                    ("this".to_string(), PhiCIRParameter::new(PhiCIRType::Class(record.name.to_string()), true)),
+                    ("value".to_string(), PhiCIRParameter::new(property.1.type_decl.clone(), false)),
                 ]),
                 vec![PhiCIRType::Void],
-                property.1.1.setter.clone(),
+                property.1.setter.clone(),
             );
             module.declare_function(
                 jit,
@@ -110,21 +106,21 @@ impl PhiCIRImpl {
         for (name, func) in &self.functions {
             let method_name = format!("{}.{}", record.name, name);
             let mut func = func.clone();
-            func.1.name = method_name.clone();
+            func.name = method_name.clone();
             let mut new_params = IndexMap::new();
-            new_params.insert("this".to_string(), PhiCIRType::Class(record.name.to_string()));
+            new_params.insert("this".to_string(), PhiCIRParameter::new(PhiCIRType::Class(record.name.to_string()), true));
             new_params.extend(
-                func.1.parameters
+                func.parameters
                     .iter()
                     .map(|(name, type_)| (name.to_string(), type_.clone())),
             );
-            func.1.parameters = new_params;
+            func.parameters = new_params;
             module.declare_function(
                 jit,
                 method_name,
-                func.1.parameters,
-                func.1.return_types,
-                func.1.segment,
+                func.parameters,
+                func.return_types,
+                func.segment,
                 PhiCThreadContext::Class(record.name.to_string()),
             )?;
             println!("{:?}", module.modules.last().unwrap().functions);

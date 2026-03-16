@@ -110,10 +110,7 @@ impl PhiCStmt {
                 expr.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Get(name.to_string(), PhiCAccessOperands::Load));
-                segment
-                    .instructions
-                    .push(PhiCInstruction::SetProperty(field.to_string()));
+                    .push(PhiCInstruction::SetObject(name.to_string(),field.to_string()));
             }
             PhiCStmt::Return(expr) => {
                 if let Some(expr) = expr {

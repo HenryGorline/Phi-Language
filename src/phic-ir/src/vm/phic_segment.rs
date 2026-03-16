@@ -12,4 +12,17 @@ impl PhiCSegment {
     pub fn insert(&mut self,instruction:PhiCInstruction) {
         self.instructions.push(instruction);
     }
+    pub fn is_mutator(&self) -> bool {
+        for instruction in &self.instructions {
+            match instruction {
+                PhiCInstruction::SetObject(object,_) => {
+                    if object == "this" {
+                        return true;
+                    }
+                },
+                _ => (),
+            }
+        }
+        false
+    }
 }

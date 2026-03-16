@@ -2,25 +2,25 @@ use cranelift_jit::{JITBuilder, JITModule};
 
 use crate::vm::func::phic_extern_func::PhiCIRExternFunc;
 use crate::vm::func::phic_func::PhiCIRFunc;
+use crate::vm::func::phic_parameter::PhiCIRParameter;
 use crate::vm::mem::phic_heap::PhiCHeap;
-use crate::vm::object::phic_access::PhiCAccess;
+use crate::vm::object::phic_class::PhiCIRClass;
+use crate::vm::object::phic_impl::PhiCIRImpl;
 use crate::vm::phic_functions::{phi_in_bounds, phi_print};
+use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
 use crate::vm::phic_module::PhiCIRModule;
 use crate::vm::phic_segment::PhiCSegment;
 use crate::vm::phic_thread::{PhiCThread, PhiCThreadContext};
 use crate::vm::phic_vm_error::PhiCVMError;
+use crate::vm::types::phic_type::PhiCIRType;
 use cranelift::codegen::settings;
 use cranelift::prelude::{
     AbiParam, Configurable, FunctionBuilder, FunctionBuilderContext, Signature,
 };
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
-use crate::vm::object::phic_class::PhiCIRClass;
-use crate::vm::object::phic_impl::{PhiCIRImpl};
-use crate::vm::types::phic_type::PhiCIRType;
-use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
 
-pub fn phi_jit(vm:&PhiCVM) -> JITModule {
+pub fn phi_jit(vm: &PhiCVM) -> JITModule {
     let mut flag_builder = settings::builder();
     flag_builder.set("use_colocated_libcalls", "false").unwrap();
     flag_builder.set("is_pic", "false").unwrap();
@@ -38,17 +38,22 @@ pub fn phi_jit(vm:&PhiCVM) -> JITModule {
     JITModule::new(builder)
 }
 pub struct PhiCVM {
-    pub externs: IndexMap<String,PhiCIRExternFunc>,
+    pub externs: IndexMap<String, PhiCIRExternFunc>,
     pub modules: Vec<PhiCIRModule>,
-    pub heap:PhiCHeap
+    pub heap: PhiCHeap,
 }
-impl PhiCVM{
+impl PhiCVM {
     pub fn new() -> Self {
         let mut externs = IndexMap::new();
-        externs.insert("Print".to_string(), PhiCIRExternFunc::new("Print".to_string(),IndexMap::from([(
-            "char".to_string(),
-            PhiCIRType::Char
-        )]),vec![],phi_print as *const u8));
+        externs.insert(
+            "Print".to_string(),
+            PhiCIRExternFunc::new(
+                "Print".to_string(),
+                IndexMap::from([("char".to_string(), PhiCIRType::Char)]),
+                vec![],
+                phi_print as *const u8,
+            ),
+        );
         let vm = PhiCVM {
             externs,
             modules: Vec::new(),
@@ -56,23 +61,27 @@ impl PhiCVM{
         };
         vm
     }
-    pub fn declare_module(&mut self, name:String) {
+    pub fn declare_module(&mut self, name: String) {
         self.modules.push(PhiCIRModule::new(name));
     }
     pub fn peek_module(&self) -> Result<&PhiCIRModule, PhiCVMError> {
-        self.modules.last().ok_or(PhiCVMError::InvalidState("No module loaded".to_string()))
+        self.modules
+            .last()
+            .ok_or(PhiCVMError::InvalidState("No module loaded".to_string()))
     }
     pub fn peek_module_mut(&mut self) -> Result<&mut PhiCIRModule, PhiCVMError> {
-        self.modules.last_mut().ok_or(PhiCVMError::InvalidState("No module loaded".to_string()))
+        self.modules
+            .last_mut()
+            .ok_or(PhiCVMError::InvalidState("No module loaded".to_string()))
     }
     pub fn declare_function(
         &mut self,
-        jit:&mut JITModule,
+        jit: &mut JITModule,
         identifier: String,
-        params: IndexMap<String,PhiCIRType>,
+        params: IndexMap<String, PhiCIRParameter>,
         return_types: Vec<PhiCIRType>,
         segment: PhiCSegment,
-        context:PhiCThreadContext
+        context: PhiCThreadContext,
     ) -> Result<(), PhiCVMError> {
         let mut new_segment = PhiCSegment::new(vec![]);
 
@@ -80,10 +89,12 @@ impl PhiCVM{
         let mut function_ctx = FunctionBuilderContext::new();
         let mut signature = Signature::new(jit.isa().default_call_conv());
         for param in params.iter() {
-            signature.params.push(AbiParam::new(param.1.layout().raw()));
+            signature
+                .params
+                .push(AbiParam::new(param.1.type_decl.layout().raw()));
         }
         for ret in return_types.iter() {
-            if *ret != PhiCIRType::Void{
+            if *ret != PhiCIRType::Void {
                 signature.returns.push(AbiParam::new(ret.layout().raw()));
             }
         }
@@ -98,40 +109,91 @@ impl PhiCVM{
         function_builder.switch_to_block(entry_block);
         function_builder.append_block_params_for_function_params(entry_block);
         let values = function_builder.block_params(entry_block).to_vec();
-        for (param,value) in params.iter().zip(values.iter()) {
-            new_segment.insert(PhiCInstruction::Push(PhiCPushOperands::Direct(param.1.clone(),*value)));
-            new_segment.insert(PhiCInstruction::Var(param.0.to_string(),PhiCVarOperands::Untyped(true)));
+        for (param, value) in params.iter().zip(values.iter()) {
+            let var_operands = if param.1.mutable {
+                PhiCVarOperands::Untyped(true)
+            } else {
+                PhiCVarOperands::Untyped(false)
+            };
+            new_segment.insert(PhiCInstruction::Push(PhiCPushOperands::Direct(
+                param.1.type_decl.clone(),
+                *value,
+            )));
+            new_segment.insert(PhiCInstruction::Var(
+                param.0.to_string(),
+                var_operands,
+            ));
         }
         new_segment.instructions.extend(segment.instructions);
 
-        let func = PhiCIRFunc::new(identifier.clone(), params, return_types, new_segment.clone());
-        let mut thread = PhiCThread::new(func.return_types.clone(), context,function_builder, new_segment);
+        let func = PhiCIRFunc::new(
+            identifier.clone(),
+            params,
+            return_types,
+            new_segment.clone(),
+        );
+        let mut thread = PhiCThread::new(
+            func.return_types.clone(),
+            context,
+            function_builder,
+            new_segment,
+        );
 
         thread.compile(self, jit)?;
-        
-        println!("{:?}",ctx.func.display().to_string());
+
+        println!("{:?}", ctx.func.display().to_string());
 
         jit.define_function(id, &mut ctx).unwrap();
 
-        self.peek_module_mut()?.functions.insert(identifier.clone(), func);
+        self.peek_module_mut()?
+            .functions
+            .insert(identifier.clone(), func);
         self.peek_module_mut()?.function_ids.insert(identifier, id);
         jit.clear_context(&mut ctx);
 
         Ok(())
     }
-    pub fn declare_class(&mut self, jit:&mut JITModule,identifier: String, properties: IndexMap<String,(PhiCAccess,PhiCIRType)>,implementation: PhiCIRImpl)-> Result<(), PhiCVMError> {
-        let record = PhiCIRClass::new(identifier.clone(),properties, implementation);
-        self.peek_module_mut()?.classes.insert(identifier, record.clone());
-        record.setup(jit,self)?;
+    pub fn declare_class(
+        &mut self,
+        jit: &mut JITModule,
+        identifier: String,
+        properties: IndexMap<String, PhiCIRParameter>,
+        implementation: PhiCIRImpl,
+    ) -> Result<(), PhiCVMError> {
+        let record = PhiCIRClass::new(identifier.clone(), properties, implementation);
+        self.peek_module_mut()?
+            .classes
+            .insert(identifier, record.clone());
+        record.setup(jit, self)?;
         Ok(())
     }
     pub fn get_extern_function(&self, name: &str) -> Result<PhiCIRExternFunc, PhiCVMError> {
-        self.externs.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("External function '{}' not found", name)))
+        self.externs
+            .get(name)
+            .cloned()
+            .ok_or(PhiCVMError::InvalidIdentifier(format!(
+                "External function '{}' not found",
+                name
+            )))
     }
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc, PhiCVMError> {
-        self.peek_module()?.functions.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
+        self.peek_module()?
+            .functions
+            .get(name)
+            .cloned()
+            .ok_or(PhiCVMError::InvalidIdentifier(format!(
+                "Function '{}' not found",
+                name
+            )))
     }
     pub fn get_class(&self, name: &str) -> Result<PhiCIRClass, PhiCVMError> {
-        self.peek_module()?.classes.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Record '{}' not found", name)))
+        self.peek_module()?
+            .classes
+            .get(name)
+            .cloned()
+            .ok_or(PhiCVMError::InvalidIdentifier(format!(
+                "Record '{}' not found",
+                name
+            )))
     }
 }

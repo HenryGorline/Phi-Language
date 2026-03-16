@@ -94,8 +94,7 @@ impl PhiCExpr{
                 segment.instructions.push(PhiCInstruction::Instant(name.to_string()));
             }
             PhiCExpr::ObjectQualifier(name, field) => {
-                segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Load));
-                segment.instructions.push(PhiCInstruction::GetProperty(field.to_string()));
+                segment.instructions.push(PhiCInstruction::GetObject(name.to_string(),field.to_string()));
             }
             PhiCExpr::New(type_decl) => {
                 segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Typed(type_decl.clone(),1)));
