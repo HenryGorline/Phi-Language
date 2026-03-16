@@ -100,7 +100,7 @@ impl PhiCVM{
         let values = function_builder.block_params(entry_block).to_vec();
         for (param,value) in params.iter().zip(values.iter()) {
             new_segment.insert(PhiCInstruction::Push(PhiCPushOperands::Direct(param.1.clone(),*value)));
-            new_segment.insert(PhiCInstruction::Var(param.0.to_string(),PhiCVarOperands::Untyped(false)));
+            new_segment.insert(PhiCInstruction::Var(param.0.to_string(),PhiCVarOperands::Untyped(true)));
         }
         new_segment.instructions.extend(segment.instructions);
 

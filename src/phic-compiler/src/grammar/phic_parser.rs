@@ -56,7 +56,7 @@ impl PhiCParser {
                         let member = self.parse_member()?;
                         members.push(member);
                     }
-                    _ => break, 
+                    _ => break,
                 }
             }
         }
@@ -190,7 +190,10 @@ impl PhiCParser {
         self.consume(PhiCTokenType::CloseBrace)?;
         Ok(functions)
     }
-    pub fn parse_explicit_property(&mut self, access: PhiCAccess) -> Result<PhiCClassMember, PhiCParseError> {
+    pub fn parse_explicit_property(
+        &mut self,
+        access: PhiCAccess,
+    ) -> Result<PhiCClassMember, PhiCParseError> {
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         self.consume(PhiCTokenType::Colon)?;
         let type_decl = self.parse_type()?;
@@ -247,6 +250,22 @@ impl PhiCParser {
                 self.consume(PhiCTokenType::Int64)?;
                 Ok(PhiCIRType::Int64)
             }
+            PhiCTokenType::Bit8 => {
+                self.consume(PhiCTokenType::Bit8)?;
+                Ok(PhiCIRType::Bit8)
+            }
+            PhiCTokenType::Bit16 => {
+                self.consume(PhiCTokenType::Bit16)?;
+                Ok(PhiCIRType::Bit16)
+            }
+            PhiCTokenType::Bit32 => {
+                self.consume(PhiCTokenType::Bit32)?;
+                Ok(PhiCIRType::Bit32)
+            }
+            PhiCTokenType::Bit64 => {
+                self.consume(PhiCTokenType::Bit64)?;
+                Ok(PhiCIRType::Bit64)
+            }
             PhiCTokenType::Ref => {
                 self.consume(PhiCTokenType::Ref)?;
                 let inner_type = self.parse_type()?;
@@ -299,6 +318,8 @@ impl PhiCParser {
             Ok(token)
         } else if let Ok(token) = self.parse_if_statement() {
             Ok(token)
+        } else if let Ok(token) = self.parse_assert_statement() {
+            Ok(token)
         } else if let Ok(token) = self.parse_for_statement() {
             Ok(token)
         } else {
@@ -312,13 +333,13 @@ impl PhiCParser {
             Ok(token)
         } else if let Ok(token) = self.parse_val_statement() {
             Ok(token)
-        } else if let Ok(token) = self.parse_assign_statement() {
-            Ok(token)
         } else if let Ok(token) = self.parse_deref_assign_statement() {
+            Ok(token)
+        } else if let Ok(token) = self.parse_object_assign_statement() {
             Ok(token)
         } else if let Ok(token) = self.parse_span_assign_statement() {
             Ok(token)
-        } else if let Ok(token) = self.parse_object_assign_statement() {
+        } else if let Ok(token) = self.parse_assign_statement() {
             Ok(token)
         } else {
             Err(PhiCParseError::UnexpectedToken(format!(
@@ -329,15 +350,28 @@ impl PhiCParser {
     pub fn parse_var_statement(&mut self) -> Result<PhiCStmt, PhiCParseError> {
         self.consume(PhiCTokenType::Var)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
-        self.consume(PhiCTokenType::Colon)?;
-        let assignment = self.parse_assignment()?;
-        self.consume(PhiCTokenType::Semicolon)?;
-        Ok(PhiCStmt::VarDecl(identifier.value.unwrap(), assignment))
+        if let Ok(type_) = self.consume(PhiCTokenType::Colon) {
+            let type_decl = self.parse_type()?;
+            let assignment = self.parse_assignment()?;
+            self.consume(PhiCTokenType::Semicolon)?;
+            Ok(PhiCStmt::VarDecl(
+                identifier.value.unwrap(),
+                Some(type_decl),
+                assignment,
+            ))
+        } else {
+            let assignment = self.parse_assignment()?;
+            self.consume(PhiCTokenType::Semicolon)?;
+            Ok(PhiCStmt::VarDecl(
+                identifier.value.unwrap(),
+                None,
+                assignment,
+            ))
+        }
     }
     pub fn parse_val_statement(&mut self) -> Result<PhiCStmt, PhiCParseError> {
         self.consume(PhiCTokenType::Val)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
-        self.consume(PhiCTokenType::Colon)?;
         let assignment = self.parse_assignment()?;
         self.consume(PhiCTokenType::Semicolon)?;
         Ok(PhiCStmt::ValDecl(identifier.value.unwrap(), assignment))
@@ -441,6 +475,13 @@ impl PhiCParser {
             ))
         }
     }
+    pub fn parse_assert_statement(&mut self) -> Result<PhiCStmt, PhiCParseError> {
+        self.consume(PhiCTokenType::Assert)?;
+        let condition = self.parse_expression()?;
+        self.consume(PhiCTokenType::Else)?;
+        let block = self.parse_block()?;
+        Ok(PhiCStmt::Assert(condition, block.statements))
+    }
     pub fn parse_for_statement(&mut self) -> Result<PhiCStmt, PhiCParseError> {
         self.consume(PhiCTokenType::For)?;
         let mut statement = None;
@@ -456,7 +497,6 @@ impl PhiCParser {
                     if self.position + 1 < self.tokens.len()
                         && self.tokens[self.position + 1].token_type == PhiCTokenType::Assign
                     {
-                        // Parse assignment without semicolon for for loop initialization
                         let identifier = self.consume(PhiCTokenType::Identifier)?;
                         self.consume(PhiCTokenType::Assign)?;
                         let expr = self.parse_expression()?;
@@ -662,6 +702,7 @@ impl PhiCParser {
             PhiCTokenType::CharLiteral => self.parse_char(),
             PhiCTokenType::FloatLiteral => self.parse_float(),
             PhiCTokenType::IntLiteral => self.parse_int(),
+            PhiCTokenType::BitLiteral => self.parse_bit(),
             _ => Err(PhiCParseError::UnexpectedToken(format!(
                 "Expected literal, found {:?}",
                 current_token.token_type
@@ -820,7 +861,11 @@ impl PhiCParser {
                 Some('\'') => '\'',
                 Some('0') => '\0',
                 Some(c) => c,
-                None => return Err(PhiCParseError::UnexpectedToken("Invalid escape sequence".to_string())),
+                None => {
+                    return Err(PhiCParseError::UnexpectedToken(
+                        "Invalid escape sequence".to_string(),
+                    ));
+                }
             };
             Ok(PhiCExpr::Char(escaped_char))
         } else {
@@ -834,6 +879,24 @@ impl PhiCParser {
     pub fn parse_int(&mut self) -> Result<PhiCExpr, PhiCParseError> {
         let int = self.consume(PhiCTokenType::IntLiteral)?;
         Ok(PhiCExpr::Int64(int.value.unwrap().parse().unwrap()))
+    }
+    pub fn parse_bit(&mut self) -> Result<PhiCExpr, PhiCParseError> {
+        let bit = self.consume(PhiCTokenType::BitLiteral)?;
+        let bit_str = bit.value.unwrap();
+        let binary_part = &bit_str[2..];
+        let bit_count = binary_part.len();
+        
+        let value = u64::from_str_radix(binary_part, 2).unwrap();
+        
+        match bit_count {
+            0..=8 => Ok(PhiCExpr::Bit8(value as i64)),
+            9..=16 => Ok(PhiCExpr::Bit16(value as i64)),
+            17..=32 => Ok(PhiCExpr::Bit32(value as i64)),
+            33..=64 => Ok(PhiCExpr::Bit64(value as i64)),
+            _ => Err(PhiCParseError::UnexpectedToken(
+                "Binary literal too long (max 64 bits)".to_string(),
+            )),
+        }
     }
     pub fn parse_comptime_int(&mut self) -> Result<u32, PhiCParseError> {
         let int = self.consume(PhiCTokenType::IntLiteral)?;

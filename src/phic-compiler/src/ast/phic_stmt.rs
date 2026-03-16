@@ -3,10 +3,11 @@ use crate::ast::phic_block::PhiCBlock;
 use crate::ast::phic_expr::PhiCExpr;
 use phic_ir::vm::phic_instruction::{PhiCAccessOperands, PhiCVarOperands};
 use phic_ir::vm::{phic_instruction::PhiCInstruction, phic_segment::PhiCSegment};
+use phic_ir::vm::types::phic_type::PhiCIRType;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCStmt {
-    VarDecl(String, PhiCExpr),
+    VarDecl(String, Option<PhiCIRType>,PhiCExpr),
     ValDecl(String, PhiCExpr),
     Assign(String, PhiCExpr),
     DeRefAssign(String, PhiCExpr),
@@ -21,6 +22,7 @@ pub enum PhiCStmt {
         Vec<PhiCStmt>,
         Option<Vec<PhiCStmt>>,
     ),
+    Assert(PhiCExpr,Vec<PhiCStmt>),
     For(
         Option<Box<PhiCStmt>>,
         PhiCExpr,
@@ -29,18 +31,26 @@ pub enum PhiCStmt {
     ),
 }
 impl PhiCStmt {
-    pub fn compile_var_decl(&self, segment: &mut PhiCSegment, name: &str, expr: &PhiCExpr) -> Result<(), PhiCASTError> {
+    pub fn compile_var_decl(&self, segment: &mut PhiCSegment, name: &str,type_decl: Option<PhiCIRType>, expr: &PhiCExpr) -> Result<(), PhiCASTError> {
         match expr {
             PhiCExpr::Qualifier(other_name) => {
                 segment
                     .instructions
-                    .push(PhiCInstruction::Val(other_name.to_string()));
+                    .push(PhiCInstruction::Mov(other_name.to_string()));
+                if let Some(type_decl) = type_decl {
+                    segment
+                        .instructions.push(PhiCInstruction::As(type_decl.clone()));
+                }
                 segment
                     .instructions
                     .push(PhiCInstruction::Var(name.to_string(), PhiCVarOperands::Valued));
             }
             _ => {
                 expr.compile(segment)?;
+                if let Some(type_decl) = type_decl {
+                    segment
+                        .instructions.push(PhiCInstruction::As(type_decl.clone()));
+                }
                 segment
                     .instructions
                     .push(PhiCInstruction::Var(name.to_string(), PhiCVarOperands::Untyped(true)));
@@ -48,10 +58,29 @@ impl PhiCStmt {
         }
         Ok(())
     }
+    pub fn compile_assign(&self, segment: &mut PhiCSegment, name: &str, expr: &PhiCExpr) -> Result<(), PhiCASTError> {
+        match expr {
+            PhiCExpr::Qualifier(other_name) => {
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Mov(other_name.to_string()));
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Set(name.to_string()));
+            }
+            _ => {
+                expr.compile(segment)?;
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Set(name.to_string()));
+            }
+        }
+        Ok(())
+    }
     pub fn compile(&self, segment: &mut PhiCSegment) -> Result<(), PhiCASTError> {
         match self {
-            PhiCStmt::VarDecl(name, expr) => {
-                self.compile_var_decl(segment, name, expr)?;
+            PhiCStmt::VarDecl(name, type_decl, expr) => {
+                self.compile_var_decl(segment, name, type_decl.clone(),expr)?;
             }
             PhiCStmt::ValDecl(name, expr) => {
                 expr.compile(segment)?;
@@ -60,8 +89,7 @@ impl PhiCStmt {
                     .push(PhiCInstruction::Var(name.to_string(), PhiCVarOperands::Untyped(false)));
             }
             PhiCStmt::Assign(name, expr) => {
-                expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Set(name.to_string()));
+                self.compile_assign(segment, name, expr)?;
             }
             PhiCStmt::DeRefAssign(name, expr) => {
                 expr.compile(segment)?;
@@ -129,6 +157,21 @@ impl PhiCStmt {
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::Label("end".to_string()));
+            }
+            PhiCStmt::Assert(cond, block) => {
+                segment.instructions.push(PhiCInstruction::NextScope);
+                cond.compile(segment)?;
+                segment.instructions.push(PhiCInstruction::Branch("end".to_string(), "then".to_string()));
+                segment.instructions.push(PhiCInstruction::Label("then".to_string()));
+                for stmt in block {
+                    stmt.compile(segment)?;
+                }
+                let then_block = PhiCBlock::new(block.clone());
+                if !then_block.is_terminated() {
+                    return Err(PhiCASTError::InvalidBlock(String::from("Assertion block must be terminated")))
+                }
+                segment.instructions.push(PhiCInstruction::Label("end".to_string()));
+
             }
             PhiCStmt::For(init, cond, update, block) => {
                 segment

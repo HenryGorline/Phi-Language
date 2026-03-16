@@ -22,7 +22,7 @@ pub enum PhiCInstruction {
     Var(String, PhiCVarOperands),
     Get(String, PhiCAccessOperands),
     Set(String),
-    Val(String),
+    Mov(String),
     LoadPtr,
     StorePtr,
     LoadArray(PhiCAccessOperands),
@@ -76,6 +76,10 @@ pub enum PhiCPushOperands {
     Int16(i16),
     Int32(i32),
     Int64(i64),
+    Bit8(i8),
+    Bit16(i16),
+    Bit32(i32),
+    Bit64(i64),
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCVarOperands {
@@ -150,6 +154,28 @@ impl PhiCInstruction {
                     thread
                         .stack
                         .push(PhiCIRValue::new(PhiCIRType::Int64, value))
+                }
+                PhiCPushOperands::Bit8(bit) => {
+                    let value = thread.builder.ins().iconst(I8, *bit as i64);
+                    thread.stack.push(PhiCIRValue::new(PhiCIRType::Bit8, value))
+                }
+                PhiCPushOperands::Bit16(bit) => {
+                    let value = thread.builder.ins().iconst(I16, *bit as i64);
+                    thread
+                        .stack
+                        .push(PhiCIRValue::new(PhiCIRType::Bit16, value))
+                }
+                PhiCPushOperands::Bit32(bit) => {
+                    let value = thread.builder.ins().iconst(I32, *bit as i64);
+                    thread
+                        .stack
+                        .push(PhiCIRValue::new(PhiCIRType::Bit32, value))
+                }
+                PhiCPushOperands::Bit64(bit) => {
+                    let value = thread.builder.ins().iconst(I64, *bit as i64);
+                    thread
+                        .stack
+                        .push(PhiCIRValue::new(PhiCIRType::Bit64, value))
                 }
             },
             PhiCInstruction::Var(name, operands) => match operands {
@@ -298,7 +324,7 @@ impl PhiCInstruction {
                     }
                 }
             }
-            PhiCInstruction::Val(name) => {
+            PhiCInstruction::Mov(name) => {
                 let value = PhiCIRValue::from_var(thread, &name)?;
                 thread.stack.push(value);
             }
@@ -973,16 +999,18 @@ impl PhiCInstruction {
             }
             PhiCInstruction::As(type_decl) => {
                 let value = thread.stack.pop()?;
-                if type_decl.layout() != value.type_decl.layout() {
-                    return Err(PhiCVMError::InvalidState(format!(
-                        "Cannot reinterpret type '{}' as type '{}'; they have distinct layouts",
-                        value.type_decl.to_string(),
-                        type_decl.to_string()
-                    )));
+                let original_slot = value.slot;
+                let value = type_decl.cast(value, &mut thread.builder)?;
+                if let Some(slot) = original_slot {
+                    thread.builder.ins().stack_store(value.value, slot, 0);
+                    thread.stack.push(PhiCIRValue {
+                        type_decl: value.type_decl,
+                        value: value.value,
+                        slot: original_slot
+                    });
+                } else {
+                    thread.stack.push(value);
                 }
-                thread
-                    .stack
-                    .push(PhiCIRValue::new(type_decl.clone(), value.value));
             }
             PhiCInstruction::Add => {
                 let left = thread.stack.pop()?;

@@ -47,11 +47,16 @@ pub enum PhiCTokenType{
     Int16,
     Int32,
     Int64,
+    Bit8,
+    Bit16,
+    Bit32,
+    Bit64,
 
     BoolLiteral,
     CharLiteral,
     FloatLiteral,
     IntLiteral,
+    BitLiteral,
 
     Module,
     Fun,
@@ -59,6 +64,7 @@ pub enum PhiCTokenType{
     Val,
     Return,
     If,
+    Assert,
     Else,
     For,
 

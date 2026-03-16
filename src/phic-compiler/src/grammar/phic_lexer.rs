@@ -19,6 +19,8 @@ impl PhiCLexer {
             }
             if char.is_alphabetic() || char == '_' {
                 tokens.push(self.scan_keyword());
+            } else if char == '0' && self.peek_char() == 'b' {
+                tokens.push(self.scan_binary());
             } else if char.is_digit(10) {
                 tokens.push(self.scan_number());
             } else if char == '\'' {
@@ -62,6 +64,10 @@ impl PhiCLexer {
             "int16" => PhiCToken::new(PhiCTokenType::Int16, None),
             "int32" => PhiCToken::new(PhiCTokenType::Int32, None),
             "int64" => PhiCToken::new(PhiCTokenType::Int64, None),
+            "bit8" => PhiCToken::new(PhiCTokenType::Bit8, None),
+            "bit16" => PhiCToken::new(PhiCTokenType::Bit16, None),
+            "bit32" => PhiCToken::new(PhiCTokenType::Bit32, None),
+            "bit64" => PhiCToken::new(PhiCTokenType::Bit64, None),
             "true" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(String::from("true"))),
             "false" => PhiCToken::new(PhiCTokenType::BoolLiteral, Some(String::from("false"))),
             "module" => PhiCToken::new(PhiCTokenType::Module, None),
@@ -71,6 +77,7 @@ impl PhiCLexer {
             "return" => PhiCToken::new(PhiCTokenType::Return, None),
             "if" => PhiCToken::new(PhiCTokenType::If, None),
             "else" => PhiCToken::new(PhiCTokenType::Else, None),
+            "assert" => PhiCToken::new(PhiCTokenType::Assert, None),
             "for" => PhiCToken::new(PhiCTokenType::For, None),
             "new" => PhiCToken::new(PhiCTokenType::New, None),
             "ref" => PhiCToken::new(PhiCTokenType::Ref, None),
@@ -133,6 +140,17 @@ impl PhiCLexer {
         } else {
             PhiCToken::new(PhiCTokenType::IntLiteral, Some(String::from(value)))
         }
+    }
+    pub fn scan_binary(&mut self) -> PhiCToken {
+        let start = self.position;
+        self.next();
+        self.next();
+        while self.position < self.input.len() && (self.current_char() == '0' || self.current_char() == '1') {
+            self.next();
+        }
+        
+        let value = &self.input[start..self.position];
+        PhiCToken::new(PhiCTokenType::BitLiteral, Some(String::from(value)))
     }
     pub fn scan_operator(&mut self) -> PhiCToken {
         let char = self.current_char();

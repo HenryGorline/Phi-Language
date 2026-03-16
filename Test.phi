@@ -1,0 +1,13 @@
+module X;
+
+class Holder(public int64 x){
+    public fun Increment() int64 {
+        this.x = this.x + 1;
+        return 0;
+    }
+}
+fun Main() int64 {
+    val holder = Holder(0);
+    var y = holder.Increment();
+    return holder.x;
+}

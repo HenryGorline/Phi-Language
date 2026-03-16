@@ -1,0 +1,18 @@
+module test_bit_types;
+
+fun main() -> void {
+    // Test bit literals
+    val a = 0b10101010;  // Should be Bit8
+    val b = 0b1111111111111111;  // Should be Bit16
+    val c = 0b10101010101010101010101010101010;  // Should be Bit32
+    val d = 0b1111111111111111111111111111111111111111111111111111111111111111;  // Should be Bit64
+    
+    // Test bitwise operations
+    val result_and = a & b;
+    val result_or = a | b;
+    val result_xor = a ^ b;
+    val result_shl = a << 2;
+    val result_shr = a >> 2;
+    
+    return;
+}
