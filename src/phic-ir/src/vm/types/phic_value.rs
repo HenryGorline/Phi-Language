@@ -16,8 +16,8 @@ impl PhiCIRValue {
             slot: None
         }
     }
-    pub fn from_var(thread:&mut PhiCThread, name:String) -> Result<PhiCIRValue,PhiCVMError>{
-        let var = thread.get_var(name.clone())?;
+    pub fn from_var(thread:&mut PhiCThread, name:&str) -> Result<PhiCIRValue,PhiCVMError>{
+        let var = thread.get_var(name)?;
         let value = thread.builder.ins().stack_load(var.type_decl.layout().raw(), var.slot.unwrap(), 0);
         let var = thread.get_var_mut(name)?;
         let slot = var.slot.take();

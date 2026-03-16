@@ -16,7 +16,7 @@ use cranelift::prelude::{
 use cranelift_module::{Linkage, Module, default_libcall_names};
 use indexmap::IndexMap;
 use crate::vm::object::phic_class::PhiCIRClass;
-use crate::vm::object::phic_struct::PhiCIRStruct;
+use crate::vm::object::phic_impl::{PhiCIRImpl};
 use crate::vm::types::phic_type::PhiCIRType;
 use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
 
@@ -45,7 +45,7 @@ pub struct PhiCVM {
 impl PhiCVM{
     pub fn new() -> Self {
         let mut externs = IndexMap::new();
-        externs.insert(String::from("Print"), PhiCIRExternFunc::new("Print".to_string(),IndexMap::from([(
+        externs.insert("Print".to_string(), PhiCIRExternFunc::new("Print".to_string(),IndexMap::from([(
             "char".to_string(),
             PhiCIRType::Char
         )]),vec![],phi_print as *const u8));
@@ -100,7 +100,7 @@ impl PhiCVM{
         let values = function_builder.block_params(entry_block).to_vec();
         for (param,value) in params.iter().zip(values.iter()) {
             new_segment.insert(PhiCInstruction::Push(PhiCPushOperands::Direct(param.1.clone(),*value)));
-            new_segment.insert(PhiCInstruction::Var(param.0.clone(),PhiCVarOperands::Untyped(false)));
+            new_segment.insert(PhiCInstruction::Var(param.0.to_string(),PhiCVarOperands::Untyped(false)));
         }
         new_segment.instructions.extend(segment.instructions);
 
@@ -119,14 +119,10 @@ impl PhiCVM{
 
         Ok(())
     }
-    pub fn declare_struct(&mut self, jit:&mut JITModule,identifier: String, properties: IndexMap<String,(PhiCAccess,PhiCIRType)>,implementation: PhiCIRClass)-> Result<(), PhiCVMError> {
-        let record = PhiCIRStruct::new(identifier.clone(),properties, implementation);
-        self.peek_module_mut()?.structs.insert(identifier, record.clone());
+    pub fn declare_class(&mut self, jit:&mut JITModule,identifier: String, properties: IndexMap<String,(PhiCAccess,PhiCIRType)>,implementation: PhiCIRImpl)-> Result<(), PhiCVMError> {
+        let record = PhiCIRClass::new(identifier.clone(),properties, implementation);
+        self.peek_module_mut()?.classes.insert(identifier, record.clone());
         record.setup(jit,self)?;
-        Ok(())
-    }
-    pub fn declare_class(&mut self,identifier:String,class: PhiCIRClass)-> Result<(), PhiCVMError> {
-        self.peek_module_mut()?.classes.insert(identifier, class);
         Ok(())
     }
     pub fn get_extern_function(&self, name: &str) -> Result<PhiCIRExternFunc, PhiCVMError> {
@@ -135,10 +131,7 @@ impl PhiCVM{
     pub fn get_function(&self, name: &str) -> Result<PhiCIRFunc, PhiCVMError> {
         self.peek_module()?.functions.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found", name)))
     }
-    pub fn get_struct(&self, name: &str) -> Result<PhiCIRStruct, PhiCVMError> {
-        self.peek_module()?.structs.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Record '{}' not found", name)))
-    }
     pub fn get_class(&self, name: &str) -> Result<PhiCIRClass, PhiCVMError> {
-        self.peek_module()?.classes.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Class '{}' not found", name)))
+        self.peek_module()?.classes.get(name).cloned().ok_or(PhiCVMError::InvalidIdentifier(format!("Record '{}' not found", name)))
     }
 }

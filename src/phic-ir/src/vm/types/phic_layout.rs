@@ -21,7 +21,7 @@ impl PhiCIRLayout{
             PhiCIRLayout::Value(t) => Ok(t.bytes()),
             PhiCIRLayout::Ref => Ok(8),
             PhiCIRLayout::Object(name) => {
-                let class = module.get_struct(name)?;
+                let class = module.get_class(name)?;
                 class.size(module)
             }
         }

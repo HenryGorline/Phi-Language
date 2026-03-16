@@ -1,6 +1,5 @@
 [workspace]
 members = [
     "src/phic-compiler",
-    "src/phic-ir",
-    "src/phip"
+    "src/phic-ir"
 ]

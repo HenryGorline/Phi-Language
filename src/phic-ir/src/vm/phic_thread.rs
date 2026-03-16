@@ -58,18 +58,18 @@ impl <'a>PhiCThread<'a> {
         }
 
     }
-    pub fn get_var(&self, name: String) -> Result<PhiCIRVar, PhiCVMError> {
+    pub fn get_var(&self, name: &str) -> Result<PhiCIRVar, PhiCVMError> {
         for var_map in self.vars.iter().rev() {
-            if var_map.contains_key(&name) {
-                return Ok(var_map.get(&name).unwrap().clone());
+            if var_map.contains_key(name) {
+                return Ok(var_map.get(name).unwrap().clone());
             }
         }
         Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
     }
-    pub fn get_var_mut(&mut self, name: String) -> Result<&mut PhiCIRVar, PhiCVMError> {
+    pub fn get_var_mut(&mut self, name: &str) -> Result<&mut PhiCIRVar, PhiCVMError> {
         for var_map in self.vars.iter_mut().rev() {
-            if var_map.contains_key(&name) {
-                return Ok(var_map.get_mut(&name).unwrap());
+            if var_map.contains_key(name) {
+                return Ok(var_map.get_mut(name).unwrap());
             }
         }
         Err(PhiCVMError::InvalidIdentifier(format!("Variable '{}' not found",name)))
@@ -78,16 +78,16 @@ impl <'a>PhiCThread<'a> {
         &mut self,
         vm: &PhiCVM,
         jit:&mut JITModule,
-        name: String,
+        name: &str,
     ) -> Result<PhiCIRFuncCall, PhiCVMError> {
-        if let Some(cached_reference) = self.func_refs.get(&name) {
+        if let Some(cached_reference) = self.func_refs.get(name) {
             Ok(cached_reference.clone())
         } else {
-            let func = vm.peek_module()?.functions.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
-            let id = vm.peek_module()?.function_ids.get(&name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
+            let func = vm.peek_module()?.functions.get(name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
+            let id = vm.peek_module()?.function_ids.get(name).ok_or(PhiCVMError::InvalidIdentifier(format!("Function '{}' not found",name)))?;
             let reference = jit.declare_func_in_func(*id, self.builder.func);
             let call = PhiCIRFuncCall::new(reference,func.parameters.clone(),func.return_types.clone());
-            self.func_refs.insert(name, call.clone());
+            self.func_refs.insert(name.to_string(), call.clone());
             Ok(call)
         }
     }

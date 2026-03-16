@@ -74,7 +74,6 @@ impl PhiCLexer {
             "for" => PhiCToken::new(PhiCTokenType::For, None),
             "new" => PhiCToken::new(PhiCTokenType::New, None),
             "ref" => PhiCToken::new(PhiCTokenType::Ref, None),
-            "struct" => PhiCToken::new(PhiCTokenType::Struct, None),
             "class" => PhiCToken::new(PhiCTokenType::Class, None),
             "get" => PhiCToken::new(PhiCTokenType::Get, None),
             "set" => PhiCToken::new(PhiCTokenType::Set, None),

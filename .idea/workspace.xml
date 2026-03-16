@@ -5,23 +5,44 @@
   </component>
   <component name="CargoProjects">
     <cargoProject FILE="$PROJECT_DIR$/Cargo.toml">
-      <package file="$PROJECT_DIR$/src/phic">
-        <feature name="default" enabled="true" />
-      </package>
       <package file="$PROJECT_DIR$/src/phic-compiler">
         <feature name="default" enabled="true" />
       </package>
       <package file="$PROJECT_DIR$/src/phic-ir">
         <feature name="default" enabled="true" />
       </package>
-      <package file="$PROJECT_DIR$/src/phip">
-        <feature name="default" enabled="true" />
-      </package>
     </cargoProject>
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
+      <change afterPath="$PROJECT_DIR$/debug_parser.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_impl.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Test.phi" beforeDir="false" afterPath="$PROJECT_DIR$/Test.phi" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_struct.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_value.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_value.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/Cargo.lock" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/Cargo.toml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/main.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/project/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/project/project.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phip/src/project/projects.rs" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -145,7 +166,7 @@
       <command value="cargo clean" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run phic-ir">
+  <component name="RunManager" selected="Cargo.Run phic-compiler">
     <configuration name="Run phic-ast" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
       <option name="command" value="run --package phic-ast --bin phic-ast" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
@@ -241,8 +262,8 @@
     </list>
     <recent_temporary>
       <list>
-        <item itemvalue="Cargo.Run phic-ir" />
         <item itemvalue="Cargo.Run phic-compiler" />
+        <item itemvalue="Cargo.Run phic-ir" />
         <item itemvalue="Cargo.clean" />
         <item itemvalue="Cargo.Run phic-frontend" />
         <item itemvalue="Cargo.Run phic-ast" />
@@ -391,6 +412,14 @@
       <workItem from="1773087182722" duration="1389000" />
       <workItem from="1773095208905" duration="549000" />
       <workItem from="1773176018255" duration="127000" />
+      <workItem from="1773275230829" duration="2255000" />
+      <workItem from="1773345249224" duration="52000" />
+      <workItem from="1773540163664" duration="74000" />
+      <workItem from="1773540295442" duration="1477000" />
+      <workItem from="1773607650773" duration="605000" />
+      <workItem from="1773613947114" duration="661000" />
+      <workItem from="1773622961560" duration="296000" />
+      <workItem from="1773623406259" duration="145000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />

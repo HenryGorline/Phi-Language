@@ -216,7 +216,7 @@ impl PhiCInstruction {
                 }
             },
             PhiCInstruction::Get(name, operands) => {
-                let var = thread.get_var(name.clone())?;
+                let var = thread.get_var(&name)?;
                 if let Some(false) = var.mutability {
                     return Err(PhiCVMError::InvalidState(format!(
                         "Variable '{}' is unassigned",
@@ -250,7 +250,7 @@ impl PhiCInstruction {
                 }
             }
             PhiCInstruction::Set(name) => {
-                let var = thread.get_var(name.clone())?;
+                let var = thread.get_var(&name)?;
                 if var.slot.is_none() {
                     return Err(PhiCVMError::InvalidIdentifier(format!(
                         "Variable '{}' is uninitialized",
@@ -278,7 +278,7 @@ impl PhiCInstruction {
                             .builder
                             .ins()
                             .store(MemFlags::new(), value.value, ptr, 0);
-                        let var = thread.get_var_mut(name.clone())?;
+                        let var = thread.get_var_mut(&name)?;
                         var.mutability = Some(true);
                     }
                     _ => {
@@ -293,13 +293,13 @@ impl PhiCInstruction {
                             .builder
                             .ins()
                             .stack_store(value.value, var.slot.unwrap(), 0);
-                        let var = thread.get_var_mut(name.clone())?;
+                        let var = thread.get_var_mut(&name)?;
                         var.mutability = Some(true);
                     }
                 }
             }
             PhiCInstruction::Val(name) => {
-                let value = PhiCIRValue::from_var(thread, name.clone())?;
+                let value = PhiCIRValue::from_var(thread, &name)?;
                 thread.stack.push(value);
             }
 
@@ -525,9 +525,10 @@ impl PhiCInstruction {
             }
             PhiCInstruction::New(operands) => match operands {
                 PhiCNewOperands::Typed(type_decl, length) => {
+                    let layout_size = type_decl.layout().size(vm)?;
                     let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
                         StackSlotKind::ExplicitSlot,
-                        type_decl.layout().size(vm)? * *length as u32,
+                        layout_size * *length as u32,
                         1,
                     ));
                     let addr = thread.builder.ins().stack_addr(I64, slot, 0);
@@ -565,9 +566,10 @@ impl PhiCInstruction {
                             )));
                         }
                     }
+                    let layout_size = type_decl.layout().size(vm)?;
                     let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
                         StackSlotKind::ExplicitSlot,
-                        type_decl.layout().size(vm)? * values.len() as u32,
+                        layout_size * values.len() as u32,
                         1,
                     ));
                     for (i, value) in values.iter().rev().enumerate() {
@@ -599,9 +601,10 @@ impl PhiCInstruction {
                             )));
                         }
                     }
+                    let layout_size = type_decl.layout().size(vm)?;
                     let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
                         StackSlotKind::ExplicitSlot,
-                        type_decl.layout().size(vm)? * values.len() as u32,
+                        layout_size * values.len() as u32,
                         1,
                     ));
                     for (i, value) in values.iter().rev().enumerate() {
@@ -633,9 +636,10 @@ impl PhiCInstruction {
                             )));
                         }
                     }
+                    let layout_size = type_decl.layout().size(vm)?;
                     let array_slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
                         StackSlotKind::ExplicitSlot,
-                        type_decl.layout().size(vm)? * values.len() as u32,
+                        layout_size * values.len() as u32,
                         1,
                     ));
                     for (i, value) in values.iter().rev().enumerate() {
@@ -712,7 +716,7 @@ impl PhiCInstruction {
             }
             PhiCInstruction::Call(name) => {
                 if !vm.externs.contains_key(name) {
-                    let reference = thread.get_func_call(vm, jit, name.clone())?;
+                    let reference = thread.get_func_call(vm, jit, &name)?;
                     let mut values = vec![];
                     for (value, param) in thread.stack.values.iter().zip(reference.params.iter()) {
                         if !param.1.is(&value.type_decl) {
@@ -775,7 +779,7 @@ impl PhiCInstruction {
                 let value = thread.stack.pop()?;
                 match value.type_decl.clone() {
                     PhiCIRType::Class(class_name) => {
-                        let class = vm.get_struct(&class_name)?;
+                        let class = vm.get_class(&class_name)?;
                         let method =
                             vm.get_function(&format!("{}.{}", class.name, name.clone()))?;
                         if class.class.functions.get(name).unwrap().0 == PhiCAccess::Private {
@@ -794,7 +798,7 @@ impl PhiCInstruction {
                                 }
                             }
                         }
-                        let reference = thread.get_func_call(vm, jit, method.name)?;
+                        let reference = thread.get_func_call(vm, jit, &method.name)?;
                         let mut values = vec![value.value];
                         for (value, param) in
                             thread.stack.values.iter().zip(reference.params.iter())
@@ -830,7 +834,7 @@ impl PhiCInstruction {
                 }
             }
             PhiCInstruction::Instant(name) => {
-                let class = vm.get_struct(name)?;
+                let class = vm.get_class(name)?;
                 let slot = thread.builder.create_sized_stack_slot(StackSlotData::new(
                     StackSlotKind::ExplicitSlot,
                     class.size(vm)?,
@@ -845,7 +849,7 @@ impl PhiCInstruction {
                 let value = thread.stack.pop()?;
                 match value.type_decl.clone() {
                     PhiCIRType::Class(name) => {
-                        let class = vm.get_struct(&name)?;
+                        let class = vm.get_class(&name)?;
                         if class.class.property_decls.contains_key(field_name) {
                             if class.class.property_decls.get(field_name).unwrap().0
                                 == PhiCAccess::Private
@@ -866,7 +870,7 @@ impl PhiCInstruction {
                                 }
                             }
                             let getter = vm.get_function(&format!("{}.Get", field_name))?;
-                            let reference = thread.get_func_call(vm, jit, getter.name.clone())?;
+                            let reference = thread.get_func_call(vm, jit, &getter.name)?;
                             let call = thread
                                 .builder
                                 .ins()
@@ -906,7 +910,7 @@ impl PhiCInstruction {
                 let value = thread.stack.pop()?;
                 match obj.type_decl.clone() {
                     PhiCIRType::Class(name) => {
-                        let class = vm.get_struct(&name)?;
+                        let class = vm.get_class(&name)?;
                         if class.class.property_decls.contains_key(field_name) {
                             if class.class.property_decls.get(field_name).unwrap().0
                                 == PhiCAccess::Private
@@ -928,7 +932,7 @@ impl PhiCInstruction {
                             }
                             let setter = vm.get_function(&format!("{}.Set", field_name))?;
 
-                            let reference = thread.get_func_call(vm, jit, setter.name.clone())?;
+                            let reference = thread.get_func_call(vm, jit, &setter.name)?;
                             let call = thread
                                 .builder
                                 .ins()

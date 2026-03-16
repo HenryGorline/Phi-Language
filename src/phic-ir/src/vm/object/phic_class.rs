@@ -2,133 +2,55 @@ use cranelift_jit::JITModule;
 use indexmap::IndexMap;
 
 use crate::vm::object::phic_access::PhiCAccess;
-use crate::vm::object::phic_struct::{PhiCIRStruct};
-use crate::vm::phic_thread::PhiCThreadContext;
+use crate::vm::object::phic_impl::{PhiCIRImpl};
 use crate::vm::{
-    func::{phic_func::PhiCIRFunc, phic_property_decl::PhiCIRPropertyDecl},
-    phic_instruction::{PhiCAccessOperands, PhiCInstruction, PhiCVarOperands},
-    phic_segment::PhiCSegment,
-    phic_vm::PhiCVM,
-    phic_vm_error::PhiCVMError,
+    phic_vm::PhiCVM, phic_vm_error::PhiCVMError,
     types::phic_type::PhiCIRType,
 };
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PhiCIRClass {
-    pub functions: IndexMap<String, (PhiCAccess, PhiCIRFunc)>,
-    pub property_decls: IndexMap<String, (PhiCAccess, PhiCIRPropertyDecl)>,
+    pub name: String,
+    pub properties: IndexMap<String, (PhiCAccess, PhiCIRType)>,
+    pub class: PhiCIRImpl,
 }
 impl PhiCIRClass {
     pub fn new(
-        functions: IndexMap<String, (PhiCAccess, PhiCIRFunc)>,
-        property_decls: IndexMap<String, (PhiCAccess, PhiCIRPropertyDecl)>,
+        name: String,
+        properties: IndexMap<String, (PhiCAccess, PhiCIRType)>,
+        class: PhiCIRImpl,
     ) -> Self {
         PhiCIRClass {
-            functions,
-            property_decls,
+            name,
+            properties,
+            class,
         }
     }
-    pub fn setup(
-        &self,
-        record: &PhiCIRStruct,
-        module: &mut PhiCVM,
-        jit: &mut JITModule,
-    ) -> Result<(), PhiCVMError> {
-        let mut segment = PhiCSegment::new(vec![
-            PhiCInstruction::Instant(record.name.clone()),
-            PhiCInstruction::Var(record.name.clone(), PhiCVarOperands::Untyped(false)),
-        ]);
-        for property in &record.properties {
-            segment.insert(PhiCInstruction::Get(
-                property.0.clone(),
-                PhiCAccessOperands::Load,
-            ));
-            segment.insert(PhiCInstruction::Get(
-                record.name.clone(),
-                PhiCAccessOperands::Load,
-            ));
-            segment.insert(PhiCInstruction::SetProperty(property.0.clone()));
+    pub fn size(&self, module: &PhiCVM) -> Result<u32, PhiCVMError> {
+        let mut size = 0;
+        for property in &self.properties {
+            size += property.1.1.layout().size(module)?;
         }
-        segment.insert(PhiCInstruction::Get(
-            record.name.clone(),
-            PhiCAccessOperands::Load,
-        ));
-        segment.insert(PhiCInstruction::Return);
-        let constructor = PhiCIRFunc::new(
-            record.name.clone(),
-            record
-                .properties
-                .iter()
-                .map(|(name, property)| (name.clone(), property.1.clone()))
-                .collect(),
-            vec![PhiCIRType::Class(record.name.clone())],
-            segment,
-        );
-        module.declare_function(
-            jit,
-            record.name.clone(),
-            constructor.parameters,
-            constructor.return_types,
-            constructor.segment,
-                PhiCThreadContext::Class(record.name.clone()),
-        )?;
-        for property in &self.property_decls {
-            let getter_name = format!("{}.Get", property.0);
-            let func = PhiCIRFunc::new(
-                getter_name.clone(),
-                IndexMap::from([(String::from("this"), PhiCIRType::Class(record.name.clone()))]),
-                vec![property.1.1.type_decl.clone()],
-                property.1.1.getter.clone(),
-            );
-            module.declare_function(
-                jit,
-                getter_name,
-                func.parameters,
-                func.return_types,
-                func.segment,
-                PhiCThreadContext::Class(record.name.clone()),
-            )?;
-            let setter_name = format!("{}.Set", property.0);
-            let func = PhiCIRFunc::new(
-                setter_name.clone(),
-                IndexMap::from([
-                    (String::from("this"), PhiCIRType::Class(record.name.clone())),
-                    (String::from("value"), property.1.1.type_decl.clone()),
-                ]),
-                vec![PhiCIRType::Void],
-                property.1.1.setter.clone(),
-            );
-            module.declare_function(
-                jit,
-                setter_name,
-                func.parameters,
-                func.return_types,
-                func.segment,
-                PhiCThreadContext::Class(record.name.clone()),
-            )?;
-        }
-        for (name, func) in &self.functions {
-            let method_name = format!("{}.{}", record.name, name);
-            let mut func = func.clone();
-            func.1.name = method_name.clone();
-            let mut new_params = IndexMap::new();
-            new_params.insert(String::from("this"), PhiCIRType::Class(record.name.clone()));
-            new_params.extend(
-                func.1.parameters
-                    .iter()
-                    .map(|(name, type_)| (name.clone(), type_.clone())),
-            );
-            func.1.parameters = new_params;
-            module.declare_function(
-                jit,
-                method_name,
-                func.1.parameters,
-                func.1.return_types,
-                func.1.segment,
-                PhiCThreadContext::Class(record.name.clone()),
-            )?;
-            println!("{:?}", module.modules.last().unwrap().functions);
-        }
+        Ok(size)
+    }
+    pub fn setup(&self, jit: &mut JITModule, vm: &mut PhiCVM) -> Result<(), PhiCVMError> {
+        self.class.setup(self, vm, jit)?;
         Ok(())
+    }
+    pub fn offset(
+        &self,
+        vm: &PhiCVM,
+        property_name: String,
+    ) -> Result<(PhiCIRType, u32), PhiCVMError> {
+        let mut offset = 0;
+        for property in &self.properties {
+            if *property.0 == property_name {
+                return Ok((property.1.1.clone(), offset));
+            }
+            offset += property.1.1.layout().size(vm)?;
+        }
+        Err(PhiCVMError::InvalidIdentifier(
+            format!("Property '{}' not found in class '{}'", property_name, self.name),
+        ))
     }
 }

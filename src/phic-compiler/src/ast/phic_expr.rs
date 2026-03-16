@@ -55,39 +55,39 @@ impl PhiCExpr{
             PhiCExpr::Int16(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int16(*i as i16))),
             PhiCExpr::Int32(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int32(*i as i32))),
             PhiCExpr::Int64(i) => segment.instructions.push(PhiCInstruction::Push(PhiCPushOperands::Int64(*i))),
-            PhiCExpr::Qualifier(name) => segment.instructions.push(PhiCInstruction::Get(name.clone(),PhiCAccessOperands::Load)),
-            PhiCExpr::RefQualifier(name) => segment.instructions.push(PhiCInstruction::Get(name.clone(),PhiCAccessOperands::Addr)),
+            PhiCExpr::Qualifier(name) => segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Load)),
+            PhiCExpr::RefQualifier(name) => segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Addr)),
             PhiCExpr::DeRefQualifier(name) => {
-                segment.instructions.push(PhiCInstruction::Get(name.clone(),PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Load));
                 segment.instructions.push(PhiCInstruction::LoadPtr);
             },
             PhiCExpr::SpanQualifier(expr,name) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Get(name.clone(),PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Load));
                 segment.instructions.push(PhiCInstruction::LoadArray(PhiCAccessOperands::Load));
             }
             PhiCExpr::Call(name,args) => {
                 for arg in args {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::Call(name.clone()));
+                segment.instructions.push(PhiCInstruction::Call(name.to_string()));
             }
             PhiCExpr::CallVirtual(name,method,args) => {
                 for arg in args {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::Get(name.clone(),PhiCAccessOperands::Load));
-                segment.instructions.push(PhiCInstruction::CallVirtual(method.clone()));
+                segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::CallVirtual(method.to_string()));
             }
             PhiCExpr::Instant(name,args) => {
                 for arg in args {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::Instant(name.clone()));
+                segment.instructions.push(PhiCInstruction::Instant(name.to_string()));
             }
             PhiCExpr::ObjectQualifier(name, field) => {
-                segment.instructions.push(PhiCInstruction::Get(name.clone(),PhiCAccessOperands::Load));
-                segment.instructions.push(PhiCInstruction::GetProperty(field.clone()));
+                segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Load));
+                segment.instructions.push(PhiCInstruction::GetProperty(field.to_string()));
             }
             PhiCExpr::New(type_decl) => {
                 segment.instructions.push(PhiCInstruction::New(PhiCNewOperands::Typed(type_decl.clone(),1)));

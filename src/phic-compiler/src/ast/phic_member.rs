@@ -1,5 +1,5 @@
 use phic_ir::{cranelift_jit::JITModule, indexmap::IndexMap, vm::{func::{phic_func::PhiCIRFunc, phic_property_decl::PhiCIRPropertyDecl}, object::phic_access::PhiCAccess, phic_thread::PhiCThreadContext, types::phic_type::PhiCIRType}};
-use phic_ir::vm::object::phic_class::PhiCIRClass;
+use phic_ir::vm::object::phic_impl::PhiCIRImpl;
 use phic_ir::vm::phic_vm::PhiCVM;
 use crate::{ast::{phic_block::PhiCBlock}, phic_error::PhiCError};
 
@@ -11,7 +11,7 @@ pub struct PhiCVMNode {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCMember {
     Function(String, IndexMap<String, PhiCIRType>, PhiCIRType, PhiCBlock),
-    Struct(String, IndexMap<String, (PhiCAccess, PhiCIRType)>,Vec<PhiCClassMember>),
+    Class(String, IndexMap<String, (PhiCAccess, PhiCIRType)>,Vec<PhiCClassMember>),
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCClassMember{
@@ -33,7 +33,7 @@ impl PhiCVMNode {
                     let segment = block.compile().map_err(|e|PhiCError::AST(e))?;
                     vm.declare_function(jit,name.clone(),parameters.clone(),vec![return_type.clone()],segment,PhiCThreadContext::Global).map_err(|e|PhiCError::VM(e))?;
                 }
-                PhiCMember::Struct(name,properties,implementations) => {
+                PhiCMember::Class(name,properties,implementations) => {
                     let mut functions = IndexMap::new();
                     let mut explicit_properties = IndexMap::new();
                     for member in implementations.iter() {
@@ -48,7 +48,7 @@ impl PhiCVMNode {
                         }
                     }
                     
-                    vm.declare_struct(jit, name.clone(), properties.clone(), PhiCIRClass::new(functions,explicit_properties)).map_err(|e|PhiCError::VM(e))?;
+                    vm.declare_class(jit, name.clone(), properties.clone(), PhiCIRImpl::new(functions,explicit_properties)).map_err(|e|PhiCError::VM(e))?;
                 }
             }
         }

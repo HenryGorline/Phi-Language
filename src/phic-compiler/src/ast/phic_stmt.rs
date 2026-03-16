@@ -29,21 +29,21 @@ pub enum PhiCStmt {
     ),
 }
 impl PhiCStmt {
-    pub fn compile_var_decl(&self, segment: &mut PhiCSegment, name: String, expr: &PhiCExpr) -> Result<(), PhiCASTError> {
+    pub fn compile_var_decl(&self, segment: &mut PhiCSegment, name: &str, expr: &PhiCExpr) -> Result<(), PhiCASTError> {
         match expr {
             PhiCExpr::Qualifier(other_name) => {
                 segment
                     .instructions
-                    .push(PhiCInstruction::Val(other_name.clone()));
+                    .push(PhiCInstruction::Val(other_name.to_string()));
                 segment
                     .instructions
-                    .push(PhiCInstruction::Var(name, PhiCVarOperands::Valued));
+                    .push(PhiCInstruction::Var(name.to_string(), PhiCVarOperands::Valued));
             }
             _ => {
                 expr.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Var(name, PhiCVarOperands::Untyped(true)));
+                    .push(PhiCInstruction::Var(name.to_string(), PhiCVarOperands::Untyped(true)));
             }
         }
         Ok(())
@@ -51,23 +51,23 @@ impl PhiCStmt {
     pub fn compile(&self, segment: &mut PhiCSegment) -> Result<(), PhiCASTError> {
         match self {
             PhiCStmt::VarDecl(name, expr) => {
-                self.compile_var_decl(segment, name.clone(), expr)?;
+                self.compile_var_decl(segment, name, expr)?;
             }
             PhiCStmt::ValDecl(name, expr) => {
                 expr.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Var(name.clone(), PhiCVarOperands::Untyped(false)));
+                    .push(PhiCInstruction::Var(name.to_string(), PhiCVarOperands::Untyped(false)));
             }
             PhiCStmt::Assign(name, expr) => {
                 expr.compile(segment)?;
-                segment.instructions.push(PhiCInstruction::Set(name.clone()));
+                segment.instructions.push(PhiCInstruction::Set(name.to_string()));
             }
             PhiCStmt::DeRefAssign(name, expr) => {
                 expr.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Get(name.clone(), PhiCAccessOperands::Load));
+                    .push(PhiCInstruction::Get(name.to_string(), PhiCAccessOperands::Load));
                 segment.instructions.push(PhiCInstruction::StorePtr);
             }
             PhiCStmt::SpanAssign(name, expr, value) => {
@@ -75,17 +75,17 @@ impl PhiCStmt {
                 value.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Get(name.clone(), PhiCAccessOperands::Load));
+                    .push(PhiCInstruction::Get(name.to_string(), PhiCAccessOperands::Load));
                 segment.instructions.push(PhiCInstruction::StoreArray);
             }
             PhiCStmt::ObjectAssign(name, field, expr) => {
                 expr.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Get(name.clone(), PhiCAccessOperands::Load));
+                    .push(PhiCInstruction::Get(name.to_string(), PhiCAccessOperands::Load));
                 segment
                     .instructions
-                    .push(PhiCInstruction::SetProperty(field.clone()));
+                    .push(PhiCInstruction::SetProperty(field.to_string()));
             }
             PhiCStmt::Return(expr) => {
                 if let Some(expr) = expr {
@@ -104,66 +104,64 @@ impl PhiCStmt {
                 cond.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Branch(String::from("then"), String::from("else")));
-                segment.instructions.push(PhiCInstruction::Label(String::from("then")));
+                    .push(PhiCInstruction::Branch("then".to_string(), "else".to_string()));
+                segment.instructions.push(PhiCInstruction::Label("then".to_string()));
                 segment.instructions.push(PhiCInstruction::NextScope);
-                let then_block = PhiCBlock::new(then_block.clone());
-                for stmt in then_block.statements.clone() {
+                for stmt in then_block {
                     stmt.compile(segment)?;
                 }
+                let then_block = PhiCBlock::new(then_block.to_vec());
                 if !then_block.is_terminated() {
-                    segment.instructions.push(PhiCInstruction::Jump(String::from("end")));
+                    segment.instructions.push(PhiCInstruction::Jump("end".to_string()));
                 }
                 segment.instructions.push(PhiCInstruction::PrevScope);
-                segment.instructions.push(PhiCInstruction::Label(String::from("else")));
+                segment.instructions.push(PhiCInstruction::Label("else".to_string()));
                 segment.instructions.push(PhiCInstruction::NextScope);
                 if let Some(else_block) = else_block {
-                    let else_block = PhiCBlock::new(else_block.clone());
-                    for stmt in else_block.statements.clone() {
+                    for stmt in else_block {
                         stmt.compile(segment)?;
                     }
+                    let else_block = PhiCBlock::new(else_block.to_vec());
                     if !else_block.is_terminated() {
-                        segment.instructions.push(PhiCInstruction::Jump(String::from("end")));
+                        segment.instructions.push(PhiCInstruction::Jump("end".to_string()));
                     }
                 }
                 segment.instructions.push(PhiCInstruction::PrevScope);
                 segment.instructions.push(PhiCInstruction::PrevScope);
-                segment.instructions.push(PhiCInstruction::Label(String::from("end")));
+                segment.instructions.push(PhiCInstruction::Label("end".to_string()));
             }
             PhiCStmt::For(init, cond, update, block) => {
+                segment
+                    .instructions
+                    .push(PhiCInstruction::Jump("loopStart".to_string()));
                 segment.instructions.push(PhiCInstruction::NextScope);
                 if let Some(stmt) = init {
                     stmt.compile(segment)?;
                 }
                 segment
                     .instructions
-                    .push(PhiCInstruction::Jump(String::from("loopStart")));
-                segment
-                    .instructions
-                    .push(PhiCInstruction::Label(String::from("loopStart")));
+                    .push(PhiCInstruction::Label("loopStart".to_string()));
                 cond.compile(segment)?;
                 segment
                     .instructions
-                    .push(PhiCInstruction::Branch(String::from("loopBody"), String::from("loopEnd")));
+                    .push(PhiCInstruction::Branch("loopBody".to_string(), "loopEnd".to_string()));
                 segment
                     .instructions
-                    .push(PhiCInstruction::Label(String::from("loopBody")));
-                segment.instructions.push(PhiCInstruction::NextScope);
-                let block = PhiCBlock::new(block.clone());
-                for stmt in block.statements.clone() {
+                    .push(PhiCInstruction::Label("loopBody".to_string()));
+                for stmt in block {
                     stmt.compile(segment)?;
                 }
+                let block = PhiCBlock::new(block.to_vec());
                 if let Some(update) = update {
                     update.compile(segment)?;
                 }
                 if !block.is_terminated() {
                     segment
                         .instructions
-                        .push(PhiCInstruction::Jump(String::from("loopStart")));
+                        .push(PhiCInstruction::Jump("loopStart".to_string()));
                 }
                 segment.instructions.push(PhiCInstruction::PrevScope);
-                segment.instructions.push(PhiCInstruction::PrevScope);
-                segment.instructions.push(PhiCInstruction::Label(String::from("loopEnd")));
+                segment.instructions.push(PhiCInstruction::Label("loopEnd".to_string()));
             }
         }
         Ok(())
