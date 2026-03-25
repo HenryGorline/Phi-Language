@@ -6,7 +6,8 @@ use crate::vm::func::phic_parameter::PhiCIRParameter;
 use crate::vm::mem::phic_heap::PhiCHeap;
 use crate::vm::object::phic_class::PhiCIRClass;
 use crate::vm::object::phic_impl::PhiCIRImpl;
-use crate::vm::phic_functions::{phi_in_bounds, phi_print};
+use crate::vm::object::phic_interface::{PhiCIRInterface, PhiCIRInterfaceFunc};
+use crate::vm::phic_functions::{phi_alloc, phi_dealloc, phi_in_bounds, phi_print};
 use crate::vm::phic_instruction::{PhiCInstruction, PhiCPushOperands, PhiCVarOperands};
 use crate::vm::phic_module::PhiCIRModule;
 use crate::vm::phic_segment::PhiCSegment;
@@ -31,7 +32,10 @@ pub fn phi_jit(vm: &PhiCVM) -> JITModule {
         .finish(settings::Flags::new(flag_builder))
         .unwrap();
     let mut builder = JITBuilder::with_isa(isa, default_libcall_names());
+    builder.symbol("phi_alloc", phi_alloc as *const u8);
+    builder.symbol("phi_dealloc", phi_dealloc as *const u8);
     builder.symbol("phi_in_bounds", phi_in_bounds as *const u8);
+
     for external in vm.externs.values() {
         builder.symbol(&external.name, external.ptr);
     }
@@ -141,8 +145,6 @@ impl PhiCVM {
 
         thread.compile(self, jit)?;
 
-        println!("{:?}", ctx.func.display().to_string());
-
         jit.define_function(id, &mut ctx).unwrap();
 
         self.peek_module_mut()?
@@ -165,6 +167,18 @@ impl PhiCVM {
             .classes
             .insert(identifier, record.clone());
         record.setup(jit, self)?;
+        Ok(())
+    }
+    pub fn declare_interface(
+        &mut self,
+        _jit: &mut JITModule,
+        identifier: String,
+        functions: IndexMap<String, PhiCIRInterfaceFunc>,
+    ) -> Result<(), PhiCVMError> {
+        let interface = PhiCIRInterface::new(identifier.clone(), functions);
+        self.peek_module_mut()?
+            .interfaces
+            .insert(identifier, interface);
         Ok(())
     }
     pub fn get_extern_function(&self, name: &str) -> Result<PhiCIRExternFunc, PhiCVMError> {
@@ -195,5 +209,35 @@ impl PhiCVM {
                 "Record '{}' not found",
                 name
             )))
+    }
+    pub fn class_implements_interface(&self, class_name: &str, interface_name: &str) -> Result<bool, PhiCVMError> {
+        let class = self.get_class(class_name)?;
+        let interface = self.peek_module()?.interfaces.get(interface_name)
+            .ok_or(PhiCVMError::InvalidIdentifier(format!(
+                "Interface '{}' not found", 
+                interface_name
+            )))?;
+        for (method_name, interface_func) in &interface.functions {
+            if let Some(class_func) = class.class.functions.get(method_name) {
+                if class_func.parameters.len() != interface_func.parameters.len() {
+                    return Ok(false);
+                }
+                for (param_name, class_param) in &class_func.parameters {
+                    if let Some(interface_param) = interface_func.parameters.get(param_name) {
+                        if class_param.type_decl != interface_param.type_decl {
+                            return Ok(false);
+                        }
+                    } else {
+                        return Ok(false);
+                    }
+                }
+                if class_func.return_types != interface_func.return_types {
+                    return Ok(false);
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 }

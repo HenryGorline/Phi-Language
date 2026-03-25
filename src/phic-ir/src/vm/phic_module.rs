@@ -1,6 +1,7 @@
 
 use cranelift_module::FuncId;
 use indexmap::IndexMap;
+use crate::vm::object::phic_interface::PhiCIRInterface;
 use crate::vm::{func::phic_func::PhiCIRFunc};
 use crate::vm::object::phic_class::PhiCIRClass;
 
@@ -11,6 +12,7 @@ pub struct PhiCIRModule {
     pub function_ids: IndexMap<String, FuncId>,
     
     pub classes: IndexMap<String, PhiCIRClass>,
+    pub interfaces: IndexMap<String, PhiCIRInterface>
 }
 impl  PhiCIRModule {
     pub fn new(name: String) -> Self {
@@ -19,6 +21,7 @@ impl  PhiCIRModule {
             functions: IndexMap::new(),
             function_ids: IndexMap::new(),
             classes: IndexMap::new(),
+            interfaces: IndexMap::new()
         }
     }
     pub fn of(name: String, functions: IndexMap<String, PhiCIRFunc>, classes: IndexMap<String, PhiCIRClass>) -> Self {
@@ -27,6 +30,7 @@ impl  PhiCIRModule {
             functions,
             function_ids: IndexMap::new(),
             classes,
+            interfaces: IndexMap::new(),
         }
     }
 }

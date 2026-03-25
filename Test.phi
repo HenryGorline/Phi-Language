@@ -1,13 +1,15 @@
 module X;
 
-class Holder(int64 x){
-    fun Increment() int64 {
-        this.x = this.x + 1;
-        return 0;
-    }
-}
 fun Main() int64 {
-    val holder = Holder(0);
-    holder.x = 1;
-    return 0;
+    var flag = 0;
+    var x = 10;
+    switch x {
+        case(is 1, is 2){
+            flag = 1;
+        }
+        case(is 3){
+            flag = 2;
+        }
+    }
+    return flag;
 }

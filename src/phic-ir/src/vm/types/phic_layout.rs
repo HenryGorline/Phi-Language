@@ -16,14 +16,11 @@ impl PhiCIRLayout{
             PhiCIRLayout::Object(_) => I64
         }
     }
-    pub fn size(&self,module:&PhiCVM) -> Result<u32,PhiCVMError>{
+    pub fn size(&self) -> u32{
         match self {
-            PhiCIRLayout::Value(t) => Ok(t.bytes()),
-            PhiCIRLayout::Ref => Ok(8),
-            PhiCIRLayout::Object(name) => {
-                let class = module.get_class(name)?;
-                class.size(module)
-            }
+            PhiCIRLayout::Value(t) => t.bytes(),
+            PhiCIRLayout::Ref => 8,
+            PhiCIRLayout::Object(name) => 8
         }
     }
 }

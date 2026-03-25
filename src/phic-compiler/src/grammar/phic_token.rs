@@ -39,6 +39,7 @@ pub enum PhiCTokenType{
     Not,
 
     Void,
+    Unknown,
     Bool,
     Char,
     Float32,
@@ -65,15 +66,17 @@ pub enum PhiCTokenType{
     Return,
     If,
     Assert,
+    Switch,
+    Case,
+    Is,
     Else,
     For,
-
+    As,
+    
     New,
     Ref,
     Class,
-
-    Public,
-    Private,
+    Interface,
     Get,
     Set
 }

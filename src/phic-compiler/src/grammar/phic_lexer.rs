@@ -56,6 +56,8 @@ impl PhiCLexer {
         let value = &self.input[start..self.position];
         match value {
             "void" => PhiCToken::new(PhiCTokenType::Void, None),
+            "unknown" => PhiCToken::new(PhiCTokenType::Unknown, None),
+
             "bool" => PhiCToken::new(PhiCTokenType::Bool, None),
             "char" => PhiCToken::new(PhiCTokenType::Char, None),
             "float32" => PhiCToken::new(PhiCTokenType::Float32, None),
@@ -78,14 +80,19 @@ impl PhiCLexer {
             "if" => PhiCToken::new(PhiCTokenType::If, None),
             "else" => PhiCToken::new(PhiCTokenType::Else, None),
             "assert" => PhiCToken::new(PhiCTokenType::Assert, None),
+            "switch" => PhiCToken::new(PhiCTokenType::Switch, None),
+            "case" => PhiCToken::new(PhiCTokenType::Case, None),
+            "is" => PhiCToken::new(PhiCTokenType::Is, None),
             "for" => PhiCToken::new(PhiCTokenType::For, None),
+            "as" => PhiCToken::new(PhiCTokenType::As, None),
             "new" => PhiCToken::new(PhiCTokenType::New, None),
             "ref" => PhiCToken::new(PhiCTokenType::Ref, None),
             "class" => PhiCToken::new(PhiCTokenType::Class, None),
+            "interf" => PhiCToken::new(PhiCTokenType::Interface, None),
             "get" => PhiCToken::new(PhiCTokenType::Get, None),
             "set" => PhiCToken::new(PhiCTokenType::Set, None),
-            "public" => PhiCToken::new(PhiCTokenType::Public, None),
-            "private" => PhiCToken::new(PhiCTokenType::Private, None),
+            "some" => PhiCToken::new(PhiCTokenType::Identifier, Some(String::from("some"))),
+            "none" => PhiCToken::new(PhiCTokenType::Identifier, Some(String::from("none"))),
             _ => PhiCToken::new(PhiCTokenType::Identifier, Some(String::from(value))),
         }
     }

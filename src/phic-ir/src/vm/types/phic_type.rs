@@ -1,10 +1,12 @@
 
 use cranelift::prelude::{FunctionBuilder, InstBuilder, types::{F32, F64, I8, I16, I32, I64}};
 use crate::vm::{phic_vm_error::PhiCVMError, types::{phic_layout::PhiCIRLayout, phic_value::PhiCIRValue}};
+use crate::vm::phic_vm::PhiCVM;
 
 #[derive(Clone,Debug,PartialEq,Hash)]
 pub enum PhiCIRType{
     Void,
+    Unknown,
     Bool,
     Char,
     Float32,
@@ -18,17 +20,20 @@ pub enum PhiCIRType{
     Bit32,
     Bit64,
 
+
     Ref(Box<PhiCIRType>,String),
     Ptr(Box<PhiCIRType>),
     Span(Box<PhiCIRType>),
     Array(Box<PhiCIRType>,u32),
     Slice(Box<PhiCIRType>),
-    Class(String)
+    Class(String),
+    Interface(String)
 }
 impl PhiCIRType{
     pub fn layout(&self) -> PhiCIRLayout{
         match self {
             PhiCIRType::Void => PhiCIRLayout::Value(I8),
+            PhiCIRType::Unknown => PhiCIRLayout::Ref,
             PhiCIRType::Bool => PhiCIRLayout::Value(I8),
             PhiCIRType::Char => PhiCIRLayout::Value(I16),
             PhiCIRType::Float32 => PhiCIRLayout::Value(F32),
@@ -46,13 +51,16 @@ impl PhiCIRType{
             PhiCIRType::Span(_) => PhiCIRLayout::Ref,
             PhiCIRType::Array(_,_) => PhiCIRLayout::Ref,
             PhiCIRType::Slice(_) => PhiCIRLayout::Ref,
-            PhiCIRType::Class(name) => PhiCIRLayout::Object(name.clone())
+            PhiCIRType::Class(name) => PhiCIRLayout::Object(name.clone()),
+            PhiCIRType::Interface(name) => PhiCIRLayout::Object(name.clone()),
+
 
         }
     }
     pub fn to_string(&self) -> String {
         match self {
             PhiCIRType::Void => "void".to_string(),
+            PhiCIRType::Unknown => "unknown".to_string(),
             PhiCIRType::Bool => "bool".to_string(),
             PhiCIRType::Char => "char".to_string(),
             PhiCIRType::Float32 => "float32".to_string(),
@@ -70,18 +78,23 @@ impl PhiCIRType{
             PhiCIRType::Span(t) => format!("[&]{}",t.to_string()),
             PhiCIRType::Array(t,size) => format!("[{};{}]",t.to_string(),size),
             PhiCIRType::Slice(t) => format!("[]{}",t.to_string()),
-            PhiCIRType::Class(name) => name.to_string()
+            PhiCIRType::Class(name) => name.to_string(),
+            PhiCIRType::Interface(name) => format!("interface {}",name),
         }
     }
     
-    pub fn is(&self, other:&PhiCIRType) -> bool{
+    pub fn is(&self,vm:&PhiCVM, other:&PhiCIRType) -> Result<bool,PhiCVMError>{
         match (self,other) {
-            (PhiCIRType::Array(left, left_index), PhiCIRType::Array(right, right_index)) => left.is(right) && left_index == right_index,
-            (PhiCIRType::Slice(left), PhiCIRType::Slice(right)) => left.is(right),
-            (PhiCIRType::Ptr(left), PhiCIRType::Ptr(right)) => left.is(right),
-            (PhiCIRType::Ref(left, _), PhiCIRType::Ref(right, _)) => left.is(right),
+            (PhiCIRType::Unknown,_) => Ok(true),
+            (PhiCIRType::Array(left, left_index), PhiCIRType::Array(right, right_index)) => Ok(left.is(vm, right)? && left_index == right_index),
+            (PhiCIRType::Slice(left), PhiCIRType::Slice(right)) => left.is(vm,right),
+            (PhiCIRType::Ptr(left), PhiCIRType::Ptr(right)) => left.is(vm,right),
+            (PhiCIRType::Ref(left, _), PhiCIRType::Ref(right, _)) => left.is(vm,right),
+            (PhiCIRType::Interface(interface_name), PhiCIRType::Class(class_name)) => vm.class_implements_interface(class_name, interface_name),
+            (PhiCIRType::Class(class_name), PhiCIRType::Interface(interface_name)) => vm.class_implements_interface(class_name, interface_name),
+            (PhiCIRType::Interface(left), PhiCIRType::Interface(right)) => Ok(left == right),
             _ =>{
-                self == other
+                Ok(self == other)
             }
         }
     }
@@ -110,7 +123,19 @@ impl PhiCIRType{
             _ => false
         }
     }
-    pub fn cast(&self, mut input_value:PhiCIRValue,builder:&mut FunctionBuilder) -> Result<PhiCIRValue,PhiCVMError>{
+    pub fn is_interface(&self) -> bool{
+        match self {
+            PhiCIRType::Interface(_) => true,
+            _ => false
+        }
+    }
+    pub fn is_class(&self) -> bool{
+        match self {
+            PhiCIRType::Class(_) => true,
+            _ => false
+        }
+    }
+    pub fn cast(&self, vm:&PhiCVM,mut input_value:PhiCIRValue,builder:&mut FunctionBuilder) -> Result<PhiCIRValue,PhiCVMError>{
         if self.is_int()&&input_value.type_decl.is_int(){
             let raw = self.layout().raw();
             let other_raw = input_value.type_decl.layout().raw();
@@ -162,7 +187,10 @@ impl PhiCIRType{
                 return Ok(input_value.clone())
             }
         }
-        else if self.is(&input_value.type_decl){
+        else if self.is(vm,&input_value.type_decl)?{
+            if self.is_interface() && input_value.type_decl.is_class() {
+                return Ok(PhiCIRValue::new(self.clone(), input_value.value))
+            }
             return Ok(input_value.clone())
         }
         else{

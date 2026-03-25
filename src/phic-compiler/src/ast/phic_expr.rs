@@ -23,6 +23,7 @@ pub enum PhiCExpr{
     CallVirtual(String,String,Vec<PhiCExpr>),
     ObjectQualifier(String,String),
     Instant(String,Vec<PhiCExpr>),
+    As(Box<PhiCExpr>,PhiCIRType),
     New(PhiCIRType),
     NewStore(Box<PhiCExpr>),
     NewArray(Vec<PhiCExpr>),
@@ -46,7 +47,7 @@ pub enum PhiCExpr{
     Xor(Box<PhiCExpr>,Box<PhiCExpr>),
     Shl(Box<PhiCExpr>,Box<PhiCExpr>),
     Shr(Box<PhiCExpr>,Box<PhiCExpr>),
-    Not(Box<PhiCExpr>),
+    Not(Box<PhiCExpr>)
 }
 impl PhiCExpr{
     pub fn compile(&self,segment:&mut PhiCSegment) -> Result<(),PhiCASTError>{
@@ -84,14 +85,17 @@ impl PhiCExpr{
                 for arg in args {
                     arg.compile(segment)?;
                 }
-                segment.instructions.push(PhiCInstruction::Get(name.to_string(),PhiCAccessOperands::Load));
-                segment.instructions.push(PhiCInstruction::CallVirtual(method.to_string()));
+                segment.instructions.push(PhiCInstruction::CallVirtual(name.to_string(),method.to_string()));
             }
             PhiCExpr::Instant(name,args) => {
                 for arg in args {
                     arg.compile(segment)?;
                 }
                 segment.instructions.push(PhiCInstruction::Instant(name.to_string()));
+            }
+            PhiCExpr::As(expr, type_decl) => {
+                expr.compile(segment)?; 
+                segment.instructions.push(PhiCInstruction::As(type_decl.clone()));
             }
             PhiCExpr::ObjectQualifier(name, field) => {
                 segment.instructions.push(PhiCInstruction::GetObject(name.to_string(),field.to_string()));

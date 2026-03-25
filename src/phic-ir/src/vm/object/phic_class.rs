@@ -26,12 +26,12 @@ impl PhiCIRClass {
             class,
         }
     }
-    pub fn size(&self, module: &PhiCVM) -> Result<u32, PhiCVMError> {
+    pub fn size(&self) -> u32 {
         let mut size = 0;
         for property in &self.properties {
-            size += property.1.type_decl.layout().size(module)?;
+            size += property.1.type_decl.layout().size();
         }
-        Ok(size)
+        size
     }
     pub fn setup(&self, jit: &mut JITModule, vm: &mut PhiCVM) -> Result<(), PhiCVMError> {
         self.class.setup(self, vm, jit)?;
@@ -39,7 +39,6 @@ impl PhiCIRClass {
     }
     pub fn offset(
         &self,
-        vm: &PhiCVM,
         property_name: String,
     ) -> Result<(PhiCIRType, u32), PhiCVMError> {
         let mut offset = 0;
@@ -47,7 +46,7 @@ impl PhiCIRClass {
             if *property.0 == property_name {
                 return Ok((property.1.type_decl.clone(), offset));
             }
-            offset += property.1.type_decl.layout().size(vm)?;
+            offset += property.1.type_decl.layout().size();
         }
         Err(PhiCVMError::InvalidIdentifier(
             format!("Property '{}' not found in class '{}'", property_name, self.name),
