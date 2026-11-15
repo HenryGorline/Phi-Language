@@ -1,15 +1,23 @@
 module X;
 
-fun Main() int64 {
-    var flag = 0;
-    var x = 10;
-    switch x {
-        case(is 1, is 2){
-            flag = 1;
-        }
-        case(is 3){
-            flag = 2;
-        }
+inter Task{
+    fun Run() int64;
+}
+class SpecialTask(){
+    fun Run() int64{
+        return 0;
     }
-    return flag;
+}
+class BoringTask(){
+    fun Run() int64{
+        return 1;
+    }
+}
+fun Run(inter Task task) int64 {
+    return task.Run();
+}
+fun Main() int64 {
+    var specialTask0 = SpecialTask();
+    var specialTask1 = BoringTask();
+    return Run(specialTask0);
 }

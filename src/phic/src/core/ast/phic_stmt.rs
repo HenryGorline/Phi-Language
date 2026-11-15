@@ -1,0 +1,247 @@
+use cranelift::codegen::ir::Fact::Mem;
+use cranelift::frontend::FunctionBuilder;
+use cranelift::prelude::{InstBuilder, MemFlags, StackSlotData, StackSlotKind};
+use cranelift_jit::JITModule;
+use crate::core::ast::phic_block::PhiCBlock;
+use crate::core::ast::phic_expr::PhiCExpr;
+use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
+use crate::core::function::phic_context::PhiCContext;
+use crate::core::phic_compiler::PhiCCompiler;
+use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
+use crate::core::value::phic_type::PhiCType;
+use crate::core::value::phic_value::PhiCValue;
+
+#[derive(Clone,Debug,PartialEq)]
+pub enum PhiCStmt<'a> {
+    Val(&'a str,PhiCType,Option<PhiCExpr<'a>>),
+    Var(&'a str,PhiCExpr<'a>),
+    MoveVar(&'a str,&'a str),
+    Const(&'a str,PhiCExpr<'a>),
+    Assign(&'a str,PhiCExpr<'a>),
+    RefAssign(&'a str,PhiCExpr<'a>),
+    Return(Option<PhiCExpr<'a>>),
+
+    If(Option<PhiCInitClause<'a>>,PhiCExpr<'a>,PhiCBlock<'a>,Option<PhiCBlock<'a>>),
+    For(Option<PhiCInitClause<'a>>,PhiCExpr<'a>,PhiCBlock<'a>)
+}
+#[derive(Clone,Debug,PartialEq)]
+pub enum PhiCInitClause<'a>{
+    Val(&'a str,PhiCType,Option<PhiCExpr<'a>>),
+    Var(&'a str,PhiCExpr<'a>),
+    Assign(&'a str,PhiCExpr<'a>)
+}
+impl <'a> PhiCStmt<'a> {
+    pub fn compile_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder) -> Result<(), PhiCError> {
+        match self {
+            PhiCStmt::Val(name, type_decl, expr) => {
+                self.compile_val_stmt(compiler, jit, context, builder, name, type_decl.clone(), expr.clone())?;
+            }
+            PhiCStmt::Var(name, expr) => {
+                self.compile_var_stmt(compiler, jit, context, builder, name, expr.clone())?;
+            }
+            PhiCStmt::MoveVar(left,right) => {
+                self.compile_move_var_stmt(context, left, right)?;
+            }
+            PhiCStmt::Const(name, expr) => {
+                self.compile_const_stmt(compiler, jit, context, builder, name, expr.clone())?;
+            }
+            PhiCStmt::Assign(name, expr) => {
+                self.compile_assign_stmt(compiler, jit, context, builder, name, expr.clone())?;
+            }
+            PhiCStmt::RefAssign(name, expr) => {
+                self.compile_ref_assign_stmt(compiler, jit, context, builder, name, expr.clone())?;
+            }
+            PhiCStmt::Return(expr) => {
+                self.compile_return_stmt(compiler, jit, context, builder, expr)?;
+            }
+            PhiCStmt::If(clause, expr, then, else_) => {
+                self.compile_if_stmt(compiler, jit, context, builder, clause.clone(), expr.clone(), then.clone(), else_.clone())?;
+            }
+            PhiCStmt::For(clause, expr, then) => {
+                self.compile_for_stmt(compiler, jit, context, builder, clause.clone(), expr.clone(), then.clone())?;
+            }
+        }
+        Ok(())
+    }
+    pub fn compile_val_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, type_decl: PhiCType, expr: Option<PhiCExpr<'a>>) -> Result<(), PhiCError> {
+        if let Some(expr) = expr {
+            let value = expr.compile_expr(compiler, jit, context, builder)?;
+            compiler.check_type_assign(builder,type_decl.clone(),value.clone())?;
+            let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                StackSlotKind::ExplicitSlot,
+                type_decl.size(compiler)? as u32,
+                1
+            ));
+            builder.ins().stack_store(value.value, slot, 0);
+            context.symbols.insert_var(name, PhiCVar::new(type_decl, slot, PhiCVarType::Var(true)))?;
+        }
+        else {
+            let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                StackSlotKind::ExplicitSlot,
+                type_decl.size(compiler)? as u32,
+                1
+            ));
+            context.symbols.insert_var(name, PhiCVar::new(type_decl, slot, PhiCVarType::Var(false)))?;
+        }
+        Ok(())
+    }
+    pub fn compile_var_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, expr: PhiCExpr<'a>) -> Result<(), PhiCError> {
+        let value = expr.compile_expr(compiler, jit, context, builder)?;
+        let slot = builder.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            value.type_decl.size(compiler)? as u32,
+            1
+        ));
+        builder.ins().stack_store(value.value, slot, 0);
+        context.symbols.insert_var(name, PhiCVar::new(value.type_decl, slot, PhiCVarType::Var(true)))?;
+        Ok(())
+    }
+    pub fn compile_move_var_stmt(&self, context: &mut PhiCContext<'a>, left: &'a str, right:&'a str) -> Result<(), PhiCError> {
+        let input = context.symbols.get_var_mut(right)?.clone();
+        let replaced = PhiCVar::new(input.type_decl.clone(),input.slot,PhiCVarType::Var(false));
+        context.symbols.clear_var(right)?;
+        context.symbols.insert_var(right,replaced)?;
+        context.symbols.insert_var(left,PhiCVar::new(input.type_decl.clone(),input.slot,PhiCVarType::Var(true)))?;
+        Ok(())
+    }
+    pub fn compile_const_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, expr: PhiCExpr<'a>) -> Result<(), PhiCError> {
+        let value = expr.compile_expr(compiler, jit, context, builder)?;
+        let slot = builder.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            value.type_decl.size(compiler)? as u32,
+            1
+        ));
+        builder.ins().stack_store(value.value, slot, 0);
+        context.symbols.insert_var(name, PhiCVar::new(value.type_decl, slot, PhiCVarType::Const))?;
+        Ok(())
+    }
+    pub fn compile_assign_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, expr: PhiCExpr<'a>) -> Result<(), PhiCError> {
+        let value = expr.compile_expr(compiler, jit, context, builder)?;
+        let var = context.symbols.get_var(&name)?.clone();
+        match var.var_type {
+            PhiCVarType::Var(_) => {
+                match var.type_decl.clone() {
+                    _ => {
+                        compiler.check_type_assign(builder,var.type_decl,value.clone())?;
+                        builder.ins().stack_store(value.value.clone(), var.slot, 0);
+                    }
+                }
+            }
+            PhiCVarType::Const => {
+                compiler.err_const_reassign(name)?
+            }
+        }
+        Ok(())
+    }
+    pub fn compile_ref_assign_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, expr: PhiCExpr<'a>) -> Result<(), PhiCError> {
+        let value = expr.compile_expr(compiler, jit, context, builder)?;
+        let var = context.symbols.get_var(&name)?.clone();
+        match var.type_decl.clone(){
+            PhiCType::Ref(inner_type) => {
+                let address = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
+                compiler.check_type_assign(builder,*inner_type,value.clone())?;
+                builder.ins().store(MemFlags::new(),value.value,address,0);
+            }
+            _ => {
+                return Err(PhiCError::new(
+                    PhiCErrorType::InvalidIdentifier,
+                    format!("Cannot dereference non reference variable '{}'", name)
+                ))
+            }
+        }
+        Ok(())
+    }
+    pub fn compile_return_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, expr: &Option<PhiCExpr<'a>>) -> Result<(), PhiCError> {
+        if let Some(expr) = expr {
+            let value = expr.compile_expr(compiler, jit, context, builder)?;
+            if let Some(return_type) = context.return_type.clone() {
+                compiler.check_type_return(builder,context,return_type,value.type_decl)?;
+                builder.ins().return_(&[value.value]);
+            }
+            else {
+                compiler.err_void_return(context)?;
+            }
+        }
+        else {
+            builder.ins().return_(&[]);
+        }
+        Ok(())
+    }
+    pub fn compile_init_clause(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, init: PhiCInitClause<'a>) -> Result<(), PhiCError> {
+        match init {
+            PhiCInitClause::Var(name,expr) => {
+                self.compile_var_stmt(compiler, jit, context, builder, name, expr)?;
+            }
+            PhiCInitClause::Val(name,type_decl,expr) => {
+                self.compile_val_stmt(compiler, jit, context, builder, name, type_decl, expr)?;
+            }
+            PhiCInitClause::Assign(name,expr) => {
+                self.compile_assign_stmt(compiler, jit, context, builder, name, expr)?;
+            }
+        }
+        Ok(())
+    }
+    pub fn compile_if_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, init: Option<PhiCInitClause<'a>>, expr: PhiCExpr<'a>, then: PhiCBlock<'a>, else_: Option<PhiCBlock<'a>>) -> Result<(), PhiCError> {
+        let then_block = builder.create_block();
+        let else_block = builder.create_block();
+        let end_block = builder.create_block();
+        context.symbols.next_scope();
+        if let Some(init) = init {
+            self.compile_init_clause(compiler, jit, context, builder, init)?;
+        }
+        let value = expr.compile_expr(compiler, jit, context, builder)?;
+        compiler.check_type_expression(builder,String::from("Condition"),value.clone(),PhiCType::Bool)?;
+        builder.ins().brif(value.value, then_block, &[], else_block, &[]);
+        builder.switch_to_block(then_block);
+        for stmt in then.statements.clone() {
+            stmt.compile_stmt(compiler,jit,context,builder)?;
+        }
+        context.symbols.end_scope();
+        if !then.is_terminated(){
+            builder.ins().jump(end_block, &[]);
+        }
+        builder.switch_to_block(else_block);
+        if let Some(else_branch) = else_{
+            context.symbols.next_scope();
+            for stmt in else_branch.statements.clone() {
+                stmt.compile_stmt(compiler,jit,context,builder)?;
+            }
+            context.symbols.end_scope();
+            if !else_branch.is_terminated(){
+                builder.ins().jump(end_block, &[]);
+            }
+        }
+        builder.switch_to_block(end_block);
+        Ok(())
+    }
+    pub fn compile_for_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, init: Option<PhiCInitClause<'a>>, expr: PhiCExpr<'a>, then: PhiCBlock<'a>) -> Result<(), PhiCError> {
+        let loop_block = builder.create_block();
+        let then_block = builder.create_block();
+        let end_block = builder.create_block();
+        context.symbols.next_scope();
+        builder.ins().jump(loop_block, &[]);
+        builder.switch_to_block(loop_block);
+        if let Some(init) = init {
+            self.compile_init_clause(compiler, jit, context, builder, init)?;
+        }
+        let value = expr.compile_expr(compiler, jit, context, builder)?;
+        compiler.check_type_expression(builder,String::from("Condition"),value.clone(),PhiCType::Bool)?;
+        builder.ins().brif(value.value, then_block, &[], end_block, &[]);
+        builder.switch_to_block(then_block);
+        context.symbols.next_scope();
+        for stmt in &then.statements {
+            stmt.compile_stmt(
+                compiler,
+                jit,
+                context,
+                builder
+            )?;
+        }
+        if !then.is_terminated() {
+            context.symbols.end_scope();
+            builder.ins().jump(loop_block, &[]);
+        }
+        builder.switch_to_block(end_block);
+        Ok(())
+    }
+}

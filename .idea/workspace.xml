@@ -5,34 +5,98 @@
   </component>
   <component name="CargoProjects">
     <cargoProject FILE="$PROJECT_DIR$/Cargo.toml">
-      <package file="$PROJECT_DIR$/src/phic-compiler">
-        <feature name="default" enabled="true" />
-      </package>
-      <package file="$PROJECT_DIR$/src/phic-ir">
+      <package file="$PROJECT_DIR$/src/phic">
         <feature name="default" enabled="true" />
       </package>
     </cargoProject>
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_interface.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/phic-compiler.exe" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/ast/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_block.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_parameter.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_stmt.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/error/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/error/phic_error.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/function/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/function/phic_context.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/function/phic_function.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_namespace.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_output.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/phic_runtime.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/symbol/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/symbol/phic_symbol_table.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/symbol/phic_var.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/phic_class.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/phic_type.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/phic_value.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/main.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/mem/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/mem/phic_mem_block.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/mem/phic_mem_error.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/mem/phic_mem_handle.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/mem/phic_mem_heap.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/mem/phic_mem_layout.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/PhiLanguage.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/PhiLanguage.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/Cargo.toml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Test.phi" beforeDir="false" afterPath="$PROJECT_DIR$/Test.phi" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_impl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_impl.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/Cargo.toml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_ast_error.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_block.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_expr.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_member.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/ast/phic_stmt.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_lexer.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parse_error.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_parser.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/grammar/phic_token.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/lib.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/main.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-compiler/src/phic_error.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/Cargo.toml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/phic_assembler_lexer.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/phic_assembler_parser.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/assembly/grammar/phic_assembler_token.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/assembly/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/lib.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/lib.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/main.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/func/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_extern_func.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_func.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_func_call.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_parameter.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_property_decl.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_heap.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_stack.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mem/phic_var.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_class.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_impl.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/object/phic_interface.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_functions.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_instruction.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_module.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_segment.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_thread.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/phic_vm_error.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/mod.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_layout.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_type.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic-ir/src/vm/types/phic_value.rs" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -95,17 +159,21 @@
     &quot;Cargo.clean [Phi-Language].executor&quot;: &quot;Run&quot;,
     &quot;Cargo.clean.executor&quot;: &quot;Run&quot;,
     &quot;Cargo.install.executor&quot;: &quot;Run&quot;,
+    &quot;CidrDebugProfileConversion&quot;: &quot;true&quot;,
     &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/PhiLanguage/src/phic-ir/src/assembly/grammar&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/PhiLanguage/src/phic/src/core/value&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
     &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
     &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
@@ -114,24 +182,24 @@
     &quot;org.rust.disableDetachedFileInspectionC:/Users/steve/Documents/GitHub/Phi-Language/src/phic-ir/src/vm/object/phic_class.rs&quot;: &quot;true&quot;,
     &quot;org.rust.disableDetachedFileInspectionC:/Users/steve/Stuff/Phi-Language/src/phic-frontend/src/grammar/phic_lexer.rs&quot;: &quot;true&quot;,
     &quot;org.rust.disableDetachedFileInspectionC:/Users/steve/Stuff/PhiLanguage/src/phic-ir/src/assembly/grammar/phic_assembler_parser.rs&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;language.rust.cargo.check&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
 }</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\value" />
+      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\symbol" />
+      <recent name="C:\Users\steve\Stuff\PhiLanguage" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic-ir\src\assembly\grammar" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-frontend\src\grammar" />
-      <recent name="C:\Users\steve\Documents\GitHub\Phi-Language\src\phic\src\func" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language\test\lib" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language\src\phiruntime\src" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\ast" />
+      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core" />
+      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-ir\src\vm" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-ast\src\ast" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language\test\src" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language\test" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language\src\ule-mem\src" />
     </key>
   </component>
   <component name="RunAnythingCache">
@@ -156,9 +224,9 @@
       <command value="cargo clean" />
     </option>
   </component>
-  <component name="RunManager" selected="Cargo.Run phic-compiler">
-    <configuration name="Run phic-ast" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="run --package phic-ast --bin phic-ast" />
+  <component name="RunManager">
+    <configuration name="Run phic" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="run --package phic --bin phic" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -174,89 +242,9 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="Run phic-compiler" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="buildProfileId" value="dev" />
-      <option name="command" value="run --package phic-compiler --bin phic-compiler" />
-      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-      <envs />
-      <option name="emulateTerminal" value="true" />
-      <option name="channel" value="DEFAULT" />
-      <option name="requiredFeatures" value="true" />
-      <option name="allFeatures" value="false" />
-      <option name="withSudo" value="false" />
-      <option name="buildTarget" value="REMOTE" />
-      <option name="backtrace" value="SHORT" />
-      <option name="isRedirectInput" value="false" />
-      <option name="redirectInputPath" value="" />
-      <method v="2">
-        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
-      </method>
-    </configuration>
-    <configuration name="Run phic-frontend" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="run --package phic-frontend --bin phic-frontend" />
-      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-      <envs />
-      <option name="emulateTerminal" value="true" />
-      <option name="channel" value="DEFAULT" />
-      <option name="requiredFeatures" value="true" />
-      <option name="allFeatures" value="false" />
-      <option name="withSudo" value="false" />
-      <option name="buildTarget" value="REMOTE" />
-      <option name="backtrace" value="SHORT" />
-      <option name="isRedirectInput" value="false" />
-      <option name="redirectInputPath" value="" />
-      <method v="2">
-        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
-      </method>
-    </configuration>
-    <configuration name="Run phic-ir" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="run --package phic-ir --bin phic-ir" />
-      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-      <envs />
-      <option name="emulateTerminal" value="true" />
-      <option name="channel" value="DEFAULT" />
-      <option name="requiredFeatures" value="true" />
-      <option name="allFeatures" value="false" />
-      <option name="withSudo" value="false" />
-      <option name="buildTarget" value="REMOTE" />
-      <option name="backtrace" value="SHORT" />
-      <option name="isRedirectInput" value="false" />
-      <option name="redirectInputPath" value="" />
-      <method v="2">
-        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
-      </method>
-    </configuration>
-    <configuration name="clean" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="command" value="clean" />
-      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-      <envs />
-      <option name="emulateTerminal" value="true" />
-      <option name="channel" value="DEFAULT" />
-      <option name="requiredFeatures" value="true" />
-      <option name="allFeatures" value="false" />
-      <option name="withSudo" value="false" />
-      <option name="buildTarget" value="REMOTE" />
-      <option name="backtrace" value="SHORT" />
-      <option name="isRedirectInput" value="false" />
-      <option name="redirectInputPath" value="" />
-      <method v="2">
-        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
-      </method>
-    </configuration>
-    <list>
-      <item itemvalue="Cargo.Run phic-ast" />
-      <item itemvalue="Cargo.Run phic-compiler" />
-      <item itemvalue="Cargo.Run phic-frontend" />
-      <item itemvalue="Cargo.Run phic-ir" />
-      <item itemvalue="Cargo.clean" />
-    </list>
     <recent_temporary>
       <list>
-        <item itemvalue="Cargo.Run phic-compiler" />
-        <item itemvalue="Cargo.Run phic-ir" />
-        <item itemvalue="Cargo.clean" />
-        <item itemvalue="Cargo.Run phic-frontend" />
-        <item itemvalue="Cargo.Run phic-ast" />
+        <item itemvalue="Cargo.Run phic" />
       </list>
     </recent_temporary>
   </component>
@@ -432,6 +420,27 @@
       <workItem from="1774055522704" duration="269000" />
       <workItem from="1774135920130" duration="1871000" />
       <workItem from="1774138997234" duration="12000" />
+      <workItem from="1774710338434" duration="2699000" />
+      <workItem from="1774928097820" duration="3000" />
+      <workItem from="1775207603244" duration="130000" />
+      <workItem from="1780699430840" duration="135000" />
+      <workItem from="1780699667592" duration="742000" />
+      <workItem from="1780966633449" duration="59000" />
+      <workItem from="1781044843304" duration="597000" />
+      <workItem from="1781047733135" duration="393000" />
+      <workItem from="1781201190024" duration="1641000" />
+      <workItem from="1781212849670" duration="2263000" />
+      <workItem from="1781289626855" duration="4227000" />
+      <workItem from="1781303132401" duration="1700000" />
+      <workItem from="1781308357253" duration="3124000" />
+      <workItem from="1781452389404" duration="308000" />
+      <workItem from="1781454382549" duration="454000" />
+      <workItem from="1781464530153" duration="700000" />
+      <workItem from="1781470770944" duration="1686000" />
+      <workItem from="1781660645066" duration="979000" />
+      <workItem from="1781973497849" duration="432000" />
+      <workItem from="1781984946700" duration="641000" />
+      <workItem from="1782004545685" duration="84000" />
     </task>
     <task id="LOCAL-00001" summary="New stuff">
       <option name="closed" value="true" />
@@ -599,26 +608,20 @@
           <option name="timeStamp" value="8" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/phic-ir/src/main.rs</url>
-          <line>9</line>
-          <option name="timeStamp" value="9" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
           <url>file://$PROJECT_DIR$/src/phic-compiler/src/main.rs</url>
           <line>10</line>
           <option name="timeStamp" value="10" />
         </line-breakpoint>
         <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/phic-ir/src/vm/func/phic_func.rs</url>
+          <url>file://$PROJECT_DIR$/src/phic/src/vm/func/phic_func.rs</url>
           <line>8</line>
           <option name="timeStamp" value="11" />
         </line-breakpoint>
-        <line-breakpoint enabled="true" type="com.jetbrains.cidr.execution.debugger.OCBreakpointType">
-          <url>file://$PROJECT_DIR$/src/phic-ir/src/main.rs</url>
-          <line>14</line>
-          <option name="timeStamp" value="12" />
-        </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
   </component>
 </project>
