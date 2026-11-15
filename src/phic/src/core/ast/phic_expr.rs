@@ -41,6 +41,15 @@ pub enum PhiCCallableExpr<'a> {
 pub enum PhiCUnaryExpr<'a> {
     Not(Box<PhiCExpr<'a>>)
 }
+#[derive(Clone,Debug,PartialEq)]
+pub enum PhiCBinaryExpr<'a> {
+    Add(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Mul(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Div(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Mod(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>)
+
+}
 impl <'a>PhiCExpr<'a>{
     pub fn compile_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError> {
         match self {
@@ -192,5 +201,16 @@ impl <'a>PhiCUnaryExpr<'a>{
             }
         }
     }
+}
+impl <'a>PhiCBinaryExpr<'a>{
+    pub fn compile_binary_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError>{
+        match self {
+            PhiCBinaryExpr::Add(left,right) => {
 
+            }
+            _ =>{
+                
+            }
+        }
+    }
 }

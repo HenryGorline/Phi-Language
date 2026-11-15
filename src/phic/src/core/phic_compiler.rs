@@ -56,6 +56,13 @@ impl <'a> PhiCCompiler<'a>{
         }
         Ok(())
     }
+    pub fn check_type_binary_operand_map(&mut self,builder:&mut FunctionBuilder,operation: String, left:PhiCValue, right:PhiCValue, expected:PhiCType) -> Result<(),PhiCError>{
+        if left.type_decl != right.type_decl{
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue,String::from("Binary operation requires operands of the same type")));
+        }
+        let 
+        Ok(())
+    }
     pub fn check_no_return(&self,context:&mut PhiCContext<'a>) -> Result<(),PhiCError>{
         if context.return_type.is_some(){
             return Err(PhiCError::new(
