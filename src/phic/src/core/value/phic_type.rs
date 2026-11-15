@@ -4,7 +4,7 @@ use cranelift::prelude::types::{F32, F64, I16, I32, I64, I8};
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::phic_compiler::PhiCCompiler;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq,Eq,Hash)]
 pub enum PhiCType {
     Bool,
     Char,

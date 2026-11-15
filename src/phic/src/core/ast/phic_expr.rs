@@ -1,6 +1,8 @@
+use std::any::Any;
+use std::collections::HashMap;
 use std::marker::PhantomData;
 use cranelift::frontend::FunctionBuilder;
-use cranelift::prelude::{InstBuilder, MemFlags};
+use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, Value};
 use cranelift::prelude::types::{F32, F64, I16, I32, I64, I8};
 use cranelift_jit::JITModule;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
@@ -15,7 +17,8 @@ pub enum PhiCExpr<'a>{
     Literal(PhiCLiteralExpr<'a>),
     Qualifier(PhiCQualifierExpr<'a>),
     Callable(PhiCCallableExpr<'a>),
-    Unary(PhiCUnaryExpr<'a>)
+    Unary(PhiCUnaryExpr<'a>),
+    Binary(PhiCBinaryExpr<'a>)
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCLiteralExpr<'a> {
@@ -47,7 +50,20 @@ pub enum PhiCBinaryExpr<'a> {
     Sub(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Mul(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Div(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
-    Mod(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>)
+    Mod(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+
+    Gt(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Gte(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Lt(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Lte(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Eq(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Neq(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+
+    And(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Or(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Xor(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Shl(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Shr(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
 
 }
 impl <'a>PhiCExpr<'a>{
@@ -64,6 +80,9 @@ impl <'a>PhiCExpr<'a>{
             }
             PhiCExpr::Unary(unary) => {
                 unary.compile_unary_expr(compiler,jit,context,builder)
+            }
+            PhiCExpr::Binary(binary) => {
+                binary.compile_binary_expr(compiler,jit,context,builder)
             }
         }
     }
@@ -206,10 +225,273 @@ impl <'a>PhiCBinaryExpr<'a>{
     pub fn compile_binary_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError>{
         match self {
             PhiCBinaryExpr::Add(left,right) => {
-
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().iadd(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fadd(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Addition requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
             }
-            _ =>{
-                
+            PhiCBinaryExpr::Sub(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().isub(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fsub(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Subtraction requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Mul(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().imul(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fmul(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Multiplication requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Div(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().sdiv(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fdiv(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Division requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Mod(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().srem(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Modulo requires operands of types: [int32, int64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Gt(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().icmp(IntCC::SignedGreaterThan,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fcmp(FloatCC::GreaterThan,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Greater than requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Gte(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().icmp(IntCC::SignedGreaterThanOrEqual,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fcmp(FloatCC::GreaterThanOrEqual,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Greater than or equal requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Lt(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().icmp(IntCC::SignedLessThan,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fcmp(FloatCC::LessThan,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Less than requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Lte(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().icmp(IntCC::SignedLessThanOrEqual,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fcmp(FloatCC::LessThanOrEqual,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Less than or equal requires operands of types: [int32, int64, float32, float64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Eq(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fcmp(FloatCC::Equal,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    _ => {
+                        let ssa = builder.ins().icmp(IntCC::Equal,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Neq(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Float32 | PhiCType::Float64) => {
+                        let ssa = builder.ins().fcmp(FloatCC::NotEqual,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                    _ => {
+                        let ssa = builder.ins().icmp(IntCC::NotEqual,left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,PhiCType::Bool))
+                    }
+                }
+            }
+            PhiCBinaryExpr::And(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                let ssa = builder.ins().band(left_value.value,right_value.value);
+                Ok(PhiCValue::new(ssa,left_value.type_decl))
+            }
+            PhiCBinaryExpr::Or(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                let ssa = builder.ins().bor(left_value.value,right_value.value);
+                Ok(PhiCValue::new(ssa,left_value.type_decl))
+            }
+            PhiCBinaryExpr::Xor(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                let ssa = builder.ins().bxor(left_value.value,right_value.value);
+                Ok(PhiCValue::new(ssa,left_value.type_decl))
+            }
+            PhiCBinaryExpr::Shl(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().ishl(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Shift requires operands of types: [int32, int64]")))
+                    }
+                }
+            }
+            PhiCBinaryExpr::Shr(left,right) => {
+                let left_value = left.compile_expr(compiler,jit,context,builder)?;
+                let right_value = right.compile_expr(compiler,jit,context,builder)?;
+                if left_value.type_decl != right_value.type_decl{
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                }
+                match left_value.type_decl.clone(){
+                    (PhiCType::Int32 | PhiCType::Int64) => {
+                        let ssa = builder.ins().sshr(left_value.value,right_value.value);
+                        Ok(PhiCValue::new(ssa,left_value.type_decl))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Shift requires operands of types: [int32, int64]")))
+                    }
+                }
             }
         }
     }
