@@ -12,8 +12,8 @@ pub enum PhiCType {
     Float64,
     Int32,
     Int64,
-    Ref(Box<PhiCType>)
-
+    Ref(Box<PhiCType>),
+    Array(Box<PhiCType>)
 }
 
 impl PhiCType{
@@ -32,6 +32,9 @@ impl PhiCType{
                 Ok(8)
             }
             PhiCType::Ref(_) => {
+                Ok(8)
+            }
+            PhiCType::Array(_) => {
                 Ok(8)
             }
         }
@@ -57,6 +60,9 @@ impl PhiCType{
                 I64
             }
             PhiCType::Ref(_) => {
+                I64
+            }
+            PhiCType::Array(_) => {
                 I64
             }
         }
@@ -87,6 +93,7 @@ impl PhiCType{
             PhiCType::Int32 => String::from("int32"),
             PhiCType::Int64 => String::from("int64"),
             PhiCType::Ref(inner_type) => format!("&{}", inner_type.to_string()),
+            PhiCType::Array(inner_type) => format!("[]{}", inner_type.to_string()),
         }
     }
 }

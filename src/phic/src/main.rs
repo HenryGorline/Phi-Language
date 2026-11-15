@@ -1,7 +1,7 @@
 use mem::phic_mem_block::PhiCMemBlock;
 use mem::phic_mem_layout::PhiCMemLayout;
 use phic::core::ast::phic_block::PhiCBlock;
-use phic::core::ast::phic_expr::{PhiCBinaryExpr, PhiCCallableExpr, PhiCExpr, PhiCLiteralExpr, PhiCQualifierExpr, PhiCUnaryExpr};
+use phic::core::ast::phic_expr::{PhiCArrayExpr, PhiCBinaryExpr, PhiCCallableExpr, PhiCExpr, PhiCLiteralExpr, PhiCQualifierExpr, PhiCUnaryExpr};
 use phic::core::ast::phic_expr::PhiCUnaryExpr::Not;
 use phic::core::ast::phic_parameter::PhiCParameter;
 use phic::core::ast::phic_stmt::PhiCStmt;
@@ -26,9 +26,17 @@ pub fn main() {
             Some(PhiCType::Int32),
             PhiCBlock::new(
                 vec![
-                    PhiCStmt::Return(Some(PhiCExpr::Binary(PhiCBinaryExpr::Shl(Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(5))),Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(7))))))),
-
-
+                    PhiCStmt::Var(
+                        "array",
+                        PhiCExpr::Array(PhiCArrayExpr::Elements(vec![
+                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(1)),
+                            PhiCExpr::Literal(PhiCLiteralExpr::Int64(3)),
+                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(5)),
+                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(7)),
+                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(5)),
+                        ]))
+                    ),
+                    PhiCStmt::Return(Some(PhiCExpr::Qualifier(PhiCQualifierExpr::Array("array", Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(4)))))))
                 ]
             )
         ))

@@ -80,7 +80,14 @@ impl <'a> PhiCCompiler<'a>{
             }
         }
     }
-    pub fn err_unassigned_get(&self,name:&'a str) -> Result<PhiCValue,PhiCError>{
+    pub fn check_array_empty(&self, exprs: Vec<PhiCExpr>) -> Result<(),PhiCError>{
+        if exprs.is_empty(){
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue,String::from("Cannot initialize array with zero elements.")));
+        }
+        Ok(())
+    }
+
+    pub fn err_unassigned_get(&self,name:&'a str) -> Result<(),PhiCError>{
         Err(
             PhiCError::new(
                 PhiCErrorType::InvalidValue,

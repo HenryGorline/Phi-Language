@@ -1,8 +1,9 @@
 use std::any::Any;
 use std::collections::HashMap;
+use std::fmt::format;
 use std::marker::PhantomData;
 use cranelift::frontend::FunctionBuilder;
-use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, Value};
+use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind, Value};
 use cranelift::prelude::types::{F32, F64, I16, I32, I64, I8};
 use cranelift_jit::JITModule;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
@@ -18,7 +19,8 @@ pub enum PhiCExpr<'a>{
     Qualifier(PhiCQualifierExpr<'a>),
     Callable(PhiCCallableExpr<'a>),
     Unary(PhiCUnaryExpr<'a>),
-    Binary(PhiCBinaryExpr<'a>)
+    Binary(PhiCBinaryExpr<'a>),
+    Array(PhiCArrayExpr<'a>)
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCLiteralExpr<'a> {
@@ -34,7 +36,8 @@ pub enum PhiCLiteralExpr<'a> {
 pub enum PhiCQualifierExpr<'a> {
     Variable(&'a str),
     Reference(&'a str),
-    Dereference(&'a str)
+    Dereference(&'a str),
+    Array(&'a str,Box<PhiCExpr<'a>>)
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCCallableExpr<'a> {
@@ -64,7 +67,10 @@ pub enum PhiCBinaryExpr<'a> {
     Xor(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Shl(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
     Shr(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
-
+}
+#[derive(Clone,Debug,PartialEq)]
+pub enum PhiCArrayExpr<'a> {
+    Elements(Vec<PhiCExpr<'a>>)
 }
 impl <'a>PhiCExpr<'a>{
     pub fn compile_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError> {
@@ -83,6 +89,9 @@ impl <'a>PhiCExpr<'a>{
             }
             PhiCExpr::Binary(binary) => {
                 binary.compile_binary_expr(compiler,jit,context,builder)
+            }
+            PhiCExpr::Array(array) => {
+                array.compile_array_expr(compiler,jit,context,builder)
             }
         }
     }
@@ -130,7 +139,12 @@ impl <'a>PhiCQualifierExpr<'a> {
                 let var = context.symbols.get_var(name)?.clone();
                 match var.var_type{
                     PhiCVarType::Var(false) => {
-                        compiler.err_unassigned_get(name)
+                        Err(
+                            PhiCError::new(
+                                PhiCErrorType::InvalidValue,
+                                format!("Cannot get value of unassigned variable '{}'", name)
+                            )
+                        )
                     }
                     _ => {
                         match var.type_decl {
@@ -162,6 +176,37 @@ impl <'a>PhiCQualifierExpr<'a> {
                         Err(PhiCError::new(
                             PhiCErrorType::InvalidIdentifier,
                             format!("Cannot dereference non reference variable '{}'", name)
+                        ))
+                    }
+                }
+            }
+            PhiCQualifierExpr::Array(name,index) => {
+                let var = context.symbols.get_var(name)?.clone();
+                match var.type_decl.clone(){
+                    PhiCType::Array(inner_type) => {
+                        let value = index.compile_expr(compiler,jit,context,builder)?;
+                        match value.type_decl.clone(){
+                            PhiCType::Int32 | PhiCType::Int64 => {
+                                let addr = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
+                                let size = inner_type.size(compiler)? as i64;
+                                let offset = builder.ins().imul_imm(value.value,size);
+                                let offset = builder.ins().sextend(I64,offset);
+                                let ptr = builder.ins().iadd(addr,offset);
+                                let element = builder.ins().load(inner_type.raw(),MemFlags::new(),ptr,0);
+                                Ok(PhiCValue::new(element,*inner_type))
+                            },
+                            _ => {
+                                Err(PhiCError::new(
+                                    PhiCErrorType::InvalidIdentifier,
+                                    format!("Expected integer index, received '{}'", value.type_decl.to_string())
+                                ))
+                            }
+                        }
+                    }
+                    _ => {
+                        Err(PhiCError::new(
+                            PhiCErrorType::InvalidIdentifier,
+                            format!("Cannot index non array variable '{}'", name)
                         ))
                     }
                 }
@@ -494,5 +539,51 @@ impl <'a>PhiCBinaryExpr<'a>{
                 }
             }
         }
+    }
+}
+impl <'a>PhiCArrayExpr<'a> {
+    pub fn compile_array_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError>{
+        match self {
+            PhiCArrayExpr::Elements(exprs) => {
+                let values = self.array_values(compiler,jit,context,builder,exprs.clone())?;
+                let size = self.array_size(compiler,values.clone())?;
+                let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                    StackSlotKind::ExplicitSlot,
+                    size,
+                    0
+                ));
+                let mut offset = 0;
+                for value in values.clone(){
+                    builder.ins().stack_store(value.value,slot,offset);
+                    offset += value.type_decl.size(compiler)? as i32;
+                }
+                let address = builder.ins().stack_addr(I64,slot,0);
+                Ok(PhiCValue::new(address,PhiCType::Array(Box::new(values[0].type_decl.clone()))))
+
+            }
+        }
+    }
+    pub fn array_values(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder, exprs: Vec<PhiCExpr<'a>>) -> Result<Vec<PhiCValue>,PhiCError>{
+        let mut vec = Vec::new();
+        if exprs.is_empty(){
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Empty array")));
+        }
+        let first = exprs[0].compile_expr(compiler,jit,context,builder)?;
+        vec.push(first.clone());
+        for expr in exprs.iter().skip(1){
+            let value = expr.compile_expr(compiler,jit,context,builder)?;
+            if !first.type_decl.is(compiler,builder,value.type_decl.clone()){
+                return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Element type '{}' is not assignable to array type '{}'",value.type_decl.to_string(),first.type_decl.to_string())));
+            }
+            vec.push(value);
+        }
+        Ok(vec)
+    }
+    pub fn array_size(&self,compiler:&mut PhiCCompiler<'a>,values: Vec<PhiCValue>) -> Result<u32,PhiCError>{
+        let mut size : usize = 0;
+        for value in values{
+            size += value.type_decl.size(compiler)?
+        }
+        Ok(size as u32)
     }
 }

@@ -1,6 +1,7 @@
 use cranelift::codegen::ir::Fact::Mem;
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::{InstBuilder, MemFlags, StackSlotData, StackSlotKind};
+use cranelift::prelude::types::I64;
 use cranelift_jit::JITModule;
 use crate::core::ast::phic_block::PhiCBlock;
 use crate::core::ast::phic_expr::PhiCExpr;
@@ -19,6 +20,7 @@ pub enum PhiCStmt<'a> {
     Const(&'a str,PhiCExpr<'a>),
     Assign(&'a str,PhiCExpr<'a>),
     RefAssign(&'a str,PhiCExpr<'a>),
+    ArrayAssign(&'a str,PhiCExpr<'a>,PhiCExpr<'a>),
     Return(Option<PhiCExpr<'a>>),
 
     If(Option<PhiCInitClause<'a>>,PhiCExpr<'a>,PhiCBlock<'a>,Option<PhiCBlock<'a>>),
@@ -50,6 +52,9 @@ impl <'a> PhiCStmt<'a> {
             }
             PhiCStmt::RefAssign(name, expr) => {
                 self.compile_ref_assign_stmt(compiler, jit, context, builder, name, expr.clone())?;
+            }
+            PhiCStmt::ArrayAssign(name, index, expr) => {
+                self.compile_array_assign_stmt(compiler, jit, context, builder, name, index.clone(),expr.clone())?;
             }
             PhiCStmt::Return(expr) => {
                 self.compile_return_stmt(compiler, jit, context, builder, expr)?;
@@ -150,6 +155,38 @@ impl <'a> PhiCStmt<'a> {
             }
         }
         Ok(())
+    }
+    pub fn compile_array_assign_stmt(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,name:&'a str,index:PhiCExpr<'a>,expr:PhiCExpr<'a>) -> Result<(),PhiCError>{
+        let var = context.symbols.get_var(name)?.clone();
+        let value = expr.compile_expr(compiler, jit, context, builder)?;
+        match var.type_decl.clone(){
+            PhiCType::Array(inner_type) => {
+                let index = index.compile_expr(compiler,jit,context,builder)?;
+                match index.type_decl.clone(){
+                    PhiCType::Int32 | PhiCType::Int64 => {
+                        let addr = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
+                        let size = inner_type.size(compiler)? as i64;
+                        let offset = builder.ins().imul_imm(index.value,size);
+                        let offset = builder.ins().sextend(I64,offset);
+                        let ptr = builder.ins().iadd(addr,offset);
+                        builder.ins().store(MemFlags::new(),value.value,ptr,0);
+                        Ok(())
+                    },
+                    _ => {
+                        Err(PhiCError::new(
+                            PhiCErrorType::InvalidIdentifier,
+                            format!("Expected integer index, received '{}'", value.type_decl.to_string())
+                        ))
+                    }
+                }
+            }
+            _ => {
+                Err(PhiCError::new(
+                    PhiCErrorType::InvalidIdentifier,
+                    format!("Cannot index non array variable '{}'", name)
+                ))
+            }
+        }
     }
     pub fn compile_return_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, expr: &Option<PhiCExpr<'a>>) -> Result<(), PhiCError> {
         if let Some(expr) = expr {
