@@ -6,3 +6,4 @@ pub mod error;
 pub mod ast;
 pub mod symbol;
 pub mod value;
+pub mod phic_tests;

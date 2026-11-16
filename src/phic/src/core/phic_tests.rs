@@ -1,0 +1,66 @@
+use cranelift::frontend::FunctionBuilder;
+use crate::core::ast::phic_expr::PhiCExpr;
+use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
+use crate::core::function::phic_context::PhiCContext;
+use crate::core::phic_compiler::PhiCCompiler;
+use crate::core::symbol::phic_var::PhiCVarType;
+use crate::core::value::phic_type::PhiCType;
+use crate::core::value::phic_value::PhiCValue;
+
+pub struct PhiCTests;
+
+impl PhiCTests{
+    pub fn test_type_assign(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,type_decl:PhiCType,value:PhiCValue) -> Result<(),PhiCError>{
+        if !type_decl.is(compiler, builder, value.type_decl.clone()) {
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Cannot assign value of type '{}' to variable of type '{}'", value.type_decl.to_string(), type_decl.to_string())))
+        }
+        Ok(())
+    }
+
+    pub fn test_type_return<'a>(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,context:&mut PhiCContext<'a>,return_type:PhiCType,type_decl:PhiCType) -> Result<(),PhiCError>{
+        if !return_type.is(compiler, builder, type_decl.clone()) {
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has return type '{}', but return value has type '{}'", context.name, return_type.to_string(), type_decl.to_string())));
+        }
+        Ok(())
+    }
+    pub fn test_type_expression(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,expression: String, value:PhiCValue, expected:PhiCType) -> Result<(),PhiCError>{
+        if !expected.is(compiler,builder,value.type_decl.clone()){
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("{} expression requires type '{}', but given value has type '{}'",expression,expected.to_string(),value.type_decl.to_string())));
+        }
+        Ok(())
+    }
+    pub fn test_type_unary_operand(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,operation: String, value:PhiCValue, expected:PhiCType) -> Result<(),PhiCError>{
+        if !expected.is(compiler,builder,value.type_decl.clone()){
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("{} operation requires operand type '{}', but given value has type '{}'",operation,expected.to_string(),value.type_decl.to_string())));
+        }
+        Ok(())
+    }
+    pub fn test_no_return(context:&mut PhiCContext) -> Result<(), PhiCError> {
+        if context.return_type.is_some(){
+            return Err(PhiCError::new(
+                PhiCErrorType::ParsingError,
+                format!("Function '{}' has a return type, but no value was returned",context.name)
+            ))
+        }
+        Ok(())
+    }
+    pub fn test_no_const_reference(name: &str, var_type:PhiCVarType) -> Result<(), PhiCError> {
+        match var_type{
+            PhiCVarType::Const => {
+                Err(PhiCError::new(
+                    PhiCErrorType::InvalidIdentifier,
+                    format!("Cannot reference constant variable '{}'", name)
+                ))
+            }
+            _ => {
+                Ok(())
+            }
+        }
+    }
+    pub fn test_array_empty(exprs: Vec<PhiCExpr>) -> Result<(),PhiCError>{
+        if exprs.is_empty(){
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue,String::from("Cannot initialize array with zero elements.")));
+        }
+        Ok(())
+    }
+}

@@ -9,6 +9,7 @@ use cranelift_jit::JITModule;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::function::phic_context::PhiCContext;
 use crate::core::phic_compiler::PhiCCompiler;
+use crate::core::phic_tests::PhiCTests;
 use crate::core::symbol::phic_var::PhiCVarType;
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
@@ -160,7 +161,7 @@ impl <'a>PhiCQualifierExpr<'a> {
             }
             PhiCQualifierExpr::Reference(name) => {
                 let var = context.symbols.get_var(name)?.clone();
-                compiler.check_no_const_reference(name,var.var_type.clone())?;
+                PhiCTests::test_no_const_reference(name,var.var_type.clone())?;
                 let address = builder.ins().stack_addr(I64, var.slot, 0);
                 Ok(PhiCValue::new(address,PhiCType::Ref(Box::new(var.type_decl))))
             }
@@ -259,7 +260,7 @@ impl <'a>PhiCUnaryExpr<'a>{
         match self {
             PhiCUnaryExpr::Not(expr) => {
                 let value = expr.compile_expr(compiler,jit,context,builder)?;
-                compiler.check_type_unary_operand(builder,String::from("Negation"),value.clone(),PhiCType::Bool)?;
+                PhiCTests::test_type_unary_operand(compiler,builder,String::from("Negation"),value.clone(),PhiCType::Bool)?;
                 Ok(PhiCValue::new(builder.ins().bnot(value.value),PhiCType::Bool))
 
             }
@@ -559,7 +560,6 @@ impl <'a>PhiCArrayExpr<'a> {
                 }
                 let address = builder.ins().stack_addr(I64,slot,0);
                 Ok(PhiCValue::new(address,PhiCType::Array(Box::new(values[0].type_decl.clone()))))
-
             }
         }
     }

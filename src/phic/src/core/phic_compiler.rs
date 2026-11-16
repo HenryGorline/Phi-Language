@@ -33,59 +33,6 @@ impl <'a> PhiCCompiler<'a>{
     pub fn get_function(&self,name: &'a str) -> Result<PhiCFunction<'a>, PhiCError> {
         self.namespaces.last().unwrap().functions.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Function '{}' not found", name))).cloned()
     }
-    pub fn check_type_assign(&mut self,builder:&mut FunctionBuilder,type_decl:PhiCType,value:PhiCValue) -> Result<(),PhiCError>{
-        if !type_decl.is(self, builder, value.type_decl.clone()) {
-            return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Cannot assign value of type '{}' to variable of type '{}'", value.type_decl.to_string(), type_decl.to_string())))
-        }
-        Ok(())
-    }
-    pub fn check_type_return(&mut self,builder:&mut FunctionBuilder,context:&mut PhiCContext<'a>,return_type:PhiCType,type_decl:PhiCType) -> Result<(),PhiCError>{
-        if !return_type.is(self, builder, type_decl.clone()) {
-            return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has return type '{}', but return value has type '{}'", context.name, return_type.to_string(), type_decl.to_string())));
-        }
-        Ok(())
-    }
-    pub fn check_type_expression(&mut self,builder:&mut FunctionBuilder,expression: String, value:PhiCValue, expected:PhiCType) -> Result<(),PhiCError>{
-        if !expected.is(self,builder,value.type_decl.clone()){
-            return Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("{} expression requires type '{}', but given value has type '{}'",expression,expected.to_string(),value.type_decl.to_string())));
-        }
-        Ok(())
-    }
-    pub fn check_type_unary_operand(&mut self,builder:&mut FunctionBuilder,operation: String, value:PhiCValue, expected:PhiCType) -> Result<(),PhiCError>{
-        if !expected.is(self,builder,value.type_decl.clone()){
-            return Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("{} operation requires operand type '{}', but given value has type '{}'",operation,expected.to_string(),value.type_decl.to_string())));
-        }
-        Ok(())
-    }
-
-    pub fn check_no_return(&self,context:&mut PhiCContext<'a>) -> Result<(),PhiCError>{
-        if context.return_type.is_some(){
-            return Err(PhiCError::new(
-                PhiCErrorType::ParsingError,
-                format!("Function '{}' has a return type, but no value was returned",context.name)
-            ))
-        }
-        Ok(())
-    }
-    pub fn check_no_const_reference(&self,name:&'a str,var_type:PhiCVarType) -> Result<(),PhiCError>{
-        match var_type{
-            PhiCVarType::Const => {
-                Err(PhiCError::new(
-                    PhiCErrorType::InvalidIdentifier,
-                    format!("Cannot reference constant variable '{}'", name)
-                ))
-            }
-            _ => {
-                Ok(())
-            }
-        }
-    }
-    pub fn check_array_empty(&self, exprs: Vec<PhiCExpr>) -> Result<(),PhiCError>{
-        if exprs.is_empty(){
-            return Err(PhiCError::new(PhiCErrorType::InvalidValue,String::from("Cannot initialize array with zero elements.")));
-        }
-        Ok(())
-    }
 
     pub fn err_unassigned_get(&self,name:&'a str) -> Result<(),PhiCError>{
         Err(

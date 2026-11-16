@@ -8,6 +8,7 @@ use crate::core::ast::phic_expr::PhiCExpr;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::function::phic_context::PhiCContext;
 use crate::core::phic_compiler::PhiCCompiler;
+use crate::core::phic_tests::PhiCTests;
 use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
@@ -71,7 +72,7 @@ impl <'a> PhiCStmt<'a> {
     pub fn compile_val_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, type_decl: PhiCType, expr: Option<PhiCExpr<'a>>) -> Result<(), PhiCError> {
         if let Some(expr) = expr {
             let value = expr.compile_expr(compiler, jit, context, builder)?;
-            compiler.check_type_assign(builder,type_decl.clone(),value.clone())?;
+            PhiCTests::test_type_assign(compiler,builder,type_decl.clone(),value.clone())?;
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
                 type_decl.size(compiler)? as u32,
@@ -127,7 +128,7 @@ impl <'a> PhiCStmt<'a> {
             PhiCVarType::Var(_) => {
                 match var.type_decl.clone() {
                     _ => {
-                        compiler.check_type_assign(builder,var.type_decl,value.clone())?;
+                        PhiCTests::test_type_assign(compiler,builder,var.type_decl.clone(),value.clone())?;
                         builder.ins().stack_store(value.value.clone(), var.slot, 0);
                     }
                 }
@@ -144,7 +145,7 @@ impl <'a> PhiCStmt<'a> {
         match var.type_decl.clone(){
             PhiCType::Ref(inner_type) => {
                 let address = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
-                compiler.check_type_assign(builder,*inner_type,value.clone())?;
+                PhiCTests::test_type_assign(compiler,builder,*inner_type,value.clone())?;
                 builder.ins().store(MemFlags::new(),value.value,address,0);
             }
             _ => {
@@ -192,7 +193,7 @@ impl <'a> PhiCStmt<'a> {
         if let Some(expr) = expr {
             let value = expr.compile_expr(compiler, jit, context, builder)?;
             if let Some(return_type) = context.return_type.clone() {
-                compiler.check_type_return(builder,context,return_type,value.type_decl)?;
+                PhiCTests::test_type_return(compiler,builder,context,return_type,value.type_decl)?;
                 builder.ins().return_(&[value.value]);
             }
             else {
@@ -227,7 +228,7 @@ impl <'a> PhiCStmt<'a> {
             self.compile_init_clause(compiler, jit, context, builder, init)?;
         }
         let value = expr.compile_expr(compiler, jit, context, builder)?;
-        compiler.check_type_expression(builder,String::from("Condition"),value.clone(),PhiCType::Bool)?;
+        PhiCTests::test_type_expression(compiler,builder,String::from("Condition"),value.clone(),PhiCType::Bool)?;
         builder.ins().brif(value.value, then_block, &[], else_block, &[]);
         builder.switch_to_block(then_block);
         for stmt in then.statements.clone() {
@@ -262,7 +263,7 @@ impl <'a> PhiCStmt<'a> {
             self.compile_init_clause(compiler, jit, context, builder, init)?;
         }
         let value = expr.compile_expr(compiler, jit, context, builder)?;
-        compiler.check_type_expression(builder,String::from("Condition"),value.clone(),PhiCType::Bool)?;
+        PhiCTests::test_type_expression(compiler,builder,String::from("Condition"),value.clone(),PhiCType::Bool)?;
         builder.ins().brif(value.value, then_block, &[], end_block, &[]);
         builder.switch_to_block(then_block);
         context.symbols.next_scope();
