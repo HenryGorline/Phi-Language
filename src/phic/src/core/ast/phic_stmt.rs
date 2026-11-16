@@ -134,7 +134,7 @@ impl <'a> PhiCStmt<'a> {
                 }
             }
             PhiCVarType::Const => {
-                compiler.err_const_reassign(name)?
+                Err(PhiCTests::err_const_reassign(name))?
             }
         }
         Ok(())
@@ -149,10 +149,7 @@ impl <'a> PhiCStmt<'a> {
                 builder.ins().store(MemFlags::new(),value.value,address,0);
             }
             _ => {
-                return Err(PhiCError::new(
-                    PhiCErrorType::InvalidIdentifier,
-                    format!("Cannot dereference non reference variable '{}'", name)
-                ))
+                return Err(PhiCTests::err_invalid_dereference(name))
             }
         }
         Ok(())
@@ -197,7 +194,7 @@ impl <'a> PhiCStmt<'a> {
                 builder.ins().return_(&[value.value]);
             }
             else {
-                compiler.err_void_return(context)?;
+                return Err(PhiCTests::err_void_return(context))
             }
         }
         else {

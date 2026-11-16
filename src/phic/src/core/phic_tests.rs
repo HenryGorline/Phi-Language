@@ -63,4 +63,34 @@ impl PhiCTests{
         }
         Ok(())
     }
+    pub fn err_unassigned_get(name: &str) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::InvalidValue,
+            format!("Cannot get value of unassigned variable '{}'", name)
+        )
+    }
+    pub fn err_const_reassign(name: &str) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::InvalidAssignment,
+            format!("Cannot reassign constant variable '{}'", name),
+        )
+    }
+    pub fn err_invalid_dereference(name: &str) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::InvalidIdentifier,
+            format!("Cannot dereference non reference variable '{}'", name)
+        )
+    }
+    pub fn err_void_return(context:&mut PhiCContext) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::ParsingError,
+            format!("Function '{}' does not have a return type, but a value was returned",context.name)
+        )
+    }
+    pub fn err_no_return(context:&mut PhiCContext) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::ParsingError,
+            format!("Function '{}' has a return type, but no value was returned",context.name)
+        )
+    }
 }

@@ -13,6 +13,7 @@ use crate::core::function::phic_function::PhiCFunction;
 use crate::core::namespace::phic_namespace::{PhiCNamespace, PhiCNamespaceMember};
 use crate::core::namespace::phic_output::PhiCOutput;
 use crate::core::phic_runtime::initialize_phi_module;
+use crate::core::phic_tests::PhiCTests;
 use crate::core::symbol::phic_symbol_table::PhiCSymbolTable;
 use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
 use crate::core::value::phic_type::PhiCType;
@@ -34,38 +35,7 @@ impl <'a> PhiCCompiler<'a>{
         self.namespaces.last().unwrap().functions.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Function '{}' not found", name))).cloned()
     }
 
-    pub fn err_unassigned_get(&self,name:&'a str) -> Result<(),PhiCError>{
-        Err(
-            PhiCError::new(
-                PhiCErrorType::InvalidValue,
-                format!("Cannot get value of unassigned variable '{}'", name)
-            )
-        )
-    }
-    pub fn err_const_reassign(&self,name:&'a str) -> Result<(),PhiCError>{
-        Err(PhiCError::new(
-            PhiCErrorType::InvalidAssignment,
-            format!("Cannot reassign constant variable '{}'", name),
-        ))
-    }
-    pub fn err_invalid_dereference(&self,name:&'a str) -> Result<(),PhiCError>{
-        Err(PhiCError::new(
-            PhiCErrorType::InvalidIdentifier,
-            format!("Cannot dereference non reference variable '{}'", name)
-        ))
-    }
-    pub fn err_void_return(&self,context:&mut PhiCContext<'a>) -> Result<(),PhiCError>{
-        Err(PhiCError::new(
-            PhiCErrorType::ParsingError,
-            format!("Function '{}' does not have a return type, but a value was returned",context.name)
-        ))
-    }
-    pub fn err_no_return(&self,context:&mut PhiCContext<'a>) -> Result<(),PhiCError>{
-        Err(PhiCError::new(
-            PhiCErrorType::ParsingError,
-            format!("Function '{}' has a return type, but no value was returned",context.name)
-        ))
-    }
+
     pub fn compile_function(&mut self,jit:&mut JITModule,mut func:PhiCFunction<'a>,context_type:PhiCContextType) -> Result<(), PhiCError> {
         let mut ctx = jit.make_context();
         let mut function_builder_ctx: FunctionBuilderContext = FunctionBuilderContext::new();
@@ -108,7 +78,7 @@ impl <'a> PhiCCompiler<'a>{
         }
         if !func.block.is_terminated() {
             if func.return_type.is_some(){
-                self.err_no_return(&mut context)?;
+                return Err(PhiCTests::err_no_return(&mut context))
             }
             else {
                 let return_stmt = PhiCStmt::Return(None);

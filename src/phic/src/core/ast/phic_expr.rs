@@ -174,10 +174,7 @@ impl <'a>PhiCQualifierExpr<'a> {
                         Ok(PhiCValue::new(value,*inner_type))
                     }
                     _ => {
-                        Err(PhiCError::new(
-                            PhiCErrorType::InvalidIdentifier,
-                            format!("Cannot dereference non reference variable '{}'", name)
-                        ))
+                        Err(PhiCTests::err_invalid_dereference(name))
                     }
                 }
             }
