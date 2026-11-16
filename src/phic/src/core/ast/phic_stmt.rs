@@ -171,18 +171,12 @@ impl <'a> PhiCStmt<'a> {
                         Ok(())
                     },
                     _ => {
-                        Err(PhiCError::new(
-                            PhiCErrorType::InvalidIdentifier,
-                            format!("Expected integer index, received '{}'", value.type_decl.to_string())
-                        ))
+                        Err(PhiCTests::err_invalid_index(index))
                     }
                 }
             }
             _ => {
-                Err(PhiCError::new(
-                    PhiCErrorType::InvalidIdentifier,
-                    format!("Cannot index non array variable '{}'", name)
-                ))
+                Err(PhiCTests::err_invalid_indexing(name))
             }
         }
     }

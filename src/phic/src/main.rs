@@ -26,17 +26,7 @@ pub fn main() {
             Some(PhiCType::Int32),
             PhiCBlock::new(
                 vec![
-                    PhiCStmt::Var(
-                        "array",
-                        PhiCExpr::Array(PhiCArrayExpr::Elements(vec![
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(1)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int64(3)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(5)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(7)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(5)),
-                        ]))
-                    ),
-                    PhiCStmt::Return(Some(PhiCExpr::Qualifier(PhiCQualifierExpr::Array("array", Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(4)))))))
+                    PhiCStmt::Return(Some(PhiCExpr::Binary(PhiCBinaryExpr::Mod(Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(15))),Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(7)))))))
                 ]
             )
         ))

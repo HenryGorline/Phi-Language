@@ -194,18 +194,12 @@ impl <'a>PhiCQualifierExpr<'a> {
                                 Ok(PhiCValue::new(element,*inner_type))
                             },
                             _ => {
-                                Err(PhiCError::new(
-                                    PhiCErrorType::InvalidIdentifier,
-                                    format!("Expected integer index, received '{}'", value.type_decl.to_string())
-                                ))
+                                Err(PhiCTests::err_invalid_index(value))
                             }
                         }
                     }
                     _ => {
-                        Err(PhiCError::new(
-                            PhiCErrorType::InvalidIdentifier,
-                            format!("Cannot index non array variable '{}'", name)
-                        ))
+                        Err(PhiCTests::err_invalid_indexing(name))
                     }
                 }
             }
@@ -569,9 +563,7 @@ impl <'a>PhiCArrayExpr<'a> {
         vec.push(first.clone());
         for expr in exprs.iter().skip(1){
             let value = expr.compile_expr(compiler,jit,context,builder)?;
-            if !first.type_decl.is(compiler,builder,value.type_decl.clone()){
-                return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Element type '{}' is not assignable to array type '{}'",value.type_decl.to_string(),first.type_decl.to_string())));
-            }
+            PhiCTests::test_type_array(compiler,builder,first.type_decl.clone(),value.clone())?;
             vec.push(value);
         }
         Ok(vec)

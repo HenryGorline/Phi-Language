@@ -15,8 +15,8 @@
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_tests.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_tests.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/main.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

@@ -29,6 +29,12 @@ impl PhiCTests{
         }
         Ok(())
     }
+    pub fn test_type_array(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,type_decl:PhiCType,value:PhiCValue) -> Result<(),PhiCError>{
+        if !type_decl.is(compiler,builder,value.type_decl.clone()){
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Element type '{}' is not assignable to array type '{}'",value.type_decl.to_string(),type_decl.to_string())));
+        }
+        Ok(())
+    }
     pub fn test_type_unary_operand(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,operation: String, value:PhiCValue, expected:PhiCType) -> Result<(),PhiCError>{
         if !expected.is(compiler,builder,value.type_decl.clone()){
             return Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("{} operation requires operand type '{}', but given value has type '{}'",operation,expected.to_string(),value.type_decl.to_string())));
@@ -75,6 +81,18 @@ impl PhiCTests{
             format!("Cannot reassign constant variable '{}'", name),
         )
     }
+    pub fn err_invalid_index(value:PhiCValue) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::InvalidIdentifier,
+            format!("Expected integer index, received index of type '{}'", value.type_decl.to_string())
+        )
+    }
+    pub fn err_invalid_indexing(name:&str) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::InvalidIdentifier,
+            format!("Cannot index non array variable '{}'", name)
+        )
+    }
     pub fn err_invalid_dereference(name: &str) -> PhiCError{
         PhiCError::new(
             PhiCErrorType::InvalidIdentifier,
@@ -93,4 +111,5 @@ impl PhiCTests{
             format!("Function '{}' has a return type, but no value was returned",context.name)
         )
     }
+
 }
