@@ -1,32 +1,33 @@
-use mem::phic_mem_block::PhiCMemBlock;
-use mem::phic_mem_layout::PhiCMemLayout;
+use indexmap::IndexMap;
 use phic::core::ast::phic_block::PhiCBlock;
-use phic::core::ast::phic_expr::{PhiCArrayExpr, PhiCBinaryExpr, PhiCCallableExpr, PhiCExpr, PhiCLiteralExpr, PhiCQualifierExpr, PhiCUnaryExpr};
-use phic::core::ast::phic_expr::PhiCUnaryExpr::Not;
-use phic::core::ast::phic_parameter::PhiCParameter;
+use phic::core::ast::phic_expr::{PhiCBinaryExpr, PhiCExpr, PhiCLiteralExpr, PhiCObjectExpr, PhiCQualifierExpr};
 use phic::core::ast::phic_stmt::PhiCStmt;
-use phic::core::function::phic_context::PhiCContext;
 use phic::core::function::phic_function::PhiCFunction;
 use phic::core::namespace::phic_namespace::PhiCNamespaceMember;
 use phic::core::phic_compiler::PhiCCompiler;
-use phic::core::phic_runtime::initialize_phi_module;
+use phic::core::value::phic_class::{PhiCClass, PhiCProperty};
 use phic::core::value::phic_type::PhiCType;
-use crate::mem::phic_mem_handle::PhiCHandleType;
-use crate::mem::phic_mem_heap::PhiCMemHeap;
 
 pub mod mem;
 
-
 pub fn main() {
     let mut compiler = PhiCCompiler::new();
-    let output = compiler.compile("Main",vec![
+    let output = compiler.compile("Main", vec![
+        PhiCNamespaceMember::Class(PhiCClass::new(
+            "Vector2",
+            IndexMap::from([("x",PhiCProperty::new(PhiCType::Int32)),("y",PhiCProperty::new(PhiCType::Int32))])
+        )),
         PhiCNamespaceMember::Function(PhiCFunction::new(
             "Main",
             vec![],
-            Some(PhiCType::Int32),
+            Some(PhiCType::Object(String::from("Vector2"))),
             PhiCBlock::new(
                 vec![
-                    PhiCStmt::Return(Some(PhiCExpr::Binary(PhiCBinaryExpr::Mod(Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(15))),Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(7)))))))
+                    PhiCStmt::Var("vec2",PhiCExpr::Object(PhiCObjectExpr::Instance("Vector2",vec![
+                        PhiCExpr::Literal(PhiCLiteralExpr::Int32(4)),
+                        PhiCExpr::Literal(PhiCLiteralExpr::Int32(5))
+                    ]))),
+                    PhiCStmt::Return(Some(PhiCExpr::Qualifier(PhiCQualifierExpr::Variable("vec2"))))
                 ]
             )
         ))

@@ -2,8 +2,8 @@ use cranelift::codegen::ir::StackSlot;
 use crate::core::value::phic_type::PhiCType;
 
 #[derive(Clone,Debug)]
-pub struct PhiCVar{
-    pub type_decl: PhiCType,
+pub struct PhiCVar<'a>{
+    pub type_decl: PhiCType<'a>,
     pub slot: StackSlot,
     pub var_type: PhiCVarType
 }
@@ -12,8 +12,8 @@ pub enum PhiCVarType{
     Var(bool),
     Const
 }
-impl PhiCVar{
-    pub fn new(type_decl: PhiCType, slot: StackSlot, var_type: PhiCVarType)->PhiCVar{
+impl <'a>PhiCVar<'a>{
+    pub fn new(type_decl: PhiCType<'a>, slot: StackSlot, var_type: PhiCVarType)->PhiCVar<'a>{
         PhiCVar{
             type_decl,
             slot,

@@ -21,7 +21,8 @@ pub enum PhiCExpr<'a>{
     Callable(PhiCCallableExpr<'a>),
     Unary(PhiCUnaryExpr<'a>),
     Binary(PhiCBinaryExpr<'a>),
-    Array(PhiCArrayExpr<'a>)
+    Array(PhiCArrayExpr<'a>),
+    Object(PhiCObjectExpr<'a>)
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCLiteralExpr<'a> {
@@ -38,7 +39,8 @@ pub enum PhiCQualifierExpr<'a> {
     Variable(&'a str),
     Reference(&'a str),
     Dereference(&'a str),
-    Array(&'a str,Box<PhiCExpr<'a>>)
+    Array(&'a str,Box<PhiCExpr<'a>>),
+    Property(&'a str,&'a str)
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCCallableExpr<'a> {
@@ -73,8 +75,12 @@ pub enum PhiCBinaryExpr<'a> {
 pub enum PhiCArrayExpr<'a> {
     Elements(Vec<PhiCExpr<'a>>)
 }
+#[derive(Clone,Debug,PartialEq)]
+pub enum PhiCObjectExpr<'a> {
+    Instance(&'a str,Vec<PhiCExpr<'a>>)
+}
 impl <'a>PhiCExpr<'a>{
-    pub fn compile_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError> {
+    pub fn compile_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError> {
         match self {
             PhiCExpr::Literal(literal) => {
                 literal.compile_literal_expr(compiler,jit,context,builder)
@@ -94,11 +100,14 @@ impl <'a>PhiCExpr<'a>{
             PhiCExpr::Array(array) => {
                 array.compile_array_expr(compiler,jit,context,builder)
             }
+            PhiCExpr::Object(object) => {
+                object.compile_object_expr(compiler,jit,context,builder)
+            }
         }
     }
 }
 impl <'a> PhiCLiteralExpr<'a> {
-    pub fn compile_literal_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError> {
+    pub fn compile_literal_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError> {
         match self {
             PhiCLiteralExpr::Bool(bool) => {
                 let ssa = builder.ins().iconst(I8,*bool as i64);
@@ -134,7 +143,7 @@ impl <'a> PhiCLiteralExpr<'a> {
     }
 }
 impl <'a>PhiCQualifierExpr<'a> {
-    pub fn compile_qualifier_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError> {
+    pub fn compile_qualifier_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError> {
         match self {
             PhiCQualifierExpr::Variable(name) => {
                 let var = context.symbols.get_var(name)?.clone();
@@ -186,7 +195,7 @@ impl <'a>PhiCQualifierExpr<'a> {
                         match value.type_decl.clone(){
                             PhiCType::Int32 | PhiCType::Int64 => {
                                 let addr = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
-                                let size = inner_type.size(compiler)? as i64;
+                                let size = inner_type.size() as i64;
                                 let offset = builder.ins().imul_imm(value.value,size);
                                 let offset = builder.ins().sextend(I64,offset);
                                 let ptr = builder.ins().iadd(addr,offset);
@@ -203,18 +212,30 @@ impl <'a>PhiCQualifierExpr<'a> {
                     }
                 }
             }
+            PhiCQualifierExpr::Property(name,property) => {
+                let var = context.symbols.get_var(name)?.clone();
+                match var.type_decl.clone(){
+                    PhiCType::Object(class) => {
+                        let value = compiler.get_class(class)?;
+
+                    }
+                    _ => {
+                        Err(PhiCTests::err_invalid_indexing(name))
+                    }
+                }
+            }
         }
     }
 }
 impl <'a>PhiCCallableExpr<'a> {
-    pub fn compile_callable_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError> {
+    pub fn compile_callable_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError> {
         match self {
             PhiCCallableExpr::Call(string, args) => {
                 self.compile_call(compiler,jit,context,builder,string, args.clone())
             }
         }
     }
-    pub fn compile_call(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,name: &'a str, args: Vec<PhiCExpr<'a>>) -> Result<PhiCValue, PhiCError> {
+    pub fn compile_call(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,name: &'a str, args: Vec<PhiCExpr<'a>>) -> Result<PhiCValue<'a>, PhiCError> {
         let func = compiler.get_function(name)?;
         let mut arguments = Vec::new();
         if func.parameters.len() < args.len(){
@@ -247,7 +268,7 @@ impl <'a>PhiCCallableExpr<'a> {
     }
 }
 impl <'a>PhiCUnaryExpr<'a>{
-    pub fn compile_unary_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError>{
+    pub fn compile_unary_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
         match self {
             PhiCUnaryExpr::Not(expr) => {
                 let value = expr.compile_expr(compiler,jit,context,builder)?;
@@ -259,7 +280,7 @@ impl <'a>PhiCUnaryExpr<'a>{
     }
 }
 impl <'a>PhiCBinaryExpr<'a>{
-    pub fn compile_binary_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError>{
+    pub fn compile_binary_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
         match self {
             PhiCBinaryExpr::Add(left,right) => {
                 let left_value = left.compile_expr(compiler,jit,context,builder)?;
@@ -475,7 +496,7 @@ impl <'a>PhiCBinaryExpr<'a>{
                 let left_value = left.compile_expr(compiler,jit,context,builder)?;
                 let right_value = right.compile_expr(compiler,jit,context,builder)?;
                 if left_value.type_decl != right_value.type_decl{
-                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Binary operation requires operands of the same type")));
                 }
                 let ssa = builder.ins().band(left_value.value,right_value.value);
                 Ok(PhiCValue::new(ssa,left_value.type_decl))
@@ -484,7 +505,7 @@ impl <'a>PhiCBinaryExpr<'a>{
                 let left_value = left.compile_expr(compiler,jit,context,builder)?;
                 let right_value = right.compile_expr(compiler,jit,context,builder)?;
                 if left_value.type_decl != right_value.type_decl{
-                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Binary operation requires operands of the same type")));
                 }
                 let ssa = builder.ins().bor(left_value.value,right_value.value);
                 Ok(PhiCValue::new(ssa,left_value.type_decl))
@@ -493,7 +514,7 @@ impl <'a>PhiCBinaryExpr<'a>{
                 let left_value = left.compile_expr(compiler,jit,context,builder)?;
                 let right_value = right.compile_expr(compiler,jit,context,builder)?;
                 if left_value.type_decl != right_value.type_decl{
-                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Binary operation requires operands of the same type")));
                 }
                 let ssa = builder.ins().bxor(left_value.value,right_value.value);
                 Ok(PhiCValue::new(ssa,left_value.type_decl))
@@ -502,7 +523,7 @@ impl <'a>PhiCBinaryExpr<'a>{
                 let left_value = left.compile_expr(compiler,jit,context,builder)?;
                 let right_value = right.compile_expr(compiler,jit,context,builder)?;
                 if left_value.type_decl != right_value.type_decl{
-                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Binary operation requires operands of the same type")));
                 }
                 match left_value.type_decl.clone(){
                     (PhiCType::Int32 | PhiCType::Int64) => {
@@ -510,7 +531,7 @@ impl <'a>PhiCBinaryExpr<'a>{
                         Ok(PhiCValue::new(ssa,left_value.type_decl))
                     }
                     _ => {
-                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Shift requires operands of types: [int32, int64]")))
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Shift requires operands of types: [int32, int64]")))
                     }
                 }
             }
@@ -518,7 +539,7 @@ impl <'a>PhiCBinaryExpr<'a>{
                 let left_value = left.compile_expr(compiler,jit,context,builder)?;
                 let right_value = right.compile_expr(compiler,jit,context,builder)?;
                 if left_value.type_decl != right_value.type_decl{
-                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Binary operation requires operands of the same type")));
+                    return Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Binary operation requires operands of the same type")));
                 }
                 match left_value.type_decl.clone(){
                     (PhiCType::Int32 | PhiCType::Int64) => {
@@ -526,7 +547,7 @@ impl <'a>PhiCBinaryExpr<'a>{
                         Ok(PhiCValue::new(ssa,left_value.type_decl))
                     }
                     _ => {
-                        Err(PhiCError::new(PhiCErrorType::InvalidValue, std::string::String::from("Shift requires operands of types: [int32, int64]")))
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Shift requires operands of types: [int32, int64]")))
                     }
                 }
             }
@@ -534,7 +555,7 @@ impl <'a>PhiCBinaryExpr<'a>{
     }
 }
 impl <'a>PhiCArrayExpr<'a> {
-    pub fn compile_array_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue, PhiCError>{
+    pub fn compile_array_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
         match self {
             PhiCArrayExpr::Elements(exprs) => {
                 let values = self.array_values(compiler,jit,context,builder,exprs.clone())?;
@@ -547,14 +568,14 @@ impl <'a>PhiCArrayExpr<'a> {
                 let mut offset = 0;
                 for value in values.clone(){
                     builder.ins().stack_store(value.value,slot,offset);
-                    offset += value.type_decl.size(compiler)? as i32;
+                    offset += value.type_decl.size() as i32;
                 }
                 let address = builder.ins().stack_addr(I64,slot,0);
                 Ok(PhiCValue::new(address,PhiCType::Array(Box::new(values[0].type_decl.clone()))))
             }
         }
     }
-    pub fn array_values(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder, exprs: Vec<PhiCExpr<'a>>) -> Result<Vec<PhiCValue>,PhiCError>{
+    pub fn array_values(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder, exprs: Vec<PhiCExpr<'a>>) -> Result<Vec<PhiCValue<'a>>,PhiCError>{
         let mut vec = Vec::new();
         if exprs.is_empty(){
             return Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Empty array")));
@@ -571,8 +592,20 @@ impl <'a>PhiCArrayExpr<'a> {
     pub fn array_size(&self,compiler:&mut PhiCCompiler<'a>,values: Vec<PhiCValue>) -> Result<u32,PhiCError>{
         let mut size : usize = 0;
         for value in values{
-            size += value.type_decl.size(compiler)?
+            size += value.type_decl.size()
         }
         Ok(size as u32)
     }
+}
+impl <'a>PhiCObjectExpr<'a> {
+    pub fn compile_object_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
+        match self {
+            PhiCObjectExpr::Instance(name,args) => {
+                let class = compiler.get_class(name)?;
+                Ok(class.instantiate(compiler,jit,context,builder,args.clone())?)
+
+            }
+        }
+    }
+
 }

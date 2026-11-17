@@ -15,7 +15,7 @@ use crate::core::value::phic_value::PhiCValue;
 
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCStmt<'a> {
-    Val(&'a str,PhiCType,Option<PhiCExpr<'a>>),
+    Val(&'a str,PhiCType<'a>,Option<PhiCExpr<'a>>),
     Var(&'a str,PhiCExpr<'a>),
     MoveVar(&'a str,&'a str),
     Const(&'a str,PhiCExpr<'a>),
@@ -29,7 +29,7 @@ pub enum PhiCStmt<'a> {
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCInitClause<'a>{
-    Val(&'a str,PhiCType,Option<PhiCExpr<'a>>),
+    Val(&'a str,PhiCType<'a>,Option<PhiCExpr<'a>>),
     Var(&'a str,PhiCExpr<'a>),
     Assign(&'a str,PhiCExpr<'a>)
 }
@@ -69,13 +69,13 @@ impl <'a> PhiCStmt<'a> {
         }
         Ok(())
     }
-    pub fn compile_val_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, type_decl: PhiCType, expr: Option<PhiCExpr<'a>>) -> Result<(), PhiCError> {
+    pub fn compile_val_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, type_decl: PhiCType<'a>, expr: Option<PhiCExpr<'a>>) -> Result<(), PhiCError> {
         if let Some(expr) = expr {
             let value = expr.compile_expr(compiler, jit, context, builder)?;
             PhiCTests::test_type_assign(compiler,builder,type_decl.clone(),value.clone())?;
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
-                type_decl.size(compiler)? as u32,
+                type_decl.size() as u32,
                 1
             ));
             builder.ins().stack_store(value.value, slot, 0);
@@ -84,7 +84,7 @@ impl <'a> PhiCStmt<'a> {
         else {
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
-                type_decl.size(compiler)? as u32,
+                type_decl.size() as u32,
                 1
             ));
             context.symbols.insert_var(name, PhiCVar::new(type_decl, slot, PhiCVarType::Var(false)))?;
@@ -95,7 +95,7 @@ impl <'a> PhiCStmt<'a> {
         let value = expr.compile_expr(compiler, jit, context, builder)?;
         let slot = builder.create_sized_stack_slot(StackSlotData::new(
             StackSlotKind::ExplicitSlot,
-            value.type_decl.size(compiler)? as u32,
+            value.type_decl.size() as u32,
             1
         ));
         builder.ins().stack_store(value.value, slot, 0);
@@ -114,7 +114,7 @@ impl <'a> PhiCStmt<'a> {
         let value = expr.compile_expr(compiler, jit, context, builder)?;
         let slot = builder.create_sized_stack_slot(StackSlotData::new(
             StackSlotKind::ExplicitSlot,
-            value.type_decl.size(compiler)? as u32,
+            value.type_decl.size() as u32,
             1
         ));
         builder.ins().stack_store(value.value, slot, 0);
@@ -163,7 +163,7 @@ impl <'a> PhiCStmt<'a> {
                 match index.type_decl.clone(){
                     PhiCType::Int32 | PhiCType::Int64 => {
                         let addr = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
-                        let size = inner_type.size(compiler)? as i64;
+                        let size = inner_type.size() as i64;
                         let offset = builder.ins().imul_imm(index.value,size);
                         let offset = builder.ins().sextend(I64,offset);
                         let ptr = builder.ins().iadd(addr,offset);

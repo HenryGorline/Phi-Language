@@ -11,7 +11,7 @@ pub struct PhiCContext<'a> {
     pub name: &'a str,
     pub context_type: PhiCContextType,
     pub symbols: PhiCSymbolTable<'a>,
-    pub return_type: Option<PhiCType>,
+    pub return_type: Option<PhiCType<'a>>,
     pub references: HashMap<&'a str,FuncRef>
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -20,7 +20,7 @@ pub enum PhiCContextType{
     Implementation
 }
 impl <'a> PhiCContext<'a> {
-    pub fn new(name: &'a str, context_type: PhiCContextType, symbols: PhiCSymbolTable<'a>, return_type: Option<PhiCType>) -> PhiCContext<'a>{
+    pub fn new(name: &'a str, context_type: PhiCContextType, symbols: PhiCSymbolTable<'a>, return_type: Option<PhiCType<'a>>) -> PhiCContext<'a>{
         Self {
             name,
             context_type,

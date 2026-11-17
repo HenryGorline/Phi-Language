@@ -16,7 +16,12 @@ impl PhiCTests{
         }
         Ok(())
     }
-
+    pub fn test_type_property(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,type_decl:PhiCType,value:PhiCValue) -> Result<(),PhiCError>{
+        if !type_decl.is(compiler, builder, value.type_decl.clone()) {
+            return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Cannot assign value of type '{}' to property of type '{}'", value.type_decl.to_string(), type_decl.to_string())))
+        }
+        Ok(())
+    }
     pub fn test_type_return<'a>(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,context:&mut PhiCContext<'a>,return_type:PhiCType,type_decl:PhiCType) -> Result<(),PhiCError>{
         if !return_type.is(compiler, builder, type_decl.clone()) {
             return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has return type '{}', but return value has type '{}'", context.name, return_type.to_string(), type_decl.to_string())));

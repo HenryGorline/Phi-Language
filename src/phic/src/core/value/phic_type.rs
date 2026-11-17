@@ -5,37 +5,32 @@ use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::phic_compiler::PhiCCompiler;
 
 #[derive(Clone, Debug, PartialEq,Eq,Hash)]
-pub enum PhiCType {
+pub enum PhiCType<'a> {
     Bool,
     Char,
     Float32,
     Float64,
     Int32,
     Int64,
-    Ref(Box<PhiCType>),
-    Array(Box<PhiCType>)
+    Ref(Box<PhiCType<'a>>),
+    Array(Box<PhiCType<'a>>),
+    Object(&'a str)
 }
 
-impl PhiCType{
-    pub fn size(&self, compiler: &mut PhiCCompiler) -> Result<usize,PhiCError>{
+impl <'a> PhiCType<'a> {
+    pub fn size(&self) -> usize {
         match self {
             PhiCType::Bool => {
-                Ok(1)
+                1
             }
             PhiCType::Char => {
-                Ok(2)
+                2
             }
             PhiCType::Float32 | PhiCType::Int32 => {
-                Ok(4)
+                4
             }
-            PhiCType::Float64 | PhiCType::Int64 => {
-                Ok(8)
-            }
-            PhiCType::Ref(_) => {
-                Ok(8)
-            }
-            PhiCType::Array(_) => {
-                Ok(8)
+            _ => {
+                8
             }
         }
     }
@@ -56,13 +51,7 @@ impl PhiCType{
             PhiCType::Int32 => {
                 I32
             }
-            PhiCType::Int64 => {
-                I64
-            }
-            PhiCType::Ref(_) => {
-                I64
-            }
-            PhiCType::Array(_) => {
+            _ => {
                 I64
             }
         }
@@ -94,6 +83,7 @@ impl PhiCType{
             PhiCType::Int64 => String::from("int64"),
             PhiCType::Ref(inner_type) => format!("&{}", inner_type.to_string()),
             PhiCType::Array(inner_type) => format!("[]{}", inner_type.to_string()),
+            PhiCType::Object(name) => String::from(name.clone())
         }
     }
 }

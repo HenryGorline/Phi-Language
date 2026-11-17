@@ -7,7 +7,7 @@ use crate::core::phic_compiler::PhiCCompiler;
 use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
 
 pub struct PhiCSymbolTable<'a> {
-    pub vars: Vec<IndexMap<&'a str, PhiCVar>>,
+    pub vars: Vec<IndexMap<&'a str, PhiCVar<'a>>>,
 }
 impl <'a> PhiCSymbolTable<'a>  {
     pub fn new() -> PhiCSymbolTable<'a>  {
@@ -20,7 +20,7 @@ impl <'a> PhiCSymbolTable<'a>  {
         for param in parameters {
             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                 StackSlotKind::ExplicitSlot,
-                param.type_decl.size(compiler)? as u32,
+                param.type_decl.size() as u32,
                 1
             ));
             symbol_table.insert_var(&param.name, PhiCVar::new(param.type_decl, slot, PhiCVarType::Var(false)))?;
@@ -33,7 +33,7 @@ impl <'a> PhiCSymbolTable<'a>  {
     pub fn end_scope(&mut self){
         self.vars.pop().unwrap();
     }
-    pub fn insert_var(&mut self,name:&'a str,var:PhiCVar) -> Result<(),PhiCError>{
+    pub fn insert_var(&mut self,name:&'a str,var:PhiCVar<'a>) -> Result<(),PhiCError>{
         if self.has_var(name) {
             return Err(PhiCError::new(
                 PhiCErrorType::UnknownIdentifier,
@@ -43,7 +43,7 @@ impl <'a> PhiCSymbolTable<'a>  {
         self.vars.last_mut().unwrap().insert(name.clone(),var);
         Ok(())
     }
-    pub fn get_var(&self,name:&'a str) -> Result<&PhiCVar, PhiCError>{
+    pub fn get_var(&self,name:&'a str) -> Result<&PhiCVar<'a>, PhiCError>{
         for vars in self.vars.iter().rev(){
             if vars.contains_key(name) {
                 return Ok(vars.get(name).unwrap());
@@ -54,7 +54,7 @@ impl <'a> PhiCSymbolTable<'a>  {
             format!("Variable '{}' not found", name),
         ))
     }
-    pub fn get_var_mut(&mut self,name:&'a str) -> Result<&mut PhiCVar, PhiCError>{
+    pub fn get_var_mut(&mut self,name:&'a str) -> Result<&mut PhiCVar<'a>, PhiCError>{
         for vars in self.vars.iter_mut().rev(){
             if vars.contains_key(name) {
                 return Ok(vars.get_mut(name).unwrap());

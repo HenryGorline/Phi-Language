@@ -1,18 +1,23 @@
 use indexmap::IndexMap;
 use crate::core::function::phic_function::PhiCFunction;
+use crate::core::value::phic_class::PhiCClass;
+
 #[derive(Clone,Debug)]
 pub struct PhiCNamespace<'a> {
     pub name: &'a str,
-    pub functions: IndexMap<&'a str,PhiCFunction<'a>>
+    pub functions: IndexMap<&'a str,PhiCFunction<'a>>,
+    pub classes: IndexMap<&'a str,PhiCClass<'a>>
 }
 pub enum PhiCNamespaceMember<'a>{
-    Function(PhiCFunction<'a>)
+    Function(PhiCFunction<'a>),
+    Class(PhiCClass<'a>)
 }
 impl <'a> PhiCNamespace<'a> {
     pub fn new(name: &'a str) -> Self {
         Self {
             name,
-            functions: IndexMap::new()
+            functions: IndexMap::new(),
+            classes: IndexMap::new()
         }
     }
 }

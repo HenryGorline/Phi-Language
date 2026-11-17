@@ -7,12 +7,12 @@ use crate::core::value::phic_type::PhiCType;
 pub struct PhiCFunction<'a> {
     pub name: &'a str,
     pub parameters: Vec<PhiCParameter<'a>>,
-    pub return_type: Option<PhiCType>,
+    pub return_type: Option<PhiCType<'a>>,
     pub block: PhiCBlock<'a>,
     pub id: Option<FuncId>
 }
 impl <'a>PhiCFunction<'a>{
-    pub fn new(name: &'a str, parameters: Vec<PhiCParameter<'a>>, return_type: Option<PhiCType>, block: PhiCBlock<'a>) -> PhiCFunction<'a> {
+    pub fn new(name: &'a str, parameters: Vec<PhiCParameter<'a>>, return_type: Option<PhiCType<'a>>, block: PhiCBlock<'a>) -> PhiCFunction<'a> {
         Self {
             name,
             parameters,

@@ -12,10 +12,11 @@ use crate::core::function::phic_context::{PhiCContext, PhiCContextType};
 use crate::core::function::phic_function::PhiCFunction;
 use crate::core::namespace::phic_namespace::{PhiCNamespace, PhiCNamespaceMember};
 use crate::core::namespace::phic_output::PhiCOutput;
-use crate::core::phic_runtime::initialize_phi_module;
+use crate::core::phic_runtime::{register_jit};
 use crate::core::phic_tests::PhiCTests;
 use crate::core::symbol::phic_symbol_table::PhiCSymbolTable;
 use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
+use crate::core::value::phic_class::PhiCClass;
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 use crate::mem::phic_mem_heap::PhiCMemHeap;
@@ -34,8 +35,9 @@ impl <'a> PhiCCompiler<'a>{
     pub fn get_function(&self,name: &'a str) -> Result<PhiCFunction<'a>, PhiCError> {
         self.namespaces.last().unwrap().functions.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Function '{}' not found", name))).cloned()
     }
-
-
+    pub fn get_class(&self,name: &'a str) -> Result<PhiCClass<'a>, PhiCError> {
+        self.namespaces.last().unwrap().classes.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name))).cloned()
+    }
     pub fn compile_function(&mut self,jit:&mut JITModule,mut func:PhiCFunction<'a>,context_type:PhiCContextType) -> Result<(), PhiCError> {
         let mut ctx = jit.make_context();
         let mut function_builder_ctx: FunctionBuilderContext = FunctionBuilderContext::new();
@@ -97,11 +99,14 @@ impl <'a> PhiCCompiler<'a>{
     }
     pub fn compile(&mut self,name: &'a str, members: Vec<PhiCNamespaceMember<'a>>) -> Result<PhiCOutput<'a>, PhiCError> {
         self.namespaces.push(PhiCNamespace::new(name));
-        let mut jit = initialize_phi_module();
+        let mut jit = register_jit();
         for member in members {
             match member {
                 PhiCNamespaceMember::Function(function) => {
                     self.compile_function(&mut jit, function, PhiCContextType::Global)?;
+                }
+                PhiCNamespaceMember::Class(class) => {
+                    self.namespaces.last_mut().unwrap().classes.insert(class.name,class);
                 }
             }
         }
