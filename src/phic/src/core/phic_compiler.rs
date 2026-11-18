@@ -1,31 +1,25 @@
-use std::collections::HashMap;
-use std::fmt::format;
-use cranelift::frontend::{FunctionBuilder, FunctionBuilderContext};
-use cranelift::prelude::{AbiParam, InstBuilder, Signature, StackSlotData, StackSlotKind, Value};
-use cranelift_jit::JITModule;
-use cranelift_module::{Linkage, Module};
-use cranelift_native::builder;
-use crate::core::ast::phic_expr::{PhiCExpr, PhiCLiteralExpr};
 use crate::core::ast::phic_stmt::PhiCStmt;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::function::phic_context::{PhiCContext, PhiCContextType};
 use crate::core::function::phic_function::PhiCFunction;
 use crate::core::namespace::phic_namespace::{PhiCNamespace, PhiCNamespaceMember};
 use crate::core::namespace::phic_output::PhiCOutput;
-use crate::core::phic_runtime::{register_jit};
+use crate::core::phic_runtime::register_jit;
 use crate::core::phic_tests::PhiCTests;
 use crate::core::symbol::phic_symbol_table::PhiCSymbolTable;
 use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
-use crate::core::value::phic_class::PhiCClass;
-use crate::core::value::phic_type::PhiCType;
-use crate::core::value::phic_value::PhiCValue;
+use crate::core::value::object::phic_class::PhiCClass;
 use crate::mem::phic_mem_heap::PhiCMemHeap;
+use cranelift::frontend::{FunctionBuilder, FunctionBuilderContext};
+use cranelift::prelude::{AbiParam, InstBuilder, Signature, StackSlotData, StackSlotKind};
+use cranelift_jit::JITModule;
+use cranelift_module::{Linkage, Module};
 
-pub struct PhiCCompiler<'a>{
+pub struct PhiCCompiler<'a> {
     pub heap: PhiCMemHeap,
-    pub namespaces: Vec<PhiCNamespace<'a>>
+    pub namespaces: Vec<PhiCNamespace<'a>>,
 }
-impl <'a> PhiCCompiler<'a>{
+impl<'a> PhiCCompiler<'a> {
     pub fn new() -> Self {
         Self {
             heap: PhiCMemHeap::new(1024),

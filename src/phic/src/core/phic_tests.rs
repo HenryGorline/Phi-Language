@@ -10,6 +10,7 @@ use crate::core::value::phic_value::PhiCValue;
 pub struct PhiCTests;
 
 impl PhiCTests{
+
     pub fn test_type_assign(compiler:&mut PhiCCompiler,builder:&mut FunctionBuilder,type_decl:PhiCType,value:PhiCValue) -> Result<(),PhiCError>{
         if !type_decl.is(compiler, builder, value.type_decl.clone()) {
             return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Cannot assign value of type '{}' to variable of type '{}'", value.type_decl.to_string(), type_decl.to_string())))
@@ -116,5 +117,7 @@ impl PhiCTests{
             format!("Function '{}' has a return type, but no value was returned",context.name)
         )
     }
-
+    pub fn err_unknown_property(name:&str,class:&str) -> PhiCError {
+        PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Property '{}' not found in class '{}'",name,class))
+    }
 }

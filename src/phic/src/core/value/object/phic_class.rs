@@ -9,6 +9,8 @@ use crate::core::function::phic_context::PhiCContext;
 use crate::core::phic_compiler::PhiCCompiler;
 use crate::core::phic_runtime::call_phi_c_alloc;
 use crate::core::phic_tests::PhiCTests;
+use crate::core::value::object::phic_data_structure::PhiCDataStructure;
+pub use crate::core::value::object::phic_property::PhiCProperty;
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 
@@ -17,17 +19,7 @@ pub struct PhiCClass<'a> {
     pub name: &'a str,
     pub properties: IndexMap<&'a str, PhiCProperty<'a>>,
 }
-#[derive(Clone, Debug, PartialEq)]
-pub struct PhiCProperty<'a> {
-    pub type_decl: PhiCType<'a>
-}
-impl<'a> PhiCProperty<'a>{
-    pub fn new(type_decl:PhiCType<'a>) -> PhiCProperty<'a>{
-        PhiCProperty{
-            type_decl
-        }
-    }
-}
+
 impl <'a> PhiCClass<'a> {
     pub fn new(name:&'a str,properties:IndexMap<&'a str, PhiCProperty<'a>>) -> PhiCClass<'a> {
         PhiCClass{
@@ -35,14 +27,26 @@ impl <'a> PhiCClass<'a> {
             properties
         }
     }
-    pub fn size(&self) -> usize{
-        let mut size = 0;
-        for property in self.properties.clone(){
-            size += property.1.type_decl.size();
-        }
-        size
+}
+impl <'a> PhiCDataStructure<'a> for PhiCClass<'a>{
+    fn size(&self) -> usize {
+        self.properties.values().map(|x|x.type_decl.size()).sum::<usize>()
     }
-    pub fn instantiate(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,args:Vec<PhiCExpr<'a>>) -> Result<PhiCValue,PhiCError> {
+
+    fn find(&self, name: &'a str) -> Result<(PhiCProperty<'a>,usize), PhiCError> {
+        let mut offset = 0;
+        for property in self.properties.iter(){
+            if *property.0 == name{
+                return Ok((property.1.clone(),offset));
+            }
+            else {
+                offset += property.1.type_decl.size();
+            }
+        }
+        Err(PhiCTests::err_unknown_property(name,self.name))
+    }
+
+    fn instantiate(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, args: Vec<PhiCExpr<'a>>) -> Result<PhiCValue<'a>, PhiCError> {
         let size = builder.ins().iconst(I64,self.size() as i64);
         let ptr = call_phi_c_alloc(compiler,jit,builder,size);
         if self.properties.len()!=args.len(){
@@ -56,6 +60,5 @@ impl <'a> PhiCClass<'a> {
             offset += value.type_decl.size()
         }
         Ok(PhiCValue::new(ptr,PhiCType::Object(self.name)))
-
     }
 }

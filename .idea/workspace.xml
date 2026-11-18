@@ -12,22 +12,19 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/object/mod.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/object/phic_data_structure.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/object/phic_enum.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/object/phic_property.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_parameter.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_parameter.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_stmt.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/function/phic_context.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/function/phic_context.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/function/phic_function.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/function/phic_function.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_namespace.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_namespace.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_runtime.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_runtime.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_tests.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_tests.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/symbol/phic_symbol_table.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/symbol/phic_symbol_table.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/symbol/phic_var.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/symbol/phic_var.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/phic_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/phic_class.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/phic_type.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/phic_type.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/phic_value.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/phic_value.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/object/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/object/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/phic_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/object/phic_class.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/main.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -127,11 +124,11 @@
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-frontend\src\grammar" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\value\object" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\ast" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src" />
       <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-ir\src\vm" />
-      <recent name="C:\Users\steve\Stuff\Phi-Language\src\phic-ast\src\ast" />
     </key>
   </component>
   <component name="RunAnythingCache">

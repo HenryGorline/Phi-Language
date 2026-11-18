@@ -1,6 +1,6 @@
-use indexmap::IndexMap;
 use crate::core::function::phic_function::PhiCFunction;
-use crate::core::value::phic_class::PhiCClass;
+use crate::core::value::object::phic_class::PhiCClass;
+use indexmap::IndexMap;
 
 #[derive(Clone,Debug)]
 pub struct PhiCNamespace<'a> {

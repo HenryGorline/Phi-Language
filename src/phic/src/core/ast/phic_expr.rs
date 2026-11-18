@@ -1,7 +1,9 @@
+use crate::core::value::object::phic_data_structure::PhiCDataStructure;
 use std::any::Any;
 use std::collections::HashMap;
 use std::fmt::format;
 use std::marker::PhantomData;
+use cranelift::codegen::ir::Fact::Mem;
 use cranelift::frontend::FunctionBuilder;
 use cranelift::prelude::{FloatCC, InstBuilder, IntCC, MemFlags, StackSlotData, StackSlotKind, Value};
 use cranelift::prelude::types::{F32, F64, I16, I32, I64, I8};
@@ -215,9 +217,12 @@ impl <'a>PhiCQualifierExpr<'a> {
             PhiCQualifierExpr::Property(name,property) => {
                 let var = context.symbols.get_var(name)?.clone();
                 match var.type_decl.clone(){
-                    PhiCType::Object(class) => {
-                        let value = compiler.get_class(class)?;
-
+                    PhiCType::Object(class_name) => {
+                        let value = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
+                        let class = compiler.get_class(class_name)?;
+                        let property = class.find(property)?;
+                        let loaded = builder.ins().load(property.0.type_decl.clone().raw(),MemFlags::new(),value,property.1 as i32);
+                        Ok(PhiCValue::new(loaded,property.0.type_decl))
                     }
                     _ => {
                         Err(PhiCTests::err_invalid_indexing(name))
