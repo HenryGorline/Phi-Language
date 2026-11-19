@@ -15,7 +15,7 @@ pub enum PhiCType<'a> {
     Ref(Box<PhiCType<'a>>),
     Array(Box<PhiCType<'a>>),
     Object(&'a str),
-    Func(Vec<PhiCType<'a>>,Option<PhiCType<'a>>),
+    Func(Vec<PhiCType<'a>>,Option<Box<PhiCType<'a>>>),
 
 }
 
