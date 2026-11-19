@@ -88,10 +88,10 @@ impl <'a> PhiCType<'a> {
             PhiCType::Object(name) => String::from("a"),
             PhiCType::Func(params,return_type) => {
                 if let Some(type_decl) = return_type{
-                    format!("func ('{}') '{}'",params.iter().map(|x|x.to_string()).collect::<Vec<String>>().join(","),type_decl.to_string())
+                    format!("func ({}) {}",params.iter().map(|x|x.to_string()).collect::<Vec<String>>().join(","),type_decl.to_string())
                 }
                 else {
-                    format!("func ('{}')",params.iter().map(|x|x.to_string()).collect::<Vec<String>>().join(","))
+                    format!("func ({})",params.iter().map(|x|x.to_string()).collect::<Vec<String>>().join(","))
                 }
             }
         }

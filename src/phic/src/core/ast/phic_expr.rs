@@ -237,7 +237,7 @@ impl <'a>PhiCQualifierExpr<'a> {
                 let func = compiler.get_function(name)?;
                 let func_ref = context.get_reference(jit,builder,func.clone());
                 let addr = builder.ins().func_addr(I64,func_ref);
-                Ok(PhiCValue::new(addr,PhiCType::Func(func.parameters.iter().map(|x|x.type_decl.clone()).collect(),func.return_type)))
+                Ok(PhiCValue::new(addr,PhiCType::Func(func.parameters.iter().map(|x|x.type_decl.clone()).collect(),func.return_type.map(|x|Box::new(x)))))
             }
         }
     }
@@ -266,19 +266,20 @@ impl <'a>PhiCCallableExpr<'a> {
                         PhiCType::Func(params,return_type) => {
                             let value = builder.ins().stack_load(I64,var.slot,0);
                             let mut signature = Signature::new(CallConv::WindowsFastcall);
-                            for param in params{
+                            for param in params.clone() {
                                 signature.params.push(AbiParam::new(param.raw()))
                             }
-                            if let Some(return_type) = return_type{
+                            if let Some(return_type) = return_type.clone() {
                                 signature.returns.push(AbiParam::new(return_type.raw()))
                             }
-                            let arguments = self.get_arguments(compiler, jit, context, builder, string, params.iter().map(|x|PhiCParameter::new("x",x.clone(),false,None)).collect(), return_type.map(|x|*x), args.clone())?;
-                            let call = builder.ins().call_indirect(signature,value, &arguments);
+                            let sig_ref = builder.import_signature(signature);
+                            let arguments = self.get_arguments(compiler, jit, context, builder, string, params.iter().map(|x|PhiCParameter::new("x",x.clone(),false,None)).collect(), return_type.clone().map(|x|*x), args.clone())?;
+                            let call = builder.ins().call_indirect(sig_ref,value, &arguments);
                             let result = builder.inst_results(call)[0];
                             if let Some(return_) = return_type {
-                                Ok(PhiCValue::new(result,return_))
+                                Ok(PhiCValue::new(result,*return_))
                             } else {
-                                Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has no return type", func.name)))
+                                Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has no return type", string)))
                             }
                         }
                         _ => {
@@ -314,16 +315,6 @@ impl <'a>PhiCCallableExpr<'a> {
             }
         }
         Ok(arguments)
-    }
-    pub fn compile_call(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,func : PhiCFunction<'a>, args: Vec<PhiCExpr<'a>>) -> Result<PhiCValue<'a>, PhiCError> {
-        let func_ref = context.get_reference(jit,builder,func.clone());
-        let call = builder.ins().call(func_ref, &arguments);
-        let result = builder.inst_results(call)[0];
-        if let Some(return_) = func.return_type {
-            Ok(PhiCValue::new(result,return_))
-        } else {
-            Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has no return type", func.name)))
-        }
     }
 }
 impl <'a>PhiCUnaryExpr<'a>{
