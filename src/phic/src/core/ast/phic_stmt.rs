@@ -190,7 +190,7 @@ impl <'a> PhiCStmt<'a> {
         let var = context.symbols.get_var(name)?.clone();
         let value = expr.compile_expr(compiler,jit,context,builder)?;
         match var.type_decl.clone(){
-            PhiCType::Object(class_name) => {
+            PhiCType::Class(class_name) => {
                 let object = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                 let class = compiler.get_class(class_name)?;
                 let property = class.find(property)?;

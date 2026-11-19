@@ -83,7 +83,8 @@ pub enum PhiCArrayExpr<'a> {
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCObjectExpr<'a> {
-    Instance(&'a str,Vec<PhiCExpr<'a>>)
+    Class(&'a str,Vec<PhiCExpr<'a>>),
+    Enum(&'a str,&'a str,Box<PhiCExpr<'a>>)
 }
 impl <'a>PhiCExpr<'a>{
     pub fn compile_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError> {
@@ -221,7 +222,7 @@ impl <'a>PhiCQualifierExpr<'a> {
             PhiCQualifierExpr::Property(name,property) => {
                 let var = context.symbols.get_var(name)?.clone();
                 match var.type_decl.clone(){
-                    PhiCType::Object(class_name) => {
+                    PhiCType::Class(class_name) => {
                         let value = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                         let class = compiler.get_class(class_name)?;
                         let property = class.find(property)?;
@@ -650,9 +651,13 @@ impl <'a>PhiCArrayExpr<'a> {
 impl <'a>PhiCObjectExpr<'a> {
     pub fn compile_object_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
         match self {
-            PhiCObjectExpr::Instance(name,args) => {
+            PhiCObjectExpr::Class(name,args) => {
                 let class = compiler.get_class(name)?;
                 Ok(class.instantiate(compiler,jit,context,builder,args.clone())?)
+            }
+            PhiCObjectExpr::Enum(name,_,arg) => {
+                let enum_ = compiler.get_enum(name)?;
+                Ok(enum_.instantiate(compiler,jit,context,builder,vec![*(arg.clone())])?)
 
             }
         }

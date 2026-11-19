@@ -14,6 +14,7 @@ use cranelift::frontend::{FunctionBuilder, FunctionBuilderContext};
 use cranelift::prelude::{AbiParam, InstBuilder, Signature, StackSlotData, StackSlotKind};
 use cranelift_jit::JITModule;
 use cranelift_module::{Linkage, Module};
+use crate::core::value::object::phic_field::PhiCField;
 
 pub struct PhiCCompiler<'a> {
     pub heap: PhiCMemHeap,
@@ -31,6 +32,9 @@ impl<'a> PhiCCompiler<'a> {
     }
     pub fn get_class(&self,name: &'a str) -> Result<PhiCClass<'a>, PhiCError> {
         self.namespaces.last().unwrap().classes.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name))).cloned()
+    }
+    pub fn get_enum(&self,name: &'a str) -> Result<PhiCField<'a>, PhiCError> {
+        self.namespaces.last().unwrap().fields.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name))).cloned()
     }
     pub fn compile_function(&mut self,jit:&mut JITModule,mut func:PhiCFunction<'a>,context_type:PhiCContextType) -> Result<(), PhiCError> {
         let mut ctx = jit.make_context();
@@ -101,6 +105,9 @@ impl<'a> PhiCCompiler<'a> {
                 }
                 PhiCNamespaceMember::Class(class) => {
                     self.namespaces.last_mut().unwrap().classes.insert(class.name,class);
+                }
+                PhiCNamespaceMember::Field(field_) => {
+                    self.namespaces.last_mut().unwrap().fields.insert(field_.name,field_);
                 }
             }
         }

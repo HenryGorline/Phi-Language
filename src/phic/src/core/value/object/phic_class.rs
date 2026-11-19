@@ -59,6 +59,6 @@ impl <'a> PhiCDataStructure<'a> for PhiCClass<'a>{
             builder.ins().store(MemFlags::new(),value.value,ptr,offset as i32);
             offset += value.type_decl.size()
         }
-        Ok(PhiCValue::new(ptr,PhiCType::Object(self.name)))
+        Ok(PhiCValue::new(ptr,PhiCType::Class(self.name)))
     }
 }
