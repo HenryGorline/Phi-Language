@@ -14,7 +14,9 @@ pub enum PhiCType<'a> {
     Int64,
     Ref(Box<PhiCType<'a>>),
     Array(Box<PhiCType<'a>>),
-    Object(&'a str)
+    Object(&'a str),
+    Func(Vec<PhiCType<'a>>,Option<PhiCType<'a>>),
+
 }
 
 impl <'a> PhiCType<'a> {
@@ -83,7 +85,15 @@ impl <'a> PhiCType<'a> {
             PhiCType::Int64 => String::from("int64"),
             PhiCType::Ref(inner_type) => format!("&{}", inner_type.to_string()),
             PhiCType::Array(inner_type) => format!("[]{}", inner_type.to_string()),
-            PhiCType::Object(name) => String::from(name.clone())
+            PhiCType::Object(name) => String::from("a"),
+            PhiCType::Func(params,return_type) => {
+                if let Some(type_decl) = return_type{
+                    format!("func ('{}') '{}'",params.iter().map(|x|x.to_string()).collect::<Vec<String>>().join(","),type_decl.to_string())
+                }
+                else {
+                    format!("func ('{}')",params.iter().map(|x|x.to_string()).collect::<Vec<String>>().join(","))
+                }
+            }
         }
     }
 }
