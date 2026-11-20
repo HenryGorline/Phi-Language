@@ -625,7 +625,9 @@ impl <'a>PhiCBinaryExpr<'a>{
 impl <'a>PhiCMatchExpr<'a> {
     pub fn new(variable : &'a str,case : PhiCMatchCase<'a>,pattern : Option<&'a str>) -> PhiCMatchExpr<'a>{
         PhiCMatchExpr{
-            
+            variable,
+            case,
+            pattern
         }
     }
     pub fn compile_match_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
