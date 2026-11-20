@@ -15,7 +15,7 @@ pub enum PhiCType<'a> {
     Ref(Box<PhiCType<'a>>),
     Array(Box<PhiCType<'a>>),
     Class(&'a str),
-    Enum(&'a str),
+    Field(&'a str),
     Func(Vec<PhiCType<'a>>,Option<Box<PhiCType<'a>>>),
 
 }
@@ -87,7 +87,7 @@ impl <'a> PhiCType<'a> {
             PhiCType::Ref(inner_type) => format!("&{}", inner_type.to_string()),
             PhiCType::Array(inner_type) => format!("[]{}", inner_type.to_string()),
             PhiCType::Class(name) => String::from(*name),
-            PhiCType::Enum(name) => String::from(*name),
+            PhiCType::Field(name) => String::from(*name),
             PhiCType::Func(params,return_type) => {
                 if let Some(type_decl) = return_type{
                     format!("func ({}) {}",params.iter().map(|x|x.to_string()).collect::<Vec<String>>().join(","),type_decl.to_string())

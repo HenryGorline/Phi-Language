@@ -33,7 +33,7 @@ impl<'a> PhiCCompiler<'a> {
     pub fn get_class(&self,name: &'a str) -> Result<PhiCClass<'a>, PhiCError> {
         self.namespaces.last().unwrap().classes.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name))).cloned()
     }
-    pub fn get_enum(&self,name: &'a str) -> Result<PhiCField<'a>, PhiCError> {
+    pub fn get_field(&self,name: &'a str) -> Result<PhiCField<'a>, PhiCError> {
         self.namespaces.last().unwrap().fields.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name))).cloned()
     }
     pub fn compile_function(&mut self,jit:&mut JITModule,mut func:PhiCFunction<'a>,context_type:PhiCContextType) -> Result<(), PhiCError> {

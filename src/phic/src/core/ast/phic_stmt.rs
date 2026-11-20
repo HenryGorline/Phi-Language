@@ -194,7 +194,7 @@ impl <'a> PhiCStmt<'a> {
                 let object = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                 let class = compiler.get_class(class_name)?;
                 let property = class.find(property)?;
-                PhiCTests::test_type_property(compiler,builder,property.0.type_decl,value.clone())?;
+                PhiCTests::test_type_property(compiler,builder,property.0,value.clone())?;
                 builder.ins().store(MemFlags::new(),value.value,object,property.1 as i32);
                 Ok(())
             }

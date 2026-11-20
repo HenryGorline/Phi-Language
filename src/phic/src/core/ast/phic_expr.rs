@@ -15,7 +15,7 @@ use crate::core::function::phic_context::PhiCContext;
 use crate::core::function::phic_function::PhiCFunction;
 use crate::core::phic_compiler::PhiCCompiler;
 use crate::core::phic_tests::PhiCTests;
-use crate::core::symbol::phic_var::PhiCVarType;
+use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 
@@ -26,6 +26,7 @@ pub enum PhiCExpr<'a>{
     Callable(PhiCCallableExpr<'a>),
     Unary(PhiCUnaryExpr<'a>),
     Binary(PhiCBinaryExpr<'a>),
+    Match(PhiCMatchExpr<'a>),
     Array(PhiCArrayExpr<'a>),
     Object(PhiCObjectExpr<'a>)
 }
@@ -52,6 +53,7 @@ pub enum PhiCQualifierExpr<'a> {
 pub enum PhiCCallableExpr<'a> {
     Call(&'a str,Vec<PhiCExpr<'a>>)
 }
+
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCUnaryExpr<'a> {
     Not(Box<PhiCExpr<'a>>)
@@ -78,13 +80,25 @@ pub enum PhiCBinaryExpr<'a> {
     Shr(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
 }
 #[derive(Clone,Debug,PartialEq)]
+pub struct PhiCMatchExpr<'a> {
+    pub variable : &'a str,
+    pub case : PhiCMatchCase<'a>,
+    pub pattern : Option<&'a str>
+}
+#[derive(Clone,Debug,PartialEq)]
+pub enum  PhiCMatchCase<'a> {
+    Is(PhiCType<'a>),
+    Variant(&'a str)
+}
+
+#[derive(Clone,Debug,PartialEq)]
 pub enum PhiCArrayExpr<'a> {
     Elements(Vec<PhiCExpr<'a>>)
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCObjectExpr<'a> {
     Class(&'a str,Vec<PhiCExpr<'a>>),
-    Enum(&'a str,&'a str,Box<PhiCExpr<'a>>)
+    Field(&'a str,&'a str,Box<PhiCExpr<'a>>)
 }
 impl <'a>PhiCExpr<'a>{
     pub fn compile_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError> {
@@ -103,6 +117,9 @@ impl <'a>PhiCExpr<'a>{
             }
             PhiCExpr::Binary(binary) => {
                 binary.compile_binary_expr(compiler,jit,context,builder)
+            }
+            PhiCExpr::Match(match_) => {
+                match_.compile_match_expr(compiler,jit,context,builder)
             }
             PhiCExpr::Array(array) => {
                 array.compile_array_expr(compiler,jit,context,builder)
@@ -226,8 +243,8 @@ impl <'a>PhiCQualifierExpr<'a> {
                         let value = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                         let class = compiler.get_class(class_name)?;
                         let property = class.find(property)?;
-                        let loaded = builder.ins().load(property.0.type_decl.clone().raw(),MemFlags::new(),value,property.1 as i32);
-                        Ok(PhiCValue::new(loaded,property.0.type_decl))
+                        let loaded = builder.ins().load(property.0.clone().raw(),MemFlags::new(),value,property.1 as i32);
+                        Ok(PhiCValue::new(loaded,property.0))
                     }
                     _ => {
                         Err(PhiCTests::err_invalid_indexing(name))
@@ -605,6 +622,49 @@ impl <'a>PhiCBinaryExpr<'a>{
         }
     }
 }
+impl <'a>PhiCMatchExpr<'a> {
+    pub fn new(variable : &'a str,case : PhiCMatchCase<'a>,pattern : Option<&'a str>) -> PhiCMatchExpr<'a>{
+        PhiCMatchExpr{
+            
+        }
+    }
+    pub fn compile_match_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
+        let var = context.symbols.get_var(self.variable)?;
+        let value = builder.ins().stack_load(var.type_decl.raw(),var.slot,0);
+        match self.case.clone() {
+            PhiCMatchCase::Is(type_decl) => {
+                let flag = type_decl.is(compiler,builder,var.type_decl.clone());
+                let flag = builder.ins().iconst(I8,if flag { 1 } else { 0 });
+                Ok(PhiCValue::new(flag,PhiCType::Bool))
+            }
+            PhiCMatchCase::Variant(name) => {
+                match var.type_decl.clone(){
+                    PhiCType::Field(field_name) => {
+                        let field = compiler.get_field(&field_name)?;
+                        let variant = field.find(name)?;
+                        let variant_index = builder.ins().iconst(I8,variant.1 as i64);
+                        let tag_addr = builder.ins().iadd_imm(value,8);
+                        let tag = builder.ins().load(I8,MemFlags::new(),tag_addr,0);
+                        let flag = builder.ins().icmp(IntCC::Equal, variant_index,tag);
+                        if let Some(pattern) = self.pattern{
+                            let pattern_value = builder.ins().load(variant.0.raw(),MemFlags::new(),value,0);
+                            let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                                StackSlotKind::ExplicitSlot,
+                                variant.0.size() as u32,
+                                0
+                            ));
+                            builder.ins().stack_store(pattern_value,slot,0);
+                            context.symbols.insert_var(pattern,PhiCVar::new(variant.0,slot,PhiCVarType::Var(true)))?;
+                        }
+                        Ok(PhiCValue::new(flag,PhiCType::Bool))
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Variant")))
+                    }
+                }
+            }
+        }
+    }}
 impl <'a>PhiCArrayExpr<'a> {
     pub fn compile_array_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
         match self {
@@ -655,8 +715,8 @@ impl <'a>PhiCObjectExpr<'a> {
                 let class = compiler.get_class(name)?;
                 Ok(class.instantiate(compiler,jit,context,builder,args.clone())?)
             }
-            PhiCObjectExpr::Enum(name,_,arg) => {
-                let enum_ = compiler.get_enum(name)?;
+            PhiCObjectExpr::Field(name,_,arg) => {
+                let enum_ = compiler.get_field(name)?;
                 Ok(enum_.instantiate(compiler,jit,context,builder,vec![*(arg.clone())])?)
 
             }
