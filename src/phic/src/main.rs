@@ -1,6 +1,6 @@
 use indexmap::IndexMap;
 use phic::core::ast::phic_block::PhiCBlock;
-use phic::core::ast::phic_expr::{PhiCExpr, PhiCLiteralExpr, PhiCMatchExpr, PhiCObjectExpr};
+use phic::core::ast::phic_expr::{PhiCExpr, PhiCLiteralExpr, PhiCMatchCase, PhiCMatchExpr, PhiCObjectExpr};
 use phic::core::ast::phic_stmt::PhiCStmt;
 use phic::core::function::phic_function::PhiCFunction;
 use phic::core::namespace::phic_namespace::PhiCNamespaceMember;
@@ -28,7 +28,7 @@ pub fn main() {
                 vec![
                     PhiCStmt::Var("i0",PhiCExpr::Object(PhiCObjectExpr::Field("Integer","",Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int32(10)))))),
                     PhiCStmt::Var("i1",PhiCExpr::Object(PhiCObjectExpr::Field("Integer","",Box::new(PhiCExpr::Literal(PhiCLiteralExpr::Int64(15)))))),
-                    PhiCStmt::Return(Some(PhiCExpr::Match(PhiCMatchExpr::new())))
+                    PhiCStmt::Return(Some(PhiCExpr::Match(PhiCMatchExpr::new("i1",PhiCMatchCase::Variant("int64"),None))))
                 ]
             )
         ))
