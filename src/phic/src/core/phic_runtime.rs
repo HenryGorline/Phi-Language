@@ -29,7 +29,6 @@ pub fn register_jit() -> JITModule {
 pub fn register_jit_functions(builder:&mut JITBuilder){
     builder.symbol("phi_c_alloc",phi_c_alloc as *const u8);
     builder.symbol("phi_c_dealloc",phi_c_dealloc as *const u8);
-    builder.symbol("phi_c_get_field_variant",phi_c_get_field_variant as *const u8);
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn phi_c_alloc(heap : *mut PhiCMemHeap, size: i64) -> *mut i64{
@@ -75,22 +74,4 @@ pub fn call_phi_c_dealloc(compiler: &mut PhiCCompiler, module: &mut JITModule, b
         .ins()
         .iconst(I64, &mut compiler.heap as *mut PhiCMemHeap as i64);
     builder.ins().call(func_ref, &[heap_ptr, ptr]);
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn phi_c_get_field_variant(field:*mut PhiCField, index: i8) -> PhiCType{
-    let field = unsafe { &mut *field };
-    let properties = field.variants.values().map(|x| x.clone()).collect::<Vec<PhiCType>>();
-    let property = properties.get(index as usize).unwrap();
-    property.clone()
-}
-pub fn call_phi_c_get_field_variant(compiler: &mut PhiCCompiler, module: &mut JITModule, builder: &mut FunctionBuilder, field:Value, index: Value) {
-    let mut signature = Signature::new(CallConv::WindowsFastcall);
-    signature.params.push(AbiParam::new(I64));
-    signature.params.push(AbiParam::new(I8));
-        signature.returns.push(AbiParam::new(I64));
-    let func = module
-        .declare_function("phi_c_get_field_variant", Linkage::Import, &signature)
-        .unwrap();
-    let func_ref = module.declare_func_in_func(func, builder.func);
-    builder.ins().call(func_ref, &[field, index]);
 }

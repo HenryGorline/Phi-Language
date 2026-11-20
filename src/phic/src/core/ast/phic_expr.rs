@@ -82,13 +82,13 @@ pub enum PhiCBinaryExpr<'a> {
 #[derive(Clone,Debug,PartialEq)]
 pub struct PhiCMatchExpr<'a> {
     pub variable : &'a str,
-    pub case : PhiCMatchCase<'a>,
-    pub pattern : Option<&'a str>
+    pub case : PhiCMatchCase<'a>
 }
 #[derive(Clone,Debug,PartialEq)]
-pub enum  PhiCMatchCase<'a> {
-    Is(PhiCType<'a>),
-    Variant(&'a str)
+pub enum PhiCMatchCase<'a> {
+    Is(PhiCType<'a>, Option<&'a str>),
+    Class(Vec<(&'a str,PhiCExpr<'a>)>),
+    Field(&'a str, Option<&'a str>)
 }
 
 #[derive(Clone,Debug,PartialEq)]
@@ -623,23 +623,51 @@ impl <'a>PhiCBinaryExpr<'a>{
     }
 }
 impl <'a>PhiCMatchExpr<'a> {
-    pub fn new(variable : &'a str,case : PhiCMatchCase<'a>,pattern : Option<&'a str>) -> PhiCMatchExpr<'a>{
+    pub fn new(variable : &'a str,case : PhiCMatchCase<'a>) -> PhiCMatchExpr<'a>{
         PhiCMatchExpr{
             variable,
-            case,
-            pattern
+            case
         }
     }
     pub fn compile_match_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
         let var = context.symbols.get_var(self.variable)?;
         let value = builder.ins().stack_load(var.type_decl.raw(),var.slot,0);
         match self.case.clone() {
-            PhiCMatchCase::Is(type_decl) => {
+            PhiCMatchCase::Is(type_decl,_) => {
                 let flag = type_decl.is(compiler,builder,var.type_decl.clone());
                 let flag = builder.ins().iconst(I8,if flag { 1 } else { 0 });
                 Ok(PhiCValue::new(flag,PhiCType::Bool))
             }
-            PhiCMatchCase::Variant(name) => {
+            PhiCMatchCase::Class(properties) => {
+                let mut flag = builder.ins().iconst(I8,1);
+                match var.type_decl.clone(){
+                    PhiCType::Class(class_name) => {
+                        let class = compiler.get_class(&class_name)?;
+                        for (property_name,arg) in properties{
+                            let property = class.find(property_name)?;
+                            let arg = arg.compile_expr(compiler,jit,context,builder)?;
+                            PhiCTests::test_type_property(compiler,builder,property.0.clone(),arg.clone())?;
+                            let loaded = builder.ins().load(property.0.clone().raw(),MemFlags::new(),value,property.1 as i32);
+                            let comparison = builder.ins().icmp(IntCC::Equal,loaded,arg.value);
+                            flag = builder.ins().band(flag,comparison);
+
+                            let slot = builder.create_sized_stack_slot(StackSlotData::new(
+                                StackSlotKind::ExplicitSlot,
+                                property.0.size() as u32,
+                                0
+                            ));
+                            builder.ins().stack_store(loaded,slot,0);
+                            context.symbols.insert_var(property_name,PhiCVar::new(property.0,slot,PhiCVarType::Var(true)))?;
+                        }
+                        Ok(PhiCValue::new(flag,PhiCType::Bool))
+
+                    }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue, String::from("Variant")))
+                    }
+                }
+            }
+            PhiCMatchCase::Field(name,pattern) => {
                 match var.type_decl.clone(){
                     PhiCType::Field(field_name) => {
                         let field = compiler.get_field(&field_name)?;
@@ -648,7 +676,7 @@ impl <'a>PhiCMatchExpr<'a> {
                         let tag_addr = builder.ins().iadd_imm(value,8);
                         let tag = builder.ins().load(I8,MemFlags::new(),tag_addr,0);
                         let flag = builder.ins().icmp(IntCC::Equal, variant_index,tag);
-                        if let Some(pattern) = self.pattern{
+                        if let Some(pattern) = pattern{
                             let pattern_value = builder.ins().load(variant.0.raw(),MemFlags::new(),value,0);
                             let slot = builder.create_sized_stack_slot(StackSlotData::new(
                                 StackSlotKind::ExplicitSlot,
