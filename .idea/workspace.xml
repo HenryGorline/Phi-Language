@@ -12,10 +12,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/function/phic_method.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_runtime.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_runtime.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/function/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/function/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_namespace.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_namespace.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
