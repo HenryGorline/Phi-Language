@@ -99,9 +99,7 @@ impl<'a> PhiCCompiler<'a> {
         jit.clear_context(&mut ctx);
         Ok(())
     }
-    pub fn compile_method(&mut self,jit:&mut JITModule, method:PhiCMethod<'a>,context_type:PhiCContextType) -> Result<(),PhiCError>{
-        let 
-    }
+
     pub fn compile(&mut self,name: &'a str, members: Vec<PhiCNamespaceMember<'a>>) -> Result<PhiCOutput<'a>, PhiCError> {
         self.namespaces.push(PhiCNamespace::new(name));
         let mut jit = register_jit();
@@ -117,7 +115,6 @@ impl<'a> PhiCCompiler<'a> {
                     self.namespaces.last_mut().unwrap().fields.insert(field_.name,field_);
                 }
                 PhiCNamespaceMember::Method(method) => {
-                    self.compile_method(&mut jit,method,PhiCContextType::Implementation)?;
                 }
             }
         }

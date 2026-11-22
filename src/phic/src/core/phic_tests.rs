@@ -93,10 +93,16 @@ impl PhiCTests{
             format!("Expected integer index, received index of type '{}'", value.type_decl.to_string())
         )
     }
-    pub fn err_invalid_indexing(name:&str) -> PhiCError{
+    pub fn err_invalid_indexing(type_decl:PhiCType) -> PhiCError{
         PhiCError::new(
             PhiCErrorType::InvalidIdentifier,
-            format!("Cannot index non array variable '{}'", name)
+            format!("Cannot index non array type '{}'", type_decl.to_string())
+        )
+    }
+    pub fn err_invalid_property(type_decl:PhiCType) -> PhiCError{
+        PhiCError::new(
+            PhiCErrorType::InvalidIdentifier,
+            format!("Cannot get property of non class type '{}'", type_decl.to_string())
         )
     }
     pub fn err_invalid_dereference(name: &str) -> PhiCError{

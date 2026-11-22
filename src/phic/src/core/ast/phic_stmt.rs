@@ -22,8 +22,8 @@ pub enum PhiCStmt<'a> {
     Const(&'a str,PhiCExpr<'a>),
     Assign(&'a str,PhiCExpr<'a>),
     RefAssign(&'a str,PhiCExpr<'a>),
-    ArrayAssign(&'a str,PhiCExpr<'a>,PhiCExpr<'a>),
-    PropertyAssign(&'a str,&'a str,PhiCExpr<'a>),
+    ArrayAssign(PhiCExpr<'a>,PhiCExpr<'a>,PhiCExpr<'a>),
+    PropertyAssign(PhiCExpr<'a>,&'a str,PhiCExpr<'a>),
     Return(Option<PhiCExpr<'a>>),
 
     If(Option<PhiCInitClause<'a>>,PhiCExpr<'a>,PhiCBlock<'a>,Option<PhiCBlock<'a>>),
@@ -56,11 +56,11 @@ impl <'a> PhiCStmt<'a> {
             PhiCStmt::RefAssign(name, expr) => {
                 self.compile_ref_assign_stmt(compiler, jit, context, builder, name, expr.clone())?;
             }
-            PhiCStmt::ArrayAssign(name, index, expr) => {
-                self.compile_array_assign_stmt(compiler, jit, context, builder, name, index.clone(),expr.clone())?;
+            PhiCStmt::ArrayAssign(array_expr, index, expr) => {
+                self.compile_array_assign_stmt(compiler, jit, context, builder, array_expr.clone(), index.clone(),expr.clone())?;
             }
-            PhiCStmt::PropertyAssign(name,property,expr) => {
-                self.compile_property_assign_stmt(compiler,jit,context,builder,name,property.clone(),expr.clone())?;
+            PhiCStmt::PropertyAssign(class_expr,property,expr) => {
+                self.compile_property_assign_stmt(compiler,jit,context,builder,class_expr.clone(),property.clone(),expr.clone())?;
             }
             PhiCStmt::Return(expr) => {
                 self.compile_return_stmt(compiler, jit, context, builder, expr)?;
@@ -159,20 +159,19 @@ impl <'a> PhiCStmt<'a> {
         }
         Ok(())
     }
-    pub fn compile_array_assign_stmt(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,name:&'a str,index:PhiCExpr<'a>,expr:PhiCExpr<'a>) -> Result<(),PhiCError>{
-        let var = context.symbols.get_var(name)?.clone();
+    pub fn compile_array_assign_stmt(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,array_expr:PhiCExpr<'a>,index:PhiCExpr<'a>,expr:PhiCExpr<'a>) -> Result<(),PhiCError>{
+        let array_value = array_expr.compile_expr(compiler,jit,context,builder)?;
         let value = expr.compile_expr(compiler, jit, context, builder)?;
-        match var.type_decl.clone(){
+        match array_value.type_decl.clone(){
             PhiCType::Array(inner_type) => {
                 PhiCTests::test_type_array(compiler,builder,*inner_type.clone(),value.clone())?;
                 let index = index.compile_expr(compiler,jit,context,builder)?;
                 match index.type_decl.clone(){
                     PhiCType::Int32 | PhiCType::Int64 => {
-                        let addr = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                         let size = inner_type.size() as i64;
                         let offset = builder.ins().imul_imm(index.value,size);
                         let offset = builder.ins().sextend(I64,offset);
-                        let ptr = builder.ins().iadd(addr,offset);
+                        let ptr = builder.ins().iadd(array_value.value,offset);
                         builder.ins().store(MemFlags::new(),value.value,ptr,0);
                         Ok(())
                     },
@@ -182,24 +181,23 @@ impl <'a> PhiCStmt<'a> {
                 }
             }
             _ => {
-                Err(PhiCTests::err_invalid_indexing(name))
+                Err(PhiCTests::err_invalid_indexing(array_value.type_decl))
             }
         }
     }
-    pub fn compile_property_assign_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder,name:&'a str, property:&'a str,expr: PhiCExpr<'a>) -> Result<(), PhiCError> {
-        let var = context.symbols.get_var(name)?.clone();
+    pub fn compile_property_assign_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder,class_expr:PhiCExpr<'a>, property:&'a str,expr: PhiCExpr<'a>) -> Result<(), PhiCError> {
+        let class_value = class_expr.compile_expr(compiler,jit,context,builder)?;
         let value = expr.compile_expr(compiler,jit,context,builder)?;
-        match var.type_decl.clone(){
+        match class_value.type_decl.clone(){
             PhiCType::Class(class_name) => {
-                let object = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                 let class = compiler.get_class(class_name)?;
                 let property = class.find(property)?;
                 PhiCTests::test_type_property(compiler,builder,property.0,value.clone())?;
-                builder.ins().store(MemFlags::new(),value.value,object,property.1 as i32);
+                builder.ins().store(MemFlags::new(),value.value,class_value.value,property.1 as i32);
                 Ok(())
             }
             _ => {
-                Err(PhiCTests::err_invalid_indexing(name))
+                Err(PhiCTests::err_invalid_property(class_value.type_decl))
             }
         }
     }

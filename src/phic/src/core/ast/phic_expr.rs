@@ -45,8 +45,8 @@ pub enum PhiCQualifierExpr<'a> {
     Variable(&'a str),
     Reference(&'a str),
     Dereference(&'a str),
-    Array(&'a str,Box<PhiCExpr<'a>>),
-    Property(&'a str,&'a str),
+    Array(Box<PhiCExpr<'a>>,Box<PhiCExpr<'a>>),
+    Property(Box<PhiCExpr<'a>>,&'a str),
     Function(&'a str),
 }
 #[derive(Clone,Debug,PartialEq)]
@@ -211,18 +211,17 @@ impl <'a>PhiCQualifierExpr<'a> {
                     }
                 }
             }
-            PhiCQualifierExpr::Array(name,index) => {
-                let var = context.symbols.get_var(name)?.clone();
-                match var.type_decl.clone(){
+            PhiCQualifierExpr::Array(array_expr,index) => {
+                let array_value = array_expr.compile_expr(compiler,jit,context,builder)?;
+                match array_value.type_decl.clone(){
                     PhiCType::Array(inner_type) => {
                         let value = index.compile_expr(compiler,jit,context,builder)?;
                         match value.type_decl.clone(){
                             PhiCType::Int32 | PhiCType::Int64 => {
-                                let addr = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                                 let size = inner_type.size() as i64;
                                 let offset = builder.ins().imul_imm(value.value,size);
                                 let offset = builder.ins().sextend(I64,offset);
-                                let ptr = builder.ins().iadd(addr,offset);
+                                let ptr = builder.ins().iadd(array_value.value,offset);
                                 let element = builder.ins().load(inner_type.raw(),MemFlags::new(),ptr,0);
                                 Ok(PhiCValue::new(element,*inner_type))
                             },
@@ -232,22 +231,21 @@ impl <'a>PhiCQualifierExpr<'a> {
                         }
                     }
                     _ => {
-                        Err(PhiCTests::err_invalid_indexing(name))
+                        Err(PhiCTests::err_invalid_indexing(array_value.type_decl))
                     }
                 }
             }
-            PhiCQualifierExpr::Property(name,property) => {
-                let var = context.symbols.get_var(name)?.clone();
-                match var.type_decl.clone(){
+            PhiCQualifierExpr::Property(class_expr,property) => {
+                let class_value = class_expr.compile_expr(compiler,jit,context,builder)?;
+                match class_value.type_decl.clone(){
                     PhiCType::Class(class_name) => {
-                        let value = builder.ins().stack_load(var.type_decl.raw(), var.slot, 0);
                         let class = compiler.get_class(class_name)?;
                         let property = class.find(property)?;
-                        let loaded = builder.ins().load(property.0.clone().raw(),MemFlags::new(),value,property.1 as i32);
+                        let loaded = builder.ins().load(property.0.clone().raw(),MemFlags::new(),class_value.value,property.1 as i32);
                         Ok(PhiCValue::new(loaded,property.0))
                     }
                     _ => {
-                        Err(PhiCTests::err_invalid_indexing(name))
+                        Err(PhiCTests::err_invalid_property(class_value.type_decl))
                     }
                 }
             }
