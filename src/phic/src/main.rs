@@ -14,13 +14,7 @@ pub mod mem;
 pub fn main() {
     let mut compiler = PhiCCompiler::new();
     let output = compiler.compile("Main", vec![
-        PhiCNamespaceMember::Class(PhiCClass::new(
-            "Transform",
-            IndexMap::from([
-                ("position", PhiCType::Class("Vec3")),
-                ("rotation", PhiCType::Class("Vec3")),
-            ])
-        )),
+
         PhiCNamespaceMember::Class(PhiCClass::new(
             "Vec3",
             IndexMap::from([
@@ -34,24 +28,7 @@ pub fn main() {
             vec![],
             Some(PhiCType::Int32),
             PhiCBlock::new(
-                vec![
-                    PhiCStmt::Var("transform",PhiCExpr::Object(PhiCObjectExpr::Class("Transform",vec![
-                        PhiCExpr::Object(PhiCObjectExpr::Class("Vec3",vec![
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(0)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(0)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(10))
-                        ])),
-                        PhiCExpr::Object(PhiCObjectExpr::Class("Vec3",vec![
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(0)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(45)),
-                            PhiCExpr::Literal(PhiCLiteralExpr::Int32(0))
-                        ]))
-                    ]))),
-                    PhiCStmt::Return(Some(PhiCExpr::Qualifier(PhiCQualifierExpr::Property(
-                        Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Property(Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Variable("position")),"rotation"))),
-                                                    Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Property(Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Variable("position")),"rotation"))),
-                    ))))
-                ]
+                vec![]
             )
         ))
     ]).unwrap();
