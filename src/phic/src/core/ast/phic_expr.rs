@@ -51,9 +51,9 @@ pub enum PhiCQualifierExpr<'a> {
 }
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCCallableExpr<'a> {
-    Call(&'a str,Vec<PhiCExpr<'a>>)
+    Call(&'a str,Vec<PhiCExpr<'a>>),
+    Method(Box<PhiCExpr<'a>>,&'a str,Vec<PhiCExpr<'a>>)
 }
-
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCUnaryExpr<'a> {
     Not(Box<PhiCExpr<'a>>)
@@ -90,7 +90,6 @@ pub enum PhiCMatchCase<'a> {
     Class(Vec<(&'a str,PhiCExpr<'a>)>),
     Field(&'a str, Option<&'a str>)
 }
-
 #[derive(Clone,Debug,PartialEq)]
 pub enum PhiCArrayExpr<'a> {
     Elements(Vec<PhiCExpr<'a>>)
@@ -262,54 +261,75 @@ impl <'a>PhiCCallableExpr<'a> {
     pub fn compile_callable_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError> {
         match self {
             PhiCCallableExpr::Call(string, args) => {
-                let func = compiler.get_function(string);
-                if let Ok(func) = func {
-                    let params = func.parameters.clone();
-                    let return_type = func.return_type.clone();
-                    let arguments = self.get_arguments(compiler, jit, context, builder, string, params, return_type, args.clone())?;
-                    let func_ref = context.get_reference(jit, builder, func.clone());
-                    let call = builder.ins().call(func_ref, &arguments);
-                    let result = builder.inst_results(call)[0];
-                    if let Some(return_) = func.return_type {
-                        return Ok(PhiCValue::new(result, return_))
-                    } else {
-                        return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has no return type", func.name)))
+                self.compile_call(compiler,jit,context,builder,string,args.clone())
+            }
+            PhiCCallableExpr::Method(expr,string, args) => {
+                let value = expr.compile_expr(compiler,jit,context,builder)?;
+                match value.type_decl.clone(){
+                    PhiCType::Class(class_name) => {
+                        let class = compiler.get_class(class_name)?;
+                        let method = class.methods.get(string).cloned().ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Method '{}' not found in class '{}'",string,class_name)))?;
+
                     }
-                }
-                let var = context.symbols.get_var(string);
-                if let Ok(var) = var{
-                    match var.type_decl.clone() {
-                        PhiCType::Func(params,return_type) => {
-                            let value = builder.ins().stack_load(I64,var.slot,0);
-                            let mut signature = Signature::new(CallConv::WindowsFastcall);
-                            for param in params.clone() {
-                                signature.params.push(AbiParam::new(param.raw()))
-                            }
-                            if let Some(return_type) = return_type.clone() {
-                                signature.returns.push(AbiParam::new(return_type.raw()))
-                            }
-                            let sig_ref = builder.import_signature(signature);
-                            let arguments = self.get_arguments(compiler, jit, context, builder, string, params.iter().map(|x|PhiCParameter::new("x",x.clone(),false,None)).collect(), return_type.clone().map(|x|*x), args.clone())?;
-                            let call = builder.ins().call_indirect(sig_ref,value, &arguments);
-                            let result = builder.inst_results(call)[0];
-                            if let Some(return_) = return_type {
-                                Ok(PhiCValue::new(result,*return_))
-                            } else {
-                                Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has no return type", string)))
-                            }
-                        }
-                        _ => {
-                            Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("Cannot call non lambda variable '{}'",string)))
-                        }
+                    _ => {
+                        Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("Cannot call non lambda variable '{}'",string)))
                     }
-                }
-                else{
-                    Err(PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Function '{}' not found",string)))
                 }
             }
         }
     }
-    pub fn get_arguments(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,name:&'a str,parameters:Vec<PhiCParameter<'a>>,return_type:Option<PhiCType<'a>>,args:Vec<PhiCExpr<'a>>) -> Result<Vec<Value>,PhiCError>{
+    pub fn compile_call(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,string:&'a str,args:Vec<PhiCExpr<'a>>) -> Result<PhiCValue<'a>,PhiCError>{
+        let func = compiler.get_function(string);
+        if let Ok(func) = func {
+            return self.call_function(compiler,jit,context,builder,func,args)
+        }
+        let var = context.symbols.get_var(string);
+        if let Ok(var) = var{
+            self.call_lambda(compiler,jit,context,builder,string,var.clone(),args)
+        }
+        else{
+            Err(PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Function '{}' not found",string)))
+        }
+    }
+    pub fn call_function(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,func:PhiCFunction<'a>,args:Vec<PhiCExpr<'a>>) -> Result<PhiCValue<'a>,PhiCError>{
+        let params = func.parameters.clone();
+        let arguments = self.get_arguments(compiler, jit, context, builder, func.name, params, args.clone())?;
+        let func_ref = context.get_reference(jit, builder, func.clone());
+        let call = builder.ins().call(func_ref, &arguments);
+        let result = builder.inst_results(call)[0];
+        if let Some(return_) = func.return_type {
+            Ok(PhiCValue::new(result, return_))
+        } else {
+            Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has no return type", func.name)))
+        }
+    }
+    pub fn call_lambda(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,name:&'a str,var:PhiCVar<'a>,args:Vec<PhiCExpr<'a>>) -> Result<PhiCValue<'a>,PhiCError>{
+        match var.type_decl.clone() {
+            PhiCType::Func(params,return_type) => {
+                let value = builder.ins().stack_load(I64,var.slot,0);
+                let mut signature = Signature::new(CallConv::WindowsFastcall);
+                for param in params.clone() {
+                    signature.params.push(AbiParam::new(param.raw()))
+                }
+                if let Some(return_type) = return_type.clone() {
+                    signature.returns.push(AbiParam::new(return_type.raw()))
+                }
+                let sig_ref = builder.import_signature(signature);
+                let arguments = self.get_arguments(compiler, jit, context, builder, name, params.iter().map(|x|PhiCParameter::new("x",x.clone(),false,None)).collect(), args.clone())?;
+                let call = builder.ins().call_indirect(sig_ref,value, &arguments);
+                let result = builder.inst_results(call)[0];
+                if let Some(return_) = return_type {
+                    Ok(PhiCValue::new(result,*return_))
+                } else {
+                    Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has no return type", name)))
+                }
+            }
+            _ => {
+                Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("Cannot call non lambda variable '{}'",name)))
+            }
+        }
+    }
+    pub fn get_arguments(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder,name:&'a str,parameters:Vec<PhiCParameter<'a>>,args:Vec<PhiCExpr<'a>>) -> Result<Vec<Value>,PhiCError>{
         let mut arguments = Vec::new();
         if parameters.len() < args.len(){
             return Err(PhiCError::new(PhiCErrorType::InvalidValue, format!("Function '{}' has {} parameters, but {} arguments were provided", name, parameters.len(), args.len())));
