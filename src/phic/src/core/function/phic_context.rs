@@ -17,7 +17,7 @@ pub struct PhiCContext<'a> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PhiCContextType{
     Global,
-    Implementation
+    Method
 }
 impl <'a> PhiCContext<'a> {
     pub fn new(name: &'a str, context_type: PhiCContextType, symbols: PhiCSymbolTable<'a>, return_type: Option<PhiCType<'a>>) -> PhiCContext<'a>{
@@ -30,7 +30,7 @@ impl <'a> PhiCContext<'a> {
         }
     }
     pub fn get_reference(&mut self, module: &mut JITModule,builder: &mut FunctionBuilder,func:PhiCFunction<'a>) -> FuncRef {
-        if let Some(cached_reference) = self.references.get(&func.name) {
+        if let Some(cached_reference) = self.references.get(func.name) {
             *cached_reference
         } else {
             let id = func.id.unwrap();

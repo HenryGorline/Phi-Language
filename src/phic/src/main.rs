@@ -3,6 +3,7 @@ use phic::core::ast::phic_block::PhiCBlock;
 use phic::core::ast::phic_expr::{PhiCExpr, PhiCLiteralExpr, PhiCMatchCase, PhiCMatchExpr, PhiCObjectExpr, PhiCQualifierExpr};
 use phic::core::ast::phic_stmt::PhiCStmt;
 use phic::core::function::phic_function::PhiCFunction;
+use phic::core::function::phic_method::PhiCMethod;
 use phic::core::namespace::phic_namespace::PhiCNamespaceMember;
 use phic::core::phic_compiler::PhiCCompiler;
 use phic::core::value::object::phic_class::PhiCClass;
@@ -14,7 +15,6 @@ pub mod mem;
 pub fn main() {
     let mut compiler = PhiCCompiler::new();
     let output = compiler.compile("Main", vec![
-
         PhiCNamespaceMember::Class(PhiCClass::new(
             "Vec3",
             IndexMap::from([
@@ -23,12 +23,34 @@ pub fn main() {
                 ("z", PhiCType::Int32),
             ])
         )),
+        PhiCNamespaceMember::Method(PhiCMethod::new(
+            "Vec3",
+            "GetX",
+            vec![],
+            Some(PhiCType::Int32),
+            PhiCBlock::new(vec![
+                PhiCStmt::Return(Some(
+                    PhiCExpr::Qualifier(PhiCQualifierExpr::Property(
+                        Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Variable("this"))),
+                        "x"
+                    ))
+                ))
+            ])
+        )),
         PhiCNamespaceMember::Function(PhiCFunction::new(
             "Main",
             vec![],
             Some(PhiCType::Int32),
             PhiCBlock::new(
-                vec![]
+                vec![
+                    PhiCStmt::Var("vec3",PhiCExpr::Object(PhiCObjectExpr::Class("Vec3",vec![
+                        PhiCExpr::Literal(PhiCLiteralExpr::Int32(10)),
+                        PhiCExpr::Literal(PhiCLiteralExpr::Int32(20)),
+                        PhiCExpr::Literal(PhiCLiteralExpr::Int32(30)),
+                    ]))),
+                    PhiCStmt::Return(Some(PhiCExpr::Literal(PhiCLiteralExpr::Int32(5))))
+
+                ]
             )
         ))
     ]).unwrap();

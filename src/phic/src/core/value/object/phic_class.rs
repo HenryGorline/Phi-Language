@@ -6,6 +6,8 @@ use indexmap::IndexMap;
 use crate::core::ast::phic_expr::PhiCExpr;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::function::phic_context::PhiCContext;
+use crate::core::function::phic_function::PhiCFunction;
+use crate::core::function::phic_method::PhiCMethod;
 use crate::core::phic_compiler::PhiCCompiler;
 use crate::core::phic_runtime::call_phi_c_alloc;
 use crate::core::phic_tests::PhiCTests;
@@ -13,17 +15,19 @@ use crate::core::value::object::phic_data_structure::PhiCDataStructure;
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct PhiCClass<'a> {
     pub name: &'a str,
     pub properties: IndexMap<&'a str, PhiCType<'a>>,
+    pub methods: IndexMap<&'a str, PhiCFunction<'a>>,
 }
 
 impl <'a> PhiCClass<'a> {
     pub fn new(name:&'a str,properties:IndexMap<&'a str, PhiCType<'a>>) -> PhiCClass<'a> {
         PhiCClass{
             name,
-            properties
+            properties,
+            methods:IndexMap::new()
         }
     }
 }
