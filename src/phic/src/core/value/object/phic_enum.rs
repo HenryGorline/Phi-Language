@@ -14,19 +14,19 @@ use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PhiCField<'a> {
+pub struct PhiCEnum<'a> {
     pub name: &'a str,
     pub variants: IndexMap<&'a str, PhiCType<'a>>,
 }
-impl <'a> PhiCField<'a> {
-    pub fn new(name:&'a str,variants:IndexMap<&'a str, PhiCType<'a>>) -> PhiCField<'a> {
-        PhiCField{
+impl <'a> PhiCEnum<'a> {
+    pub fn new(name:&'a str,variants:IndexMap<&'a str, PhiCType<'a>>) -> PhiCEnum<'a> {
+        PhiCEnum{
             name,
             variants
         }
     }
 }
-impl<'a> PhiCDataStructure<'a> for PhiCField<'a> {
+impl<'a> PhiCDataStructure<'a> for PhiCEnum<'a> {
     fn size(&self) -> usize {
         self.variants.values().map(|x|x.size()).max().unwrap()
     }

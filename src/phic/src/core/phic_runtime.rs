@@ -6,7 +6,7 @@ use cranelift::prelude::types::{I64, I8};
 use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{default_libcall_names, Module, Linkage};
 use crate::core::phic_compiler::PhiCCompiler;
-use crate::core::value::object::phic_field::PhiCField;
+use crate::core::value::object::phic_enum::PhiCEnum;
 use crate::core::value::phic_type::PhiCType;
 use crate::mem::phic_mem_handle::{PhiCHandleType, PhiCMemHandle};
 use crate::mem::phic_mem_heap::PhiCMemHeap;

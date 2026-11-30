@@ -16,7 +16,7 @@ use cranelift_jit::JITModule;
 use cranelift_module::{Linkage, Module};
 use crate::core::ast::phic_parameter::PhiCParameter;
 use crate::core::function::phic_method::PhiCMethod;
-use crate::core::value::object::phic_field::PhiCField;
+use crate::core::value::object::phic_enum::PhiCEnum;
 use crate::core::value::phic_type::PhiCType;
 
 pub struct PhiCCompiler<'a> {
@@ -45,11 +45,11 @@ impl<'a> PhiCCompiler<'a> {
     pub fn get_class_mut(&mut self,name: &'a str) -> Result<&mut PhiCClass<'a>, PhiCError> {
         self.namespaces.last_mut().unwrap().classes.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name)))
     }
-    pub fn get_field(&self,name: &'a str) -> Result<PhiCField<'a>, PhiCError> {
-        self.namespaces.last().unwrap().fields.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name))).cloned()
+    pub fn get_enum_(&self,name: &'a str) -> Result<PhiCEnum<'a>, PhiCError> {
+        self.namespaces.last().unwrap().enums.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name))).cloned()
     }
-    pub fn get_field_mut(&mut self,name: &'a str) -> Result<&mut PhiCField<'a>, PhiCError> {
-        self.namespaces.last_mut().unwrap().fields.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name)))
+    pub fn get_enum_mut(&mut self,name: &'a str) -> Result<&mut PhiCEnum<'a>, PhiCError> {
+        self.namespaces.last_mut().unwrap().enums.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name)))
     }
     pub fn get_method(&self,name: &'a str) -> Result<PhiCMethod<'a>, PhiCError> {
         self.namespaces.last().unwrap().methods.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Method '{}' not found", name))).cloned()
@@ -122,8 +122,8 @@ impl<'a> PhiCCompiler<'a> {
             class.methods.insert(method.func.name,func);
             return Ok(())
         }
-        let field = self.get_field(method.type_);
-        if let Ok(field) = field {
+        let enum_ = self.get_enum_(method.type_);
+        if let Ok(enum_) = enum_ {
             let mut parameters = vec![PhiCParameter::new("this",PhiCType::Field(method.type_),false,None)];
             parameters.extend(method.func.parameters.clone());
             let func = PhiCFunction::new(method.func.name,parameters,method.func.return_type.clone(),method.func.block.clone());
@@ -144,8 +144,8 @@ impl<'a> PhiCCompiler<'a> {
                 PhiCNamespaceMember::Class(class) => {
                     self.namespaces.last_mut().unwrap().classes.insert(class.name,class);
                 }
-                PhiCNamespaceMember::Field(field_) => {
-                    self.namespaces.last_mut().unwrap().fields.insert(field_.name,field_);
+                PhiCNamespaceMember::Field(enum_) => {
+                    self.namespaces.last_mut().unwrap().enums.insert(enum_.name,enum_);
                 }
                 PhiCNamespaceMember::Method(method) => {
                     self.compile_method(&mut jit, method, PhiCContextType::Method)?;

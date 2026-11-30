@@ -7,7 +7,7 @@ use phic::core::function::phic_method::PhiCMethod;
 use phic::core::namespace::phic_namespace::PhiCNamespaceMember;
 use phic::core::phic_compiler::PhiCCompiler;
 use phic::core::value::object::phic_class::PhiCClass;
-use phic::core::value::object::phic_field::PhiCField;
+use phic::core::value::object::phic_enum::PhiCEnum;
 use phic::core::value::phic_type::PhiCType;
 
 pub mod mem;
@@ -25,14 +25,14 @@ pub fn main() {
         )),
         PhiCNamespaceMember::Method(PhiCMethod::new(
             "Vec3",
-            "GetX",
+            "GetZ",
             vec![],
             Some(PhiCType::Int32),
             PhiCBlock::new(vec![
                 PhiCStmt::Return(Some(
                     PhiCExpr::Qualifier(PhiCQualifierExpr::Property(
                         Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Variable("this"))),
-                        "x"
+                        "z"
                     ))
                 ))
             ])
@@ -50,7 +50,7 @@ pub fn main() {
                     ]))),
                     PhiCStmt::Return(Some(PhiCExpr::Callable(PhiCCallableExpr::Method(
                         Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Variable("vec3"))),
-                        "GetX",
+                        "GetZ",
                         vec![]
                     ))))
 
@@ -61,6 +61,4 @@ pub fn main() {
     let func_id = output.get_entry_point();
     let func : fn() -> i8 = unsafe { std::mem::transmute(func_id) };
     println!("{}",func());
-
-
 }

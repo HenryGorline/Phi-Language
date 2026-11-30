@@ -689,9 +689,9 @@ impl <'a>PhiCMatchExpr<'a> {
             }
             PhiCMatchCase::Field(name,pattern) => {
                 match var.type_decl.clone(){
-                    PhiCType::Field(field_name) => {
-                        let field = compiler.get_field(&field_name)?;
-                        let variant = field.find(name)?;
+                    PhiCType::Field(enum_name) => {
+                        let enum_ = compiler.get_enum_(&enum_name)?;
+                        let variant = enum_.find(name)?;
                         let variant_index = builder.ins().iconst(I8,variant.1 as i64);
                         let tag_addr = builder.ins().iadd_imm(value,8);
                         let tag = builder.ins().load(I8,MemFlags::new(),tag_addr,0);
@@ -766,7 +766,7 @@ impl <'a>PhiCObjectExpr<'a> {
                 Ok(class.instantiate(compiler,jit,context,builder,args.clone())?)
             }
             PhiCObjectExpr::Field(name,_,arg) => {
-                let enum_ = compiler.get_field(name)?;
+                let enum_ = compiler.get_enum_(name)?;
                 Ok(enum_.instantiate(compiler,jit,context,builder,vec![*(arg.clone())])?)
 
             }

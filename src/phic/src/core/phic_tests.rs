@@ -126,7 +126,7 @@ impl PhiCTests{
     pub fn err_unknown_property(name:&str,class:&str) -> PhiCError {
         PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Property '{}' not found in class '{}'",name,class))
     }
-    pub fn err_unknown_variant(name:&str,field:&str) -> PhiCError {
-        PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Variant '{}' not found in field '{}'",name,field))
+    pub fn err_unknown_variant(name:&str,enum_:&str) -> PhiCError {
+        PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Variant '{}' not found in enum_ '{}'",name,enum_))
     }
 }
