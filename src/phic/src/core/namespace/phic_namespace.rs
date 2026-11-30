@@ -10,12 +10,13 @@ pub struct PhiCNamespace<'a> {
     pub functions: IndexMap<&'a str,PhiCFunction<'a>>,
     pub classes: IndexMap<&'a str,PhiCClass<'a>>,
     pub enums: IndexMap<&'a str,PhiCEnum<'a>>,
-    pub methods: IndexMap<&'a str,PhiCMethod<'a>>
+    pub methods: IndexMap<&'a str,PhiCMethod<'a>>,
+    pub field: IndexMap<&'a str,PhiCMethod<'a>>
 }
 pub enum PhiCNamespaceMember<'a>{
     Function(PhiCFunction<'a>),
     Class(PhiCClass<'a>),
-    Field(PhiCEnum<'a>),
+    Enum(PhiCEnum<'a>),
     Method(PhiCMethod<'a>)
 }
 impl <'a> PhiCNamespace<'a> {
