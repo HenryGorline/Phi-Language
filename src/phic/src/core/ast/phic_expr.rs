@@ -269,7 +269,9 @@ impl <'a>PhiCCallableExpr<'a> {
                     PhiCType::Class(class_name) => {
                         let class = compiler.get_class(class_name)?;
                         let method = class.methods.get(string).cloned().ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Method '{}' not found in class '{}'",string,class_name)))?;
-
+                        let mut arguments = vec![*expr.clone()];
+                        arguments.extend(args.clone());
+                        self.call_function(compiler,jit,context,builder,method,arguments)
                     }
                     _ => {
                         Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("Cannot call non lambda variable '{}'",string)))

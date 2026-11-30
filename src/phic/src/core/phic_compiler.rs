@@ -103,11 +103,9 @@ impl<'a> PhiCCompiler<'a> {
                 func.block.statements.push(return_stmt);
             }
         }
-        println!("{:?}",func.block.statements);
         for stmt in func.block.statements.clone() {
             stmt.compile_stmt(self,jit,&mut context,&mut function_builder)?;
         }
-        println!("{:?}",ctx.func.display().to_string());
         jit.define_function(func_id, &mut ctx).unwrap();
         jit.clear_context(&mut ctx);
         Ok(func)
@@ -121,7 +119,7 @@ impl<'a> PhiCCompiler<'a> {
             let func = PhiCFunction::new(method.func.name, parameters, method.func.return_type.clone(), method.func.block.clone());
             let func =  self.compile_function(jit,func,context_type.clone())?;
             let class = self.get_class_mut(method.type_)?;
-            class.methods.insert(method.type_,func);
+            class.methods.insert(method.func.name,func);
             return Ok(())
         }
         let field = self.get_field(method.type_);

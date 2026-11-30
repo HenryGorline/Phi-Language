@@ -1,6 +1,6 @@
 use indexmap::IndexMap;
 use phic::core::ast::phic_block::PhiCBlock;
-use phic::core::ast::phic_expr::{PhiCExpr, PhiCLiteralExpr, PhiCMatchCase, PhiCMatchExpr, PhiCObjectExpr, PhiCQualifierExpr};
+use phic::core::ast::phic_expr::{PhiCCallableExpr, PhiCExpr, PhiCLiteralExpr, PhiCMatchCase, PhiCMatchExpr, PhiCObjectExpr, PhiCQualifierExpr};
 use phic::core::ast::phic_stmt::PhiCStmt;
 use phic::core::function::phic_function::PhiCFunction;
 use phic::core::function::phic_method::PhiCMethod;
@@ -48,7 +48,11 @@ pub fn main() {
                         PhiCExpr::Literal(PhiCLiteralExpr::Int32(20)),
                         PhiCExpr::Literal(PhiCLiteralExpr::Int32(30)),
                     ]))),
-                    PhiCStmt::Return(Some(PhiCExpr::Literal(PhiCLiteralExpr::Int32(5))))
+                    PhiCStmt::Return(Some(PhiCExpr::Callable(PhiCCallableExpr::Method(
+                        Box::new(PhiCExpr::Qualifier(PhiCQualifierExpr::Variable("vec3"))),
+                        "GetX",
+                        vec![]
+                    ))))
 
                 ]
             )
