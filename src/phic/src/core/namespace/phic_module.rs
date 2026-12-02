@@ -5,7 +5,7 @@ use crate::core::function::phic_method::PhiCMethod;
 use crate::core::value::object::phic_enum::{PhiCEnum};
 
 #[derive(Clone,Debug)]
-pub struct PhiCNamespace<'a> {
+pub struct PhiCModule<'a> {
     pub name: &'a str,
     pub functions: IndexMap<&'a str,PhiCFunction<'a>>,
     pub classes: IndexMap<&'a str,PhiCClass<'a>>,
@@ -13,13 +13,13 @@ pub struct PhiCNamespace<'a> {
     pub methods: IndexMap<&'a str,PhiCMethod<'a>>,
     pub field: IndexMap<&'a str,PhiCMethod<'a>>
 }
-pub enum PhiCNamespaceMember<'a>{
+pub enum PhiCModuleMember<'a>{
     Function(PhiCFunction<'a>),
     Class(PhiCClass<'a>),
     Enum(PhiCEnum<'a>),
     Method(PhiCMethod<'a>)
 }
-impl <'a> PhiCNamespace<'a> {
+impl <'a> PhiCModule<'a> {
     pub fn new(name: &'a str) -> Self {
         Self {
             name,
@@ -27,6 +27,7 @@ impl <'a> PhiCNamespace<'a> {
             classes: IndexMap::new(),
             enums: IndexMap::new(),
             methods: IndexMap::new(),
+            field: IndexMap::new()
         }
     }
 }

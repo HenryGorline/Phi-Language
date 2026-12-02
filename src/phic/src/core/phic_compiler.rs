@@ -2,7 +2,7 @@ use crate::core::ast::phic_stmt::PhiCStmt;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::function::phic_context::{PhiCContext, PhiCContextType};
 use crate::core::function::phic_function::PhiCFunction;
-use crate::core::namespace::phic_namespace::{PhiCNamespace, PhiCNamespaceMember};
+use crate::core::namespace::phic_module::{PhiCModule, PhiCModuleMember};
 use crate::core::namespace::phic_output::PhiCOutput;
 use crate::core::phic_runtime::register_jit;
 use crate::core::phic_tests::PhiCTests;
@@ -21,13 +21,13 @@ use crate::core::value::phic_type::PhiCType;
 
 pub struct PhiCCompiler<'a> {
     pub heap: PhiCMemHeap,
-    pub namespaces: Vec<PhiCNamespace<'a>>,
+    pub modules: Vec<PhiCModule<'a>>,
 }
 impl<'a> PhiCCompiler<'a> {
     pub fn new() -> Self {
         Self {
             heap: PhiCMemHeap::new(1024),
-            namespaces: Vec::new()
+            modules: Vec::new()
         }
     }
     pub fn concat(&self,left:&'a str,right:&'a str,buffer:&'a mut String) -> &'a str{
@@ -37,22 +37,22 @@ impl<'a> PhiCCompiler<'a> {
         buffer.as_str()
     }
     pub fn get_function(&self,name: &'a str) -> Result<PhiCFunction<'a>, PhiCError> {
-        self.namespaces.last().unwrap().functions.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Function '{}' not found", name))).cloned()
+        self.modules.last().unwrap().functions.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Function '{}' not found", name))).cloned()
     }
     pub fn get_class(&self,name: &'a str) -> Result<PhiCClass<'a>, PhiCError> {
-        self.namespaces.last().unwrap().classes.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name))).cloned()
+        self.modules.last().unwrap().classes.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name))).cloned()
     }
     pub fn get_class_mut(&mut self,name: &'a str) -> Result<&mut PhiCClass<'a>, PhiCError> {
-        self.namespaces.last_mut().unwrap().classes.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name)))
+        self.modules.last_mut().unwrap().classes.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name)))
     }
     pub fn get_enum_(&self,name: &'a str) -> Result<PhiCEnum<'a>, PhiCError> {
-        self.namespaces.last().unwrap().enums.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name))).cloned()
+        self.modules.last().unwrap().enums.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name))).cloned()
     }
     pub fn get_enum_mut(&mut self,name: &'a str) -> Result<&mut PhiCEnum<'a>, PhiCError> {
-        self.namespaces.last_mut().unwrap().enums.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name)))
+        self.modules.last_mut().unwrap().enums.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name)))
     }
     pub fn get_method(&self,name: &'a str) -> Result<PhiCMethod<'a>, PhiCError> {
-        self.namespaces.last().unwrap().methods.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Method '{}' not found", name))).cloned()
+        self.modules.last().unwrap().methods.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Method '{}' not found", name))).cloned()
     }
     pub fn compile_function(&mut self,jit:&mut JITModule,mut func:PhiCFunction<'a>,context_type:PhiCContextType) -> Result<PhiCFunction<'a>, PhiCError> {
         let mut ctx = jit.make_context();
@@ -132,27 +132,27 @@ impl<'a> PhiCCompiler<'a> {
         }
         Err(PhiCError::new(PhiCErrorType::UnknownIdentifier,String::new()))
     }
-    pub fn compile(&mut self,name: &'a str, members: Vec<PhiCNamespaceMember<'a>>) -> Result<PhiCOutput<'a>, PhiCError> {
-        self.namespaces.push(PhiCNamespace::new(name));
+    pub fn compile(&mut self,name: &'a str, members: Vec<PhiCModuleMember<'a>>) -> Result<PhiCOutput<'a>, PhiCError> {
+        self.modules.push(PhiCModule::new(name));
         let mut jit = register_jit();
         for member in members {
             match member {
-                PhiCNamespaceMember::Function(function) => {
+                PhiCModuleMember::Function(function) => {
                     let func = self.compile_function(&mut jit, function, PhiCContextType::Global)?;
-                    self.namespaces.last_mut().unwrap().functions.insert(func.name, func);
+                    self.modules.last_mut().unwrap().functions.insert(func.name, func);
                 }
-                PhiCNamespaceMember::Class(class) => {
-                    self.namespaces.last_mut().unwrap().classes.insert(class.name,class);
+                PhiCModuleMember::Class(class) => {
+                    self.modules.last_mut().unwrap().classes.insert(class.name,class);
                 }
-                PhiCNamespaceMember::Field(enum_) => {
-                    self.namespaces.last_mut().unwrap().enums.insert(enum_.name,enum_);
+                PhiCModuleMember::Enum(enum_) => {
+                    self.modules.last_mut().unwrap().enums.insert(enum_.name,enum_);
                 }
-                PhiCNamespaceMember::Method(method) => {
+                PhiCModuleMember::Method(method) => {
                     self.compile_method(&mut jit, method, PhiCContextType::Method)?;
                 }
             }
         }
         jit.finalize_definitions().unwrap();
-        Ok(PhiCOutput::new(self.namespaces.last().unwrap().clone(), jit))
+        Ok(PhiCOutput::new(self.modules.last().unwrap().clone(), jit))
     }
 }
