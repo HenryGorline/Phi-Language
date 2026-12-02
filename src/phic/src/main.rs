@@ -4,14 +4,14 @@ use phic::core::ast::phic_expr::{PhiCCallableExpr, PhiCExpr, PhiCLiteralExpr, Ph
 use phic::core::ast::phic_stmt::PhiCStmt;
 use phic::core::function::phic_function::PhiCFunction;
 use phic::core::function::phic_method::PhiCMethod;
-use phic::core::namespace::phic_namespace::PhiCNamespaceMember;
+use phic::core::namespace::phic_module::PhiCNamespaceMember;
 use phic::core::phic_compiler::PhiCCompiler;
 use phic::core::value::object::phic_class::PhiCClass;
 use phic::core::value::object::phic_enum::PhiCEnum;
 use phic::core::value::phic_type::PhiCType;
 
 pub mod mem;
-
+pub mod grammar;
 pub fn main() {
     let mut compiler = PhiCCompiler::new();
     let output = compiler.compile("Main", vec![
