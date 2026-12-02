@@ -12,17 +12,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change afterPath="$PROJECT_DIR$/src/phic/src/grammar/mod.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/grammar/phic_lexer.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/grammar/phic_parse_error.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/grammar/phic_parser.rs" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/phic/src/grammar/phic_token.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/namespace/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_namespace.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_module.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_output.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_output.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_module.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/phic/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/grammar/phic_parser.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -73,7 +66,7 @@
     "Cargo.Run phic-compiler.executor": "Run",
     "Cargo.Run phic-frontend.executor": "Run",
     "Cargo.Run phic-ir.executor": "Run",
-    "Cargo.Run phic.executor": "Run",
+    "Cargo.Run phic.executor": "Debug",
     "Cargo.Run phip.executor": "Run",
     "Cargo.Run rml.executor": "Run",
     "Cargo.Run ule-core.executor": "Run",

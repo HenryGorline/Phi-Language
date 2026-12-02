@@ -2,7 +2,7 @@ use crate::core::ast::phic_stmt::PhiCStmt;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::function::phic_context::{PhiCContext, PhiCContextType};
 use crate::core::function::phic_function::PhiCFunction;
-use crate::core::namespace::phic_module::{PhiCModule, PhiCModuleMember};
+use crate::core::namespace::phic_module::{PhiCMember, PhiCModule};
 use crate::core::namespace::phic_output::PhiCOutput;
 use crate::core::phic_runtime::register_jit;
 use crate::core::phic_tests::PhiCTests;
@@ -132,22 +132,22 @@ impl<'a> PhiCCompiler<'a> {
         }
         Err(PhiCError::new(PhiCErrorType::UnknownIdentifier,String::new()))
     }
-    pub fn compile(&mut self,name: &'a str, members: Vec<PhiCModuleMember<'a>>) -> Result<PhiCOutput<'a>, PhiCError> {
+    pub fn compile(&mut self,name: &'a str, members: Vec<PhiCMember<'a>>) -> Result<PhiCOutput<'a>, PhiCError> {
         self.modules.push(PhiCModule::new(name));
         let mut jit = register_jit();
         for member in members {
             match member {
-                PhiCModuleMember::Function(function) => {
+                PhiCMember::Function(function) => {
                     let func = self.compile_function(&mut jit, function, PhiCContextType::Global)?;
                     self.modules.last_mut().unwrap().functions.insert(func.name, func);
                 }
-                PhiCModuleMember::Class(class) => {
+                PhiCMember::Class(class) => {
                     self.modules.last_mut().unwrap().classes.insert(class.name,class);
                 }
-                PhiCModuleMember::Enum(enum_) => {
+                PhiCMember::Enum(enum_) => {
                     self.modules.last_mut().unwrap().enums.insert(enum_.name,enum_);
                 }
-                PhiCModuleMember::Method(method) => {
+                PhiCMember::Method(method) => {
                     self.compile_method(&mut jit, method, PhiCContextType::Method)?;
                 }
             }

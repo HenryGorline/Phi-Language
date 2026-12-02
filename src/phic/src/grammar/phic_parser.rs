@@ -1,4 +1,4 @@
-
+use phic::core::namespace::phic_module::{PhiCMember, PhiCModule};
 use crate::grammar::phic_lexer::PhiCLexer;
 use crate::grammar::phic_parse_error::PhiCParseError;
 use crate::grammar::phic_token::{PhiCToken, PhiCTokenType};
@@ -58,7 +58,7 @@ impl<'a> PhiCParser<'a> {
             Ok(None)
         }
     }
-    pub fn parse_module(&mut self) -> Result<PhiCVMNode<'a>, PhiCParseError> {
+    pub fn parse_module(&mut self) -> Result<PhiCModule<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::Module)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         self.consume(PhiCTokenType::Semicolon)?;
@@ -67,7 +67,7 @@ impl<'a> PhiCParser<'a> {
             let member = self.parse_member()?;
             members.push(member);
         }
-        Ok(PhiCVMNode::new(identifier.value.unwrap(), members))
+        Ok(PhiCModule::new(identifier.value.unwrap(), members))
     }
     pub fn parse_member(&mut self) -> Result<PhiCMember<'a>, PhiCParseError> {
         if let Ok(func) = self.parse_function() {
