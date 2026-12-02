@@ -13,7 +13,7 @@ pub struct PhiCModule<'a> {
     pub methods: IndexMap<&'a str,PhiCMethod<'a>>,
     pub field: IndexMap<&'a str,PhiCMethod<'a>>
 }
-pub struct PhiCPreModule<'a> {
+pub struct PhiCModuleNode<'a> {
     pub name: &'a str,
     pub members: Vec<PhiCMember<'a>>
 }
@@ -35,7 +35,7 @@ impl <'a> PhiCModule<'a> {
         }
     }
 }
-impl <'a> PhiCPreModule<'a> {
+impl <'a> PhiCModuleNode<'a> {
     pub fn new(name: &'a str, members: Vec<PhiCMember<'a>>) -> Self {
         Self {
             name,

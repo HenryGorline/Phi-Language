@@ -10,6 +10,8 @@ pub enum PhiCType<'a> {
     Char,
     Float32,
     Float64,
+    Int8,
+    Int16,
     Int32,
     Int64,
     Ref(Box<PhiCType<'a>>),
@@ -23,10 +25,10 @@ pub enum PhiCType<'a> {
 impl <'a> PhiCType<'a> {
     pub fn size(&self) -> usize {
         match self {
-            PhiCType::Bool => {
+            PhiCType::Bool | PhiCType::Int8 => {
                 1
             }
-            PhiCType::Char => {
+            PhiCType::Char | PhiCType::Int16 => {
                 2
             }
             PhiCType::Float32 | PhiCType::Int32 => {
@@ -82,6 +84,8 @@ impl <'a> PhiCType<'a> {
             PhiCType::Char => String::from("char"),
             PhiCType::Float32 => String::from("float32"),
             PhiCType::Float64 => String::from("float64"),
+            PhiCType::Int8 => String::from("int8"),
+            PhiCType::Int16 => String::from("int16"),
             PhiCType::Int32 => String::from("int32"),
             PhiCType::Int64 => String::from("int64"),
             PhiCType::Ref(inner_type) => format!("&{}", inner_type.to_string()),
