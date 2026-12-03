@@ -268,24 +268,7 @@ impl<'a> PhiCParser<'a> {
     }
     pub fn parse_if_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::If)?;
-        let statement = if self.position < self.tokens.len() {
-            let next_token = &self.tokens[self.position];
-            match next_token.token_type {
-                PhiCTokenType::Var | PhiCTokenType::Val => Some(self.parse_symbol_statement()?),
-                PhiCTokenType::Identifier => {
-                    if self.position + 1 < self.tokens.len()
-                        && self.tokens[self.position + 1].token_type == PhiCTokenType::Assign
-                    {
-                        Some(self.parse_symbol_statement()?)
-                    } else {
-                        None
-                    }
-                }
-                _ => None,
-            }
-        } else {
-            None
-        };
+        self.consume(PhiCTokenType::OpenParen)?;
         let condition = self.parse_expression()?;
         let then_block = self.parse_block()?;
         let else_block = if self.position < self.tokens.len()
@@ -296,25 +279,17 @@ impl<'a> PhiCParser<'a> {
         } else {
             None
         };
-
-        if let Some(_) = statement {
-            Ok(PhiCStmt::If(
-                None,
-                condition,
-                PhiCBlock::new(then_block.statements),
-                else_block
-            ))
-        } else {
-            Ok(PhiCStmt::If(
-                None,
-                condition,
-                PhiCBlock::new(then_block.statements),
-                else_block
-            ))
-        }
+        Ok(PhiCStmt::If(
+            None,
+            condition,
+            PhiCBlock::new(then_block.statements),
+            else_block
+        ))
     }
     pub fn parse_for_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::For)?;
+        self.consume(PhiCTokenType::OpenParen)?;
+
         let statement = if self.position < self.tokens.len() {
             let next_token = &self.tokens[self.position];
             match next_token.token_type {
@@ -352,6 +327,8 @@ impl<'a> PhiCParser<'a> {
         } else {
             None
         };
+        self.consume(PhiCTokenType::CloseParen)?;
+
         let block = self.parse_block()?;
         if let Some(_) = statement {
             Ok(PhiCStmt::For(
@@ -373,7 +350,6 @@ impl<'a> PhiCParser<'a> {
 
     pub fn parse_add_expression(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         let mut left = self.parse_mul_expression()?;
-
         while self.position < self.tokens.len() {
             let current_token = &self.tokens[self.position];
             match current_token.token_type {
@@ -390,13 +366,11 @@ impl<'a> PhiCParser<'a> {
                 _ => break,
             }
         }
-
         Ok(left)
     }
 
     pub fn parse_mul_expression(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         let mut left = self.parse_comparison_expr()?;
-
         while self.position < self.tokens.len() {
             let current_token = &self.tokens[self.position];
             match current_token.token_type {
@@ -422,7 +396,6 @@ impl<'a> PhiCParser<'a> {
     }
     pub fn parse_comparison_expr(&mut self) -> Result<PhiCExpr<'a>, PhiCParseError> {
         let mut left = self.parse_bitwise_expression()?;
-
         while self.position < self.tokens.len() {
             let current_token = &self.tokens[self.position];
             match current_token.token_type {
