@@ -2,7 +2,7 @@ use crate::core::ast::phic_stmt::PhiCStmt;
 use crate::core::error::phic_error::{PhiCError, PhiCErrorType};
 use crate::core::function::phic_context::{PhiCContext, PhiCContextType};
 use crate::core::function::phic_function::PhiCFunction;
-use crate::core::namespace::phic_module::{PhiCMember, PhiCModule};
+use crate::core::namespace::phic_module::{PhiCMember, PhiCModule, PhiCRoot};
 use crate::core::namespace::phic_output::PhiCOutput;
 use crate::core::phic_runtime::register_jit;
 use crate::core::phic_tests::PhiCTests;
@@ -132,10 +132,10 @@ impl<'a> PhiCCompiler<'a> {
         }
         Err(PhiCError::new(PhiCErrorType::UnknownIdentifier,String::new()))
     }
-    pub fn compile(&mut self,name: &'a str, members: Vec<PhiCMember<'a>>) -> Result<PhiCOutput<'a>, PhiCError> {
-        self.modules.push(PhiCModule::new(name));
+    pub fn compile(&mut self,root:PhiCRoot<'a>) -> Result<PhiCOutput<'a>, PhiCError> {
+        self.modules.push(PhiCModule::new(root.name));
         let mut jit = register_jit();
-        for member in members {
+        for member in root.members {
             match member {
                 PhiCMember::Function(function) => {
                     let func = self.compile_function(&mut jit, function, PhiCContextType::Global)?;

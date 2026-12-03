@@ -1,22 +1,17 @@
-use indexmap::IndexMap;
-use phic::core::ast::phic_block::PhiCBlock;
-use phic::core::ast::phic_expr::{PhiCCallableExpr, PhiCExpr, PhiCLiteralExpr, PhiCMatchCase, PhiCMatchExpr, PhiCObjectExpr, PhiCQualifierExpr};
-use phic::core::ast::phic_stmt::PhiCStmt;
-use phic::core::function::phic_function::PhiCFunction;
-use phic::core::function::phic_method::PhiCMethod;
 use phic::core::phic_compiler::PhiCCompiler;
-use phic::core::value::object::phic_class::PhiCClass;
-use phic::core::value::object::phic_enum::PhiCEnum;
-use phic::core::value::phic_type::PhiCType;
+use phic::core::phic_runtime::register_jit;
+use crate::grammar::phic_parser::PhiCParser;
 
 pub mod mem;
 pub mod grammar;
 pub fn main() {
+    let input = std::fs::read_to_string("Main.phi").unwrap();
+    let mut parser = PhiCParser::new(&input);
     let mut compiler = PhiCCompiler::new();
-    let output = compiler.compile("Main", vec![
+    let root = parser.parse_module().unwrap();
+    let output = compiler.compile(root).unwrap();
+    let func = output.get_entry_point();
+    let transmute: fn() -> i32 = unsafe { std::mem::transmute(func) };
+    println!("{}", transmute());
 
-    ]).unwrap();
-    let func_id = output.get_entry_point();
-    let func : fn() -> i8 = unsafe { std::mem::transmute(func_id) };
-    println!("{}",func());
 }

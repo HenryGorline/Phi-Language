@@ -4,7 +4,7 @@ use phic::core::ast::phic_expr::{PhiCArrayExpr, PhiCBinaryExpr, PhiCCallableExpr
 use phic::core::ast::phic_parameter::PhiCParameter;
 use phic::core::ast::phic_stmt::{PhiCInitClause, PhiCStmt};
 use phic::core::function::phic_function::PhiCFunction;
-use phic::core::namespace::phic_module::{PhiCMember, PhiCModule, PhiCModuleNode};
+use phic::core::namespace::phic_module::{PhiCMember, PhiCRoot};
 use phic::core::value::phic_type::PhiCType;
 use crate::grammar::phic_lexer::PhiCLexer;
 use crate::grammar::phic_parse_error::PhiCParseError;
@@ -65,7 +65,7 @@ impl<'a> PhiCParser<'a> {
             Ok(None)
         }
     }
-    pub fn parse_module(&mut self) -> Result<PhiCModuleNode<'a>, PhiCParseError> {
+    pub fn parse_module(&mut self) -> Result<PhiCRoot<'a>, PhiCParseError> {
         self.consume(PhiCTokenType::Module)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         self.consume(PhiCTokenType::Semicolon)?;
@@ -74,7 +74,7 @@ impl<'a> PhiCParser<'a> {
             let member = self.parse_member()?;
             members.push(member);
         }
-        Ok(PhiCModuleNode::new(identifier.value.unwrap(), members))
+        Ok(PhiCRoot::new(identifier.value.unwrap(), members))
     }
     pub fn parse_member(&mut self) -> Result<PhiCMember<'a>, PhiCParseError> {
         if let Ok(func) = self.parse_function() {
@@ -103,7 +103,10 @@ impl<'a> PhiCParser<'a> {
             }
         }
         self.consume(PhiCTokenType::CloseParen)?;
-        let return_type = Some(self.parse_type_qualifier()?);
+        let mut return_type = None;
+        if let Ok(type_) = self.parse_type_qualifier() {
+            return_type = Some(type_);
+        }
         let statements = self.parse_block()?;
         Ok(PhiCFunction::new(
             identifier.value.unwrap(),
@@ -201,8 +204,6 @@ impl<'a> PhiCParser<'a> {
             Ok(token)
         } else if let Ok(token) = self.parse_ref_assign_statement() {
             Ok(token)
-        } else if let Ok(token) = self.parse_array_assign_statement() {
-            Ok(token)
         } else if let Ok(token) = self.parse_assign_statement() {
             Ok(token)
         } else {
@@ -222,9 +223,12 @@ impl<'a> PhiCParser<'a> {
         self.consume(PhiCTokenType::Val)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         let type_decl = self.parse_type_qualifier()?;
-        let assignment = self.parse_assignment()?;
+        let mut assignment = None;
+        if let Ok(assign) = self.parse_assignment(){
+            assignment = Some(assign)
+        }
         self.consume(PhiCTokenType::Semicolon)?;
-        Ok(PhiCStmt::Val(identifier.value.unwrap(),type_decl, Some(assignment)))
+        Ok(PhiCStmt::Val(identifier.value.unwrap(),type_decl, assignment))
     }
     pub fn parse_array_assign_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
         let array = self.parse_expression()?;
@@ -240,7 +244,7 @@ impl<'a> PhiCParser<'a> {
         ))
     }
     pub fn parse_ref_assign_statement(&mut self) -> Result<PhiCStmt<'a>, PhiCParseError> {
-        self.consume(PhiCTokenType::Mul)?;
+        self.consume(PhiCTokenType::Ref)?;
         let identifier = self.consume(PhiCTokenType::Identifier)?;
         let assignment = self.parse_assignment()?;
         self.consume(PhiCTokenType::Semicolon)?;

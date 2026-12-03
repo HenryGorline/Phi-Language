@@ -18,7 +18,6 @@ use crate::core::value::phic_value::PhiCValue;
 pub enum PhiCStmt<'a> {
     Val(&'a str,PhiCType<'a>,Option<PhiCExpr<'a>>),
     Var(&'a str,PhiCExpr<'a>),
-    MoveVar(&'a str,&'a str),
     Const(&'a str,PhiCExpr<'a>),
     Assign(&'a str,PhiCExpr<'a>),
     RefAssign(&'a str,PhiCExpr<'a>),
@@ -43,9 +42,6 @@ impl <'a> PhiCStmt<'a> {
             }
             PhiCStmt::Var(name, expr) => {
                 self.compile_var_stmt(compiler, jit, context, builder, name, expr.clone())?;
-            }
-            PhiCStmt::MoveVar(left,right) => {
-                self.compile_move_var_stmt(context, left, right)?;
             }
             PhiCStmt::Const(name, expr) => {
                 self.compile_const_stmt(compiler, jit, context, builder, name, expr.clone())?;
@@ -107,14 +103,6 @@ impl <'a> PhiCStmt<'a> {
         context.symbols.insert_var(name, PhiCVar::new(value.type_decl, slot, PhiCVarType::Var(true)))?;
         Ok(())
     }
-    pub fn compile_move_var_stmt(&self, context: &mut PhiCContext<'a>, left: &'a str, right:&'a str) -> Result<(), PhiCError> {
-        let input = context.symbols.get_var_mut(right)?.clone();
-        let replaced = PhiCVar::new(input.type_decl.clone(),input.slot,PhiCVarType::Var(false));
-        context.symbols.clear_var(right)?;
-        context.symbols.insert_var(right,replaced)?;
-        context.symbols.insert_var(left,PhiCVar::new(input.type_decl.clone(),input.slot,PhiCVarType::Var(true)))?;
-        Ok(())
-    }
     pub fn compile_const_stmt(&self, compiler: &mut PhiCCompiler<'a>, jit: &mut JITModule, context: &mut PhiCContext<'a>, builder: &mut FunctionBuilder, name: &'a str, expr: PhiCExpr<'a>) -> Result<(), PhiCError> {
         let value = expr.compile_expr(compiler, jit, context, builder)?;
         let slot = builder.create_sized_stack_slot(StackSlotData::new(
@@ -135,6 +123,9 @@ impl <'a> PhiCStmt<'a> {
                     _ => {
                         PhiCTests::test_type_assign(compiler,builder,var.type_decl.clone(),value.clone())?;
                         builder.ins().stack_store(value.value.clone(), var.slot, 0);
+                        let var = context.symbols.get_var_mut(&name)?;
+                        var.var_type = PhiCVarType::Var(true);
+
                     }
                 }
             }

@@ -89,7 +89,7 @@ impl <'a> PhiCSymbolTable<'a>  {
                         format!("Variable '{}' already exists", var.0),
                     ))
                 }
-                left.insert(var.0.clone(),var.1.clone());
+                left.insert(var.0,var.1.clone());
 
             }
         }

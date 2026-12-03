@@ -1,0 +1,9 @@
+module Test;
+
+fun Main() : int64 {
+    var count = 0;
+    for count < 10; {
+        count = count + 1;
+    }
+    return count;
+}
