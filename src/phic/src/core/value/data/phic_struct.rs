@@ -5,7 +5,7 @@ use crate::core::function::phic_function::PhiCFunction;
 use crate::core::phic_compiler::PhiCCompiler;
 use crate::core::phic_runtime::call_phi_c_alloc;
 use crate::core::phic_tests::PhiCTests;
-use crate::core::value::object::phic_data_structure::PhiCDataStructure;
+use crate::core::value::data::phic_data_structure::PhiCDataStructure;
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 use cranelift::frontend::FunctionBuilder;
@@ -13,24 +13,23 @@ use cranelift::prelude::types::I64;
 use cranelift::prelude::{InstBuilder, MemFlags};
 use cranelift_jit::JITModule;
 use indexmap::IndexMap;
+use crate::core::value::data::phic_class::{};
 
 #[derive(Clone, Debug)]
-pub struct PhiCClass<'a> {
+pub struct PhiCStruct<'a> {
     pub name: &'a str,
     pub properties: IndexMap<&'a str, PhiCType<'a>>,
-    pub methods: IndexMap<&'a str, PhiCFunction<'a>>,
 }
 
-impl <'a> PhiCClass<'a> {
-    pub fn new(name:&'a str,properties:IndexMap<&'a str, PhiCType<'a>>) -> PhiCClass<'a> {
-        PhiCClass{
+impl <'a> PhiCStruct<'a> {
+    pub fn new(name:&'a str,properties:IndexMap<&'a str, PhiCType<'a>>) -> PhiCStruct<'a> {
+        PhiCStruct{
             name,
-            properties,
-            methods:IndexMap::new()
+            properties
         }
     }
 }
-impl <'a> PhiCDataStructure<'a> for PhiCClass<'a>{
+impl <'a> PhiCDataStructure<'a> for PhiCStruct<'a>{
     fn size(&self) -> usize {
         self.properties.values().map(|x|x.size()).sum::<usize>()
     }

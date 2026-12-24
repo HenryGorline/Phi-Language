@@ -10,7 +10,7 @@ use crate::core::function::phic_context::PhiCContext;
 use crate::core::phic_compiler::PhiCCompiler;
 use crate::core::phic_tests::PhiCTests;
 use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
-use crate::core::value::object::phic_data_structure::PhiCDataStructure;
+use crate::core::value::data::phic_data_structure::PhiCDataStructure;
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 
@@ -181,8 +181,8 @@ impl <'a> PhiCStmt<'a> {
         let value = expr.compile_expr(compiler,jit,context,builder)?;
         match class_value.type_decl.clone(){
             PhiCType::Class(class_name) => {
-                let class = compiler.get_class(class_name)?;
-                let property = class.find(property)?;
+                let struct_ = compiler.get_struct(class_name)?;
+                let property = struct_.find(property)?;
                 PhiCTests::test_type_property(compiler,builder,property.0,value.clone())?;
                 builder.ins().store(MemFlags::new(),value.value,class_value.value,property.1 as i32);
                 Ok(())

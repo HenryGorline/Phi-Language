@@ -9,7 +9,7 @@ use crate::core::function::phic_context::PhiCContext;
 use crate::core::phic_compiler::PhiCCompiler;
 use crate::core::phic_runtime::call_phi_c_alloc;
 use crate::core::phic_tests::PhiCTests;
-use crate::core::value::object::phic_data_structure::PhiCDataStructure;
+use crate::core::value::data::phic_data_structure::PhiCDataStructure;
 use crate::core::value::phic_type::PhiCType;
 use crate::core::value::phic_value::PhiCValue;
 

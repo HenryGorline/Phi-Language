@@ -1,4 +1,4 @@
-use crate::core::value::object::phic_data_structure::PhiCDataStructure;
+use crate::core::value::data::phic_data_structure::PhiCDataStructure;
 use std::any::Any;
 use std::collections::HashMap;
 use std::fmt::format;
@@ -238,8 +238,8 @@ impl <'a>PhiCQualifierExpr<'a> {
                 let class_value = class_expr.compile_expr(compiler,jit,context,builder)?;
                 match class_value.type_decl.clone(){
                     PhiCType::Class(class_name) => {
-                        let class = compiler.get_class(class_name)?;
-                        let property = class.find(property)?;
+                        let struct_ = compiler.get_struct(class_name)?;
+                        let property = struct_.find(property)?;
                         let loaded = builder.ins().load(property.0.clone().raw(),MemFlags::new(),class_value.value,property.1 as i32);
                         Ok(PhiCValue::new(loaded,property.0))
                     }
@@ -267,11 +267,11 @@ impl <'a>PhiCCallableExpr<'a> {
                 let value = expr.compile_expr(compiler,jit,context,builder)?;
                 match value.type_decl.clone(){
                     PhiCType::Class(class_name) => {
-                        let class = compiler.get_class(class_name)?;
-                        let method = class.methods.get(string).cloned().ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Method '{}' not found in class '{}'",string,class_name)))?;
+                        let struct_ = compiler.get_struct(class_name)?;
+                        let method = struct_.component.methods.get(string).cloned().ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier,format!("Method '{}' not found in class '{}'",string,class_name)))?;
                         let mut arguments = vec![*expr.clone()];
                         arguments.extend(args.clone());
-                        self.call_function(compiler,jit,context,builder,method,arguments)
+                        self.call_function(compiler,jit,context,builder,method.func,arguments)
                     }
                     _ => {
                         Err(PhiCError::new(PhiCErrorType::InvalidValue,format!("Cannot call non lambda variable '{}'",string)))
@@ -662,7 +662,7 @@ impl <'a>PhiCMatchExpr<'a> {
                 let mut flag = builder.ins().iconst(I8,1);
                 match var.type_decl.clone(){
                     PhiCType::Class(class_name) => {
-                        let class = compiler.get_class(&class_name)?;
+                        let class = compiler.get_struct(&class_name)?;
                         for (property_name,arg) in properties{
                             let property = class.find(property_name)?;
                             let arg = arg.compile_expr(compiler,jit,context,builder)?;
@@ -762,8 +762,8 @@ impl <'a>PhiCObjectExpr<'a> {
     pub fn compile_object_expr(&self,compiler:&mut PhiCCompiler<'a>,jit:&mut JITModule,context:&mut PhiCContext<'a>,builder:&mut FunctionBuilder) -> Result<PhiCValue<'a>, PhiCError>{
         match self {
             PhiCObjectExpr::Class(name,args) => {
-                let class = compiler.get_class(name)?;
-                Ok(class.instantiate(compiler,jit,context,builder,args.clone())?)
+                let struct_ = compiler.get_struct(name)?;
+                Ok(struct_.instantiate(compiler,jit,context,builder,args.clone())?)
             }
             PhiCObjectExpr::Field(name,_,arg) => {
                 let enum_ = compiler.get_enum_(name)?;

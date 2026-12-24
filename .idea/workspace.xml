@@ -12,7 +12,19 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="e42b26b6-4e92-421b-92f3-9864c489ee32" name="Changes" comment="`change`">
-      <change beforePath="$PROJECT_DIR$/src/phic/src/grammar/phic_parser.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/grammar/phic_parser.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/data/phic_class.rs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/phic/src/core/value/data/phic_trait.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_expr.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/ast/phic_stmt.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/ast/phic_stmt.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_module.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/namespace/phic_module.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_compiler.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/phic_runtime.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/phic_runtime.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/object/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/data/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/object/phic_class.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/data/phic_struct.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/object/phic_data_structure.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/data/phic_data_structure.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/phic/src/core/value/object/phic_enum.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/phic/src/core/value/data/phic_enum.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -84,7 +96,7 @@
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/PhiLanguage&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/steve/Stuff/PhiLanguage/src/phic/src/core/value/object&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
@@ -105,11 +117,11 @@
 }</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\value\object" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\grammar" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\value" />
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\symbol" />
-      <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic-ir\src\assembly\grammar" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="C:\Users\steve\Stuff\PhiLanguage\src\phic\src\core\value\object" />

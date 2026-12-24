@@ -8,7 +8,7 @@ use crate::core::phic_runtime::register_jit;
 use crate::core::phic_tests::PhiCTests;
 use crate::core::symbol::phic_symbol_table::PhiCSymbolTable;
 use crate::core::symbol::phic_var::{PhiCVar, PhiCVarType};
-use crate::core::value::object::phic_class::PhiCClass;
+use crate::core::value::data::phic_struct::{PhiCStruct};
 use crate::mem::phic_mem_heap::PhiCMemHeap;
 use cranelift::frontend::{FunctionBuilder, FunctionBuilderContext};
 use cranelift::prelude::{AbiParam, InstBuilder, Signature, StackSlotData, StackSlotKind};
@@ -16,7 +16,7 @@ use cranelift_jit::JITModule;
 use cranelift_module::{Linkage, Module};
 use crate::core::ast::phic_parameter::PhiCParameter;
 use crate::core::function::phic_method::PhiCMethod;
-use crate::core::value::object::phic_enum::PhiCEnum;
+use crate::core::value::data::phic_enum::PhiCEnum;
 use crate::core::value::phic_type::PhiCType;
 
 pub struct PhiCCompiler<'a> {
@@ -39,20 +39,17 @@ impl<'a> PhiCCompiler<'a> {
     pub fn get_function(&self,name: &'a str) -> Result<PhiCFunction<'a>, PhiCError> {
         self.modules.last().unwrap().functions.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Function '{}' not found", name))).cloned()
     }
-    pub fn get_class(&self,name: &'a str) -> Result<PhiCClass<'a>, PhiCError> {
-        self.modules.last().unwrap().classes.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name))).cloned()
+    pub fn get_struct(&self,name: &'a str) -> Result<PhiCStruct<'a>, PhiCError> {
+        self.modules.last().unwrap().structs.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name))).cloned()
     }
-    pub fn get_class_mut(&mut self,name: &'a str) -> Result<&mut PhiCClass<'a>, PhiCError> {
-        self.modules.last_mut().unwrap().classes.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name)))
+    pub fn get_struct_mut(&mut self,name: &'a str) -> Result<&mut PhiCStruct<'a>, PhiCError> {
+        self.modules.last_mut().unwrap().structs.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Class '{}' not found", name)))
     }
     pub fn get_enum_(&self,name: &'a str) -> Result<PhiCEnum<'a>, PhiCError> {
         self.modules.last().unwrap().enums.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name))).cloned()
     }
     pub fn get_enum_mut(&mut self,name: &'a str) -> Result<&mut PhiCEnum<'a>, PhiCError> {
         self.modules.last_mut().unwrap().enums.get_mut(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Field '{}' not found", name)))
-    }
-    pub fn get_method(&self,name: &'a str) -> Result<PhiCMethod<'a>, PhiCError> {
-        self.modules.last().unwrap().methods.get(name).ok_or(PhiCError::new(PhiCErrorType::UnknownIdentifier, format!("Method '{}' not found", name))).cloned()
     }
     pub fn compile_function(&mut self,jit:&mut JITModule,mut func:PhiCFunction<'a>,context_type:PhiCContextType) -> Result<PhiCFunction<'a>, PhiCError> {
         let mut ctx = jit.make_context();
@@ -112,14 +109,14 @@ impl<'a> PhiCCompiler<'a> {
     }
 
     pub fn compile_method(&mut self,jit:&mut JITModule,method:PhiCMethod<'a>,context_type:PhiCContextType) -> Result<(),PhiCError> {
-        let class = self.get_class(method.type_);
+        let class = self.get_struct(method.type_);
         if let Ok(_) = class {
             let mut parameters = vec![PhiCParameter::new("this",PhiCType::Class(method.type_),false,None)];
             parameters.extend(method.func.parameters.clone());
             let func = PhiCFunction::new(method.func.name, parameters, method.func.return_type.clone(), method.func.block.clone());
             let func =  self.compile_function(jit,func,context_type.clone())?;
-            let class = self.get_class_mut(method.type_)?;
-            class.methods.insert(method.func.name,func);
+            let class = self.get_struct_mut(method.type_)?;
+            class.component.methods.insert(method.func.name,func);
             return Ok(())
         }
         let enum_ = self.get_enum_(method.type_);
@@ -141,14 +138,15 @@ impl<'a> PhiCCompiler<'a> {
                     let func = self.compile_function(&mut jit, function, PhiCContextType::Global)?;
                     self.modules.last_mut().unwrap().functions.insert(func.name, func);
                 }
-                PhiCMember::Class(class) => {
-                    self.modules.last_mut().unwrap().classes.insert(class.name,class);
+                PhiCMember::Struct(struct_) => {
+                    self.modules.last_mut().unwrap().structs.insert(struct_.name,struct_);
                 }
                 PhiCMember::Enum(enum_) => {
                     self.modules.last_mut().unwrap().enums.insert(enum_.name,enum_);
                 }
-                PhiCMember::Method(method) => {
-                    self.compile_method(&mut jit, method, PhiCContextType::Method)?;
+                PhiCMember::Class(class) => {
+                    self.modules.last_mut().unwrap().classes.insert(class.name,class);
+
                 }
             }
         }
